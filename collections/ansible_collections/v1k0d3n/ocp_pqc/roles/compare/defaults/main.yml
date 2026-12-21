@@ -3,3 +3,5 @@ pqc_report_dir: "{{ playbook_dir }}/reports"
 # Run ids (directory names under pqc_report_dir). Empty = the two newest runs.
 pqc_compare_before: ""
 pqc_compare_after: ""
+# Comparing runs from different clusters is refused unless set to true.
+pqc_compare_allow_other_cluster: false

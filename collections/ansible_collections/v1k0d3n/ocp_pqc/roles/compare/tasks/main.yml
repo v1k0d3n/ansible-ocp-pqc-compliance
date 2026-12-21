@@ -7,9 +7,18 @@
     depth: 2
   register: pqc_runs
 
-- name: Pick the runs to compare
+- name: Read when each run's evidence was collected
   ansible.builtin.set_fact:
-    pqc_run_ids: "{{ pqc_runs.files | map(attribute='path') | map('dirname') | map('basename') | sort | list }}"
+    pqc_run_index: >-
+      {{ pqc_run_index | default([]) + [{'id': item | dirname | basename,
+           'at': (lookup('ansible.builtin.file', item) | from_json).collected_at | default('')}] }}
+  loop: "{{ pqc_runs.files | map(attribute='path') | list }}"
+  loop_control:
+    label: "{{ item | dirname | basename }}"
+
+- name: Order runs by collection time, not by folder name
+  ansible.builtin.set_fact:
+    pqc_run_ids: "{{ pqc_run_index | default([]) | sort(attribute='at') | map(attribute='id') | list }}"
 
 - name: Need two runs
   ansible.builtin.assert:
@@ -64,10 +73,25 @@
     pqc_before: "{{ lookup('ansible.builtin.file', pqc_cmp_dirs[0] ~ '/findings.json') | from_json }}"
     pqc_after: "{{ lookup('ansible.builtin.file', pqc_cmp_dirs[1] ~ '/findings.json') | from_json }}"
 
-- name: Warn when the runs are from different clusters
-  ansible.builtin.debug:
-    msg: "WARNING: the runs are from different clusters ({{ pqc_before.cluster.cluster_id | default('?') }} vs {{ pqc_after.cluster.cluster_id | default('?') }})."
-  when: (pqc_before.cluster | default({}, true)).cluster_id | default('') != (pqc_after.cluster | default({}, true)).cluster_id | default('')
+- name: Stop when "before" was collected after "after"
+  ansible.builtin.assert:
+    that: pqc_before.collected_at | default('') <= pqc_after.collected_at | default('')
+    fail_msg: >-
+      {{ pqc_before.run_id }} ({{ pqc_before.collected_at }}) is newer than
+      {{ pqc_after.run_id }} ({{ pqc_after.collected_at }}). Swap
+      pqc_compare_before and pqc_compare_after.
+    quiet: true
+
+- name: Stop when the runs are from different clusters
+  ansible.builtin.assert:
+    that: >-
+      pqc_compare_allow_other_cluster | bool or
+      (pqc_before.cluster | default({}, true)).cluster_id | default('') == (pqc_after.cluster | default({}, true)).cluster_id | default('')
+    fail_msg: >-
+      The runs are from different clusters ({{ (pqc_before.cluster | default({}, true)).cluster_id | default('?') }} vs
+      {{ (pqc_after.cluster | default({}, true)).cluster_id | default('?') }}). A comparison would not show fixes.
+      Set pqc_compare_allow_other_cluster=true to compare anyway; the report then says so.
+    quiet: true
 
 - name: Warn when the runs were assessed differently
   ansible.builtin.debug:
@@ -87,7 +111,7 @@
 - name: Write the change report into the newer run
   ansible.builtin.template:
     src: "{{ item.src }}"
-    dest: "{{ pqc_report_dir }}/{{ pqc_after.run_id }}/{{ item.dest }}"
+    dest: "{{ pqc_cmp_dirs[1] }}/{{ item.dest }}"
     mode: "0600"
     lstrip_blocks: true
   loop:
@@ -99,7 +123,7 @@
     name: v1k0d3n.ocp_pqc.report
     tasks_from: checksums.yml
   vars:
-    pqc_sum_dir: "{{ pqc_report_dir }}/{{ pqc_after.run_id }}"
+    pqc_sum_dir: "{{ pqc_cmp_dirs[1] }}"
     pqc_sum_files:
       - "changes-since-{{ pqc_before.run_id }}.md"
       - "changes-since-{{ pqc_before.run_id }}.json"
@@ -112,5 +136,5 @@
       - "Resolved (now passing) {{ pqc_diff.resolved | length }}, regressed {{ pqc_diff.regressed | length }}, new {{ pqc_diff.new | length }}, still open {{ pqc_diff.still_open | length }}"
       - "Risk-accepted {{ pqc_diff.accepted | length }}, no longer assessed {{ pqc_diff.no_longer_assessed | length }} (not fixes)"
       - "Open (scored): {{ pqc_before.summary.open_total }} -> {{ pqc_after.summary.open_total }}"
-      - "Report: {{ pqc_report_dir }}/{{ pqc_after.run_id }}/changes-since-{{ pqc_before.run_id }}.md"
+      - "Report: {{ pqc_cmp_dirs[1] }}/changes-since-{{ pqc_before.run_id }}.md"
       - "SHA-256 of {{ pqc_sum_result.file }}: {{ pqc_sum_result.sha256 }}"

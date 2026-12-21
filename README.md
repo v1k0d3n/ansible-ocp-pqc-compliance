@@ -44,7 +44,7 @@ stays open, and how to fix it and roll the fix back:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/report-finding-dark.png">
-  <img alt="One finding: TLS 1.0 on ingress, with its impact, known weaknesses, fix and references" src="docs/images/report-finding-light.png" width="800">
+  <img alt="One finding: TLS 1.1 on ingress, with its impact, known weaknesses, fix and references" src="docs/images/report-finding-light.png" width="800">
 </picture>
 
 Each run also writes these files to `reports/<run>/`:

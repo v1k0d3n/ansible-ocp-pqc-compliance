@@ -151,8 +151,13 @@ def test_fully_modern_422_cluster(catalog, platform):
     raw = make_raw(api_profile=MODERN, cp_min="VersionTLS13", ingress_min="VersionTLS13",
                    kubelet_min="VersionTLS13", encryption="aesgcm")
     f = evaluate(raw, catalog, platform)
-    for cid in ("PQC-TLS-01", "PQC-TLS-02", "PQC-TLS-03", "PQC-KEX-01", "PQC-TLS-04", "PQC-TLS-05"):
+    for cid in ("PQC-TLS-01", "PQC-TLS-02", "PQC-TLS-03", "PQC-TLS-04", "PQC-TLS-05"):
         assert set(statuses(f, cid).values()) == {"PASS"}, cid
+    # ML-KEM passes only where a handshake was measured (platform.yml mlkem_verified).
+    kex = statuses(f, "PQC-KEX-01")
+    measured = set(platform["mlkem_verified"]["4.22"])
+    assert {k for k, v in kex.items() if v == "PASS"} == measured & set(kex)
+    assert {v for k, v in kex.items() if k not in measured} == {"MANUAL"}
     assert by(f, "PQC-CFG-01")[0]["status"] == "PASS"
     assert by(f, "PQC-DAR-01")[0]["status"] == "PASS"
 

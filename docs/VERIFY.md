@@ -40,7 +40,10 @@ the second prints `Negotiated TLS1.3 group: X25519MLKEM768`.
 On FIPS clusters, expect no ML-KEM group on the control plane: Red Hat states
 its ML-KEM key exchange has no FIPS-mode support, and in Red Hat's FIPS build
 of Go (golang-fips) FIPS mode limits TLS groups to P-256, P-384 and P-521.
-Test what the endpoint actually negotiates:
+The router (HAProxy, OpenSSL) differs: on 5.0 in FIPS mode it drops only
+X25519 and X25519MLKEM768, so a Custom groups list with SecP256r1MLKEM768 or
+SecP384r1MLKEM1024 may still be offered at ingress. Test what the endpoint
+actually negotiates:
 
 ```sh
 for g in SecP256r1MLKEM768 SecP384r1MLKEM1024 X25519MLKEM768; do

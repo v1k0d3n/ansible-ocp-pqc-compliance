@@ -5,6 +5,7 @@
   'catalog_version': pqc_report_ctx.catalog_version,
   'assessed_by': pqc_report_ctx.assessed_by,
   'collected_at': pqc_facts.collected_at,
+  'evaluated_as_of': pqc_assessment.assess_at | default('', true) or none,
   'cluster': pqc_facts.cluster,
   'frameworks': pqc_assessment.frameworks,
   'require_fips': pqc_assessment.require_fips,

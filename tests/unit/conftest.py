@@ -100,7 +100,7 @@ def make_raw(version="4.22.25", api_profile=None, cp_min="VersionTLS12", ingress
                                                      ("encryption", {"type": encryption} if encryption else None),
                                                      ("tlsAdherence", adherence)) if v}}),
         "featuregate": ok({"spec": {}, "status": {"featureGates": [
-            {"enabled": [{"name": g} for g in gates_enabled], "disabled": [{"name": "Other"}]}]}}),
+            {"version": version, "enabled": [{"name": g} for g in gates_enabled], "disabled": [{"name": "Other"}]}]}}),
         "clusteroperators": ok(*[{"metadata": {"name": n}, "status": {"conditions": [
             {"type": "Available", "status": "True"}, {"type": "Degraded", "status": "False"},
             {"type": "Progressing", "status": "False"}]}} for n in ("etcd", "ingress")]),

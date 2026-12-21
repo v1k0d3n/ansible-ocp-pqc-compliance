@@ -49,8 +49,8 @@ Open findings by severity: critical **1**, high **21**, medium **2**, low **2**.
 | Date | Source | Requirement | Controls |
 |---|---|---|---|
 | 2030-01-02 | OMB M-26-15 / EO 14306 | U.S. federal systems: support TLS 1.3 | PQC-KEX-01, PQC-TLS-01, PQC-TLS-02, PQC-TLS-03 |
-| 2030-12-31 | EO 14412 Sec. 4(b)(ii), implemented by OMB M-26-15 | U.S. federal high value assets and high-impact systems: PQC key establishment (not national security systems) | PQC-KEX-01, PQC-TLS-01, PQC-TLS-02, PQC-TLS-03 |
-| 2031-12-31 | EO 14412 Sec. 4(b)(iii), implemented by OMB M-26-15 | U.S. federal high value assets and high-impact systems: PQC digital signatures | PQC-PKI-01 |
+| 2030-12-31 | EO 14412 Sec. 4(b)(ii), implemented by OMB M-26-15 | U.S. federal high value assets and high-impact systems (M-26-15 also prioritizes systems with highly sensitive data): PQC key establishment; not national security systems | PQC-KEX-01, PQC-TLS-01, PQC-TLS-02, PQC-TLS-03 |
+| 2031-12-31 | EO 14412 Sec. 4(b)(iii), implemented by OMB M-26-15 | U.S. federal high value assets and high-impact systems (M-26-15 also prioritizes systems with highly sensitive data): PQC digital signatures; not national security systems | PQC-PKI-01 |
 | 2035-12-31 | NIST IR 8547 | Quantum-vulnerable key establishment disallowed under NIST standards after 2035 | PQC-KEX-01, PQC-TLS-01, PQC-TLS-02, PQC-TLS-03 |
 | 2035-12-31 | NIST IR 8547 | RSA, ECDSA and EdDSA signatures disallowed under NIST standards after 2035 | PQC-PKI-01 |
 
@@ -61,12 +61,12 @@ Open findings by severity: critical **1**, high **21**, medium **2**, low **2**.
 Severity **critical** · Category Data in transit
 
 - **What is checked:** Every TLS surface assessed above has a minimum of TLS 1.2 or later. This is the classical baseline, not a post-quantum requirement: a surface that still accepts TLS 1.2 passes here but is not PQC-ready. PQC needs TLS 1.3 only (PQC-TLS-01 to 03) with ML-KEM key exchange (PQC-KEX-01).
-- **Why it matters:** TLS 1.0 and 1.1 are deprecated (RFC 8996). NIST SP 800-52 Rev. 2 requires every server to support TLS 1.2; government-only servers shall not use TLS 1.0 and should not use TLS 1.1, and other servers are discouraged from both. The Old profile enables them.
+- **Why it matters:** TLS 1.0 and 1.1 are deprecated (RFC 8996). Under NIST SP 800-52 Rev. 2 (Section 3.1), government-only servers shall not use TLS 1.0 and should not use TLS 1.1; other servers are generally discouraged from both. TLS 1.2 may be disabled on servers that support TLS 1.3, so a TLS 1.3-only surface meets this control. The Old profile enables TLS 1.0 and 1.1 (on the Ingress Controller, TLS 1.1: the operator converts 1.0 to 1.1).
 - **Impact while open:** Exposes connections to known protocol attacks (BEAST on TLS 1.0, weak MD5/SHA-1 handshake constructions) and fails common audit baselines outright.
 
 | Subject | Status | Observed | Expected | Evidence | Note |
 |---|---|---|---|---|---|
-| ingress/default | **FAIL** | TLS 1.0 | TLS 1.2 or later | IngressController status.tlsProfile | Not PQC-ready: PQC needs TLS 1.3 only (PQC-TLS-01 to 03). |
+| ingress/default | **FAIL** | TLS 1.1 | TLS 1.2 or later | IngressController status.tlsProfile | Not PQC-ready: PQC needs TLS 1.3 only (PQC-TLS-01 to 03). |
 | etcd | **PASS** | TLS 1.2 | TLS 1.2 or later | operator observedConfig | Classical baseline met. Not PQC-ready: PQC needs TLS 1.3 only (PQC-TLS-01 to 03). |
 | kube-apiserver | **PASS** | TLS 1.2 | TLS 1.2 or later | operator observedConfig | Classical baseline met. Not PQC-ready: PQC needs TLS 1.3 only (PQC-TLS-01 to 03). |
 | kube-controller-manager | **PASS** | TLS 1.2 | TLS 1.2 or later | operator observedConfig | Classical baseline met. Not PQC-ready: PQC needs TLS 1.3 only (PQC-TLS-01 to 03). |
@@ -79,8 +79,7 @@ Severity **critical** · Category Data in transit
 
 **Known weaknesses**
 
-- **Deprecated TLS 1.0 / 1.1**: TLS 1.0 and 1.1 depend on MD5 and SHA-1 in the handshake and lack modern AEAD cipher suites. Deprecated by RFC 8996; discouraged by NIST SP 800-52 Rev. 2.
-- **BEAST** (CVE-2011-3389): Chosen-plaintext attack on CBC-mode ciphers in TLS 1.0 that can recover encrypted cookies.
+- **Deprecated TLS 1.0 / 1.1**: TLS 1.0 and 1.1 depend on MD5 and SHA-1 in the handshake and lack modern AEAD cipher suites. Deprecated by RFC 8996. NIST SP 800-52 Rev. 2: TLS 1.0 not allowed and TLS 1.1 discouraged for government-only servers; both generally discouraged for public-facing ones.
 
 **How to fix:** Replace the Old (or a Custom TLS 1.0/1.1) profile. Intermediate meets this baseline; PQC needs Modern (TLS 1.3 only), which also meets it.
 Implementation: ocp-pqc-upgrades Steps 1-4.
@@ -91,7 +90,7 @@ oc get apiserver cluster -o jsonpath='{.spec.tlsSecurityProfile}'
 
 - **Disruption:** Same as the matching TLS 1.3 control for the surface.
 - **Rollback:** Same as the matching TLS 1.3 control for the surface.
-- **References:** NIST SP 800-52 Rev. 2 Section 3.1 (TLS 1.2 support required; TLS 1.0 not allowed and TLS 1.1 discouraged for government-only servers); RFC 8996 RFC 8996 (Deprecating TLS 1.0 and TLS 1.1); NIST SP 800-53 Rev. 5 SC-8(1) (Cryptographic protection of transmitted information); NIST SP 800-53 Rev. 5 CM-6 (Configuration settings)
+- **References:** NIST SP 800-52 Rev. 2 Section 3.1 (TLS 1.0 not allowed and TLS 1.1 discouraged for government-only servers); RFC 8996 RFC 8996 (Deprecating TLS 1.0 and TLS 1.1); NIST SP 800-53 Rev. 5 SC-8(1) (Cryptographic protection of transmitted information); NIST SP 800-53 Rev. 5 CM-6 (Configuration settings)
 
 ### PQC-KEX-01: ML-KEM hybrid key exchange is in effect
 
@@ -103,16 +102,16 @@ Severity **high** · Category Post-quantum key establishment
 
 | Subject | Status | Observed | Expected | Evidence | Note |
 |---|---|---|---|---|---|
-| etcd | **FAIL** | TLS 1.2 allowed (classical key exchange only) | TLS 1.3 only, ML-KEM hybrid group | operator observedConfig | TLS 1.2 has no ML-KEM key exchange; any client that negotiates it uses classical ECDHE |
-| ingress/default | **FAIL** | TLS 1.0 allowed (classical key exchange only) | TLS 1.3 only, ML-KEM hybrid group | IngressController status.tlsProfile | TLS 1.2 has no ML-KEM key exchange; any client that negotiates it uses classical ECDHE |
-| kube-apiserver | **FAIL** | TLS 1.2 allowed (classical key exchange only) | TLS 1.3 only, ML-KEM hybrid group | operator observedConfig | TLS 1.2 has no ML-KEM key exchange; any client that negotiates it uses classical ECDHE |
-| kube-controller-manager | **FAIL** | TLS 1.2 allowed (classical key exchange only) | TLS 1.3 only, ML-KEM hybrid group | operator observedConfig | TLS 1.2 has no ML-KEM key exchange; any client that negotiates it uses classical ECDHE |
-| kube-scheduler | **FAIL** | TLS 1.2 allowed (classical key exchange only) | TLS 1.3 only, ML-KEM hybrid group | operator observedConfig | TLS 1.2 has no ML-KEM key exchange; any client that negotiates it uses classical ECDHE |
-| kubelet/master | **FAIL** | TLS 1.2 allowed (classical key exchange only) | TLS 1.3 only, ML-KEM hybrid group | rendered MachineConfig rendered-master-1 | TLS 1.2 has no ML-KEM key exchange; any client that negotiates it uses classical ECDHE |
-| kubelet/worker | **FAIL** | TLS 1.2 allowed (classical key exchange only) | TLS 1.3 only, ML-KEM hybrid group | rendered MachineConfig rendered-worker-1 | TLS 1.2 has no ML-KEM key exchange; any client that negotiates it uses classical ECDHE |
-| oauth-apiserver | **FAIL** | TLS 1.2 allowed (classical key exchange only) | TLS 1.3 only, ML-KEM hybrid group | operator observedConfig | TLS 1.2 has no ML-KEM key exchange; any client that negotiates it uses classical ECDHE |
-| oauth-server | **FAIL** | TLS 1.2 allowed (classical key exchange only) | TLS 1.3 only, ML-KEM hybrid group | operator observedConfig | TLS 1.2 has no ML-KEM key exchange; any client that negotiates it uses classical ECDHE |
-| openshift-apiserver | **FAIL** | TLS 1.2 allowed (classical key exchange only) | TLS 1.3 only, ML-KEM hybrid group | operator observedConfig | TLS 1.2 has no ML-KEM key exchange; any client that negotiates it uses classical ECDHE |
+| etcd | **FAIL** | TLS 1.2 allowed (classical key exchange only) | TLS 1.3 only, ML-KEM hybrid group | operator observedConfig | TLS 1.2 has no ML-KEM key exchange; any client that negotiates it uses classical key exchange |
+| ingress/default | **FAIL** | TLS 1.1 allowed (classical key exchange only) | TLS 1.3 only, ML-KEM hybrid group | IngressController status.tlsProfile | TLS 1.2 has no ML-KEM key exchange; any client that negotiates it uses classical key exchange |
+| kube-apiserver | **FAIL** | TLS 1.2 allowed (classical key exchange only) | TLS 1.3 only, ML-KEM hybrid group | operator observedConfig | TLS 1.2 has no ML-KEM key exchange; any client that negotiates it uses classical key exchange |
+| kube-controller-manager | **FAIL** | TLS 1.2 allowed (classical key exchange only) | TLS 1.3 only, ML-KEM hybrid group | operator observedConfig | TLS 1.2 has no ML-KEM key exchange; any client that negotiates it uses classical key exchange |
+| kube-scheduler | **FAIL** | TLS 1.2 allowed (classical key exchange only) | TLS 1.3 only, ML-KEM hybrid group | operator observedConfig | TLS 1.2 has no ML-KEM key exchange; any client that negotiates it uses classical key exchange |
+| kubelet/master | **FAIL** | TLS 1.2 allowed (classical key exchange only) | TLS 1.3 only, ML-KEM hybrid group | rendered MachineConfig rendered-master-1 | TLS 1.2 has no ML-KEM key exchange; any client that negotiates it uses classical key exchange |
+| kubelet/worker | **FAIL** | TLS 1.2 allowed (classical key exchange only) | TLS 1.3 only, ML-KEM hybrid group | rendered MachineConfig rendered-worker-1 | TLS 1.2 has no ML-KEM key exchange; any client that negotiates it uses classical key exchange |
+| oauth-apiserver | **FAIL** | TLS 1.2 allowed (classical key exchange only) | TLS 1.3 only, ML-KEM hybrid group | operator observedConfig | TLS 1.2 has no ML-KEM key exchange; any client that negotiates it uses classical key exchange |
+| oauth-server | **FAIL** | TLS 1.2 allowed (classical key exchange only) | TLS 1.3 only, ML-KEM hybrid group | operator observedConfig | TLS 1.2 has no ML-KEM key exchange; any client that negotiates it uses classical key exchange |
+| openshift-apiserver | **FAIL** | TLS 1.2 allowed (classical key exchange only) | TLS 1.3 only, ML-KEM hybrid group | operator observedConfig | TLS 1.2 has no ML-KEM key exchange; any client that negotiates it uses classical key exchange |
 
 **Known weaknesses**
 
@@ -128,14 +127,14 @@ openssl s_client -connect <host>:<port> -tls1_3 -groups X25519MLKEM768 </dev/nul
 - **Disruption:** Same as the matching TLS 1.3 control for the surface.
 - **Rollback:** Same as the matching TLS 1.3 control for the surface.
 - **References:** FIPS 203 FIPS 203 (Module-Lattice-Based Key-Encapsulation Mechanism (ML-KEM)); NIST IR 8547 Sections 3.2.1 and 4.1.2 (Hybrid key establishment; quantum-vulnerable schemes disallowed after 2035); OMB M-26-15 OMB M-26-15 (High value assets and high-impact systems: PQC key establishment by December 31, 2030); NIST SP 800-53 Rev. 5 SC-12 (Cryptographic key establishment and management); NIST SP 800-53 Rev. 5 SC-13 (Cryptographic protection)
-- **Deadlines:** 2030-01-02: U.S. federal systems: support TLS 1.3 (OMB M-26-15 / EO 14306); 2030-12-31: U.S. federal high value assets and high-impact systems: PQC key establishment (not national security systems) (EO 14412 Sec. 4(b)(ii), implemented by OMB M-26-15); 2035-12-31: Quantum-vulnerable key establishment disallowed under NIST standards after 2035 (NIST IR 8547)
+- **Deadlines:** 2030-01-02: U.S. federal systems: support TLS 1.3 (OMB M-26-15 / EO 14306); 2030-12-31: U.S. federal high value assets and high-impact systems (M-26-15 also prioritizes systems with highly sensitive data): PQC key establishment; not national security systems (EO 14412 Sec. 4(b)(ii), implemented by OMB M-26-15); 2035-12-31: Quantum-vulnerable key establishment disallowed under NIST standards after 2035 (NIST IR 8547)
 
 ### PQC-TLS-01: Control plane accepts TLS 1.3 only
 
 Severity **high** · Category Data in transit
 
 - **What is checked:** The minimum TLS version each control-plane component actually serves: kube-apiserver, openshift-apiserver, oauth-server, oauth-apiserver, etcd, kube-controller-manager and kube-scheduler. Evidence is the configuration each component's operator has rendered (spec.observedConfig), not the requested profile.
-- **Why it matters:** ML-KEM hybrid key exchange exists only in TLS 1.3. A component that still accepts TLS 1.2 lets any client negotiate classical ECDHE key exchange, which a cryptographically relevant quantum computer can break.
+- **Why it matters:** ML-KEM hybrid key exchange exists only in TLS 1.3. A component that still accepts TLS 1.2 lets any client negotiate classical key exchange (ECDHE, or RSA under Old or Custom profiles), which a cryptographically relevant quantum computer can break.
 - **Impact while open:** Traffic to the control plane (API calls, credentials, secrets returned by the API, etcd replication) negotiated over TLS 1.2 can be recorded today and decrypted later ("harvest now, decrypt later").
 
 | Subject | Status | Observed | Expected | Evidence | Note |
@@ -163,7 +162,7 @@ oc patch apiserver cluster --type=merge -p '{"spec":{"tlsSecurityProfile":{"type
 - **Disruption:** Every control-plane component rolls out (minutes of API unavailability on single-node clusters). Kubelet and crio-metrics-proxy TLS settings follow the APIServer profile unless a KubeletConfig sets one, so every pool's rendered configuration changes and its nodes are drained and rebooted (observed on 4.22; the same templates exist in 5.0). Clients, load balancer health checks and integrations that only speak TLS 1.2 to the API stop working. Take an etcd backup first.
 - **Rollback:** Restore the previous profile from apiserver-before.yaml (or set spec.tlsSecurityProfile back). Rollback causes the same rollout and reboots. If the API is unreachable, follow docs/BREAK-GLASS.md.
 - **References:** NIST SP 800-53 Rev. 5 SC-8(1) (Cryptographic protection of transmitted information); NIST SP 800-53 Rev. 5 SC-13 (Cryptographic protection); NIST SP 800-53 Rev. 5 CM-6 (Configuration settings); NIST SP 800-52 Rev. 2 Section 3.1 (TLS 1.3 support required since January 1, 2024; TLS 1.2 may be disabled where not needed for interoperability (NIST does not require TLS 1.3 only)); NIST IR 8547 Section 4.1.2, Table 4 (Quantum-vulnerable key establishment deprecated after 2030, disallowed after 2035); OMB M-26-15 OMB M-26-15 (Federal systems must support TLS 1.3 by January 2, 2030)
-- **Deadlines:** 2030-01-02: U.S. federal systems: support TLS 1.3 (OMB M-26-15 / EO 14306); 2030-12-31: U.S. federal high value assets and high-impact systems: PQC key establishment (not national security systems) (EO 14412 Sec. 4(b)(ii), implemented by OMB M-26-15); 2035-12-31: Quantum-vulnerable key establishment disallowed under NIST standards after 2035 (NIST IR 8547)
+- **Deadlines:** 2030-01-02: U.S. federal systems: support TLS 1.3 (OMB M-26-15 / EO 14306); 2030-12-31: U.S. federal high value assets and high-impact systems (M-26-15 also prioritizes systems with highly sensitive data): PQC key establishment; not national security systems (EO 14412 Sec. 4(b)(ii), implemented by OMB M-26-15); 2035-12-31: Quantum-vulnerable key establishment disallowed under NIST standards after 2035 (NIST IR 8547)
 
 ### PQC-TLS-02: Ingress (router) accepts TLS 1.3 only
 
@@ -175,12 +174,12 @@ Severity **high** · Category Data in transit
 
 | Subject | Status | Observed | Expected | Evidence | Note |
 |---|---|---|---|---|---|
-| ingress/default | **FAIL** | TLS 1.0 | TLS 1.3 | IngressController status.tlsProfile | accepts TLS 1.0 connections |
+| ingress/default | **FAIL** | TLS 1.1 | TLS 1.3 | IngressController status.tlsProfile | accepts TLS 1.1 connections |
 
 **Known weaknesses**
 
 - **Harvest now, decrypt later**: An adversary records encrypted traffic today and decrypts it once a cryptanalytically relevant quantum computer can break the classical key exchange (ECDHE, finite-field DH, RSA). Exposure lasts as long as the recorded data stays sensitive.
-- **Deprecated TLS 1.0 / 1.1**: TLS 1.0 and 1.1 depend on MD5 and SHA-1 in the handshake and lack modern AEAD cipher suites. Deprecated by RFC 8996; discouraged by NIST SP 800-52 Rev. 2.
+- **Deprecated TLS 1.0 / 1.1**: TLS 1.0 and 1.1 depend on MD5 and SHA-1 in the handshake and lack modern AEAD cipher suites. Deprecated by RFC 8996. NIST SP 800-52 Rev. 2: TLS 1.0 not allowed and TLS 1.1 discouraged for government-only servers; both generally discouraged for public-facing ones.
 
 **How to fix:** Set the IngressController TLS profile to Modern.
 Implementation: ocp-pqc-upgrades Step 1.
@@ -193,7 +192,7 @@ oc patch ingresscontroller <name> -n openshift-ingress-operator --type=merge -p 
 - **Disruption:** Router pods are replaced in a rolling update (one at a time with the default two replicas). Clients that cannot speak TLS 1.3 (old browsers, old Java or embedded clients) can no longer connect to routes. Passthrough routes are not affected: their TLS ends in the pod.
 - **Rollback:** Restore the previous spec.tlsSecurityProfile from ingress-before.yaml.
 - **References:** NIST SP 800-53 Rev. 5 SC-8(1) (Cryptographic protection of transmitted information); NIST SP 800-53 Rev. 5 SC-13 (Cryptographic protection); NIST SP 800-52 Rev. 2 Section 3.1 (TLS 1.3 support required since January 1, 2024; TLS 1.2 may be disabled where not needed for interoperability (NIST does not require TLS 1.3 only)); NIST IR 8547 Section 4.1.2, Table 4 (Quantum-vulnerable key establishment deprecated after 2030, disallowed after 2035); OMB M-26-15 OMB M-26-15 (Federal systems must support TLS 1.3 by January 2, 2030)
-- **Deadlines:** 2030-01-02: U.S. federal systems: support TLS 1.3 (OMB M-26-15 / EO 14306); 2030-12-31: U.S. federal high value assets and high-impact systems: PQC key establishment (not national security systems) (EO 14412 Sec. 4(b)(ii), implemented by OMB M-26-15); 2035-12-31: Quantum-vulnerable key establishment disallowed under NIST standards after 2035 (NIST IR 8547)
+- **Deadlines:** 2030-01-02: U.S. federal systems: support TLS 1.3 (OMB M-26-15 / EO 14306); 2030-12-31: U.S. federal high value assets and high-impact systems (M-26-15 also prioritizes systems with highly sensitive data): PQC key establishment; not national security systems (EO 14412 Sec. 4(b)(ii), implemented by OMB M-26-15); 2035-12-31: Quantum-vulnerable key establishment disallowed under NIST standards after 2035 (NIST IR 8547)
 
 ### PQC-TLS-03: Kubelet accepts TLS 1.3 only
 
@@ -223,7 +222,7 @@ oc apply -f kubeletconfig-<pool>.yaml   # spec.tlsSecurityProfile: {type: Modern
 - **Disruption:** The Machine Config Operator drains and reboots every node in the pool, one at a time (maxUnavailable). PodDisruptionBudgets that allow zero disruptions stall the drain.
 - **Rollback:** Delete the KubeletConfig you created, or restore the patched one. This causes the same rolling reboot.
 - **References:** NIST SP 800-53 Rev. 5 SC-8(1) (Cryptographic protection of transmitted information); NIST SP 800-53 Rev. 5 SC-13 (Cryptographic protection); NIST SP 800-52 Rev. 2 Section 3.1 (TLS 1.3 support required since January 1, 2024; TLS 1.2 may be disabled where not needed for interoperability (NIST does not require TLS 1.3 only)); NIST IR 8547 Section 4.1.2, Table 4 (Quantum-vulnerable key establishment deprecated after 2030, disallowed after 2035); OMB M-26-15 OMB M-26-15 (Federal systems must support TLS 1.3 by January 2, 2030)
-- **Deadlines:** 2030-01-02: U.S. federal systems: support TLS 1.3 (OMB M-26-15 / EO 14306); 2030-12-31: U.S. federal high value assets and high-impact systems: PQC key establishment (not national security systems) (EO 14412 Sec. 4(b)(ii), implemented by OMB M-26-15); 2035-12-31: Quantum-vulnerable key establishment disallowed under NIST standards after 2035 (NIST IR 8547)
+- **Deadlines:** 2030-01-02: U.S. federal systems: support TLS 1.3 (OMB M-26-15 / EO 14306); 2030-12-31: U.S. federal high value assets and high-impact systems (M-26-15 also prioritizes systems with highly sensitive data): PQC key establishment; not national security systems (EO 14412 Sec. 4(b)(ii), implemented by OMB M-26-15); 2035-12-31: Quantum-vulnerable key establishment disallowed under NIST standards after 2035 (NIST IR 8547)
 
 ### PQC-TLS-05: No weak TLS 1.2 cipher suites
 
@@ -289,14 +288,14 @@ Implementation: Not available (vendor dependency).
 - **Rollback:** Not applicable.
 - **Vendor dependency:** no fix is available in this OpenShift release. Track it as a POA&M item.
 - **References:** FIPS 204 FIPS 204 (Module-Lattice-Based Digital Signature Standard (ML-DSA)); FIPS 205 FIPS 205 (Stateless Hash-Based Digital Signature Standard (SLH-DSA)); NIST IR 8547 Section 4.1.1, Table 2 (RSA, ECDSA, EdDSA deprecated after 2030, disallowed after 2035); OMB M-26-15 OMB M-26-15 (High value assets and high-impact systems: PQC signatures by December 31, 2031); NIST SP 800-53 Rev. 5 SC-17 (Public key infrastructure certificates); NIST SP 800-53 Rev. 5 CA-5 (Plan of action and milestones)
-- **Deadlines:** 2031-12-31: U.S. federal high value assets and high-impact systems: PQC digital signatures (EO 14412 Sec. 4(b)(iii), implemented by OMB M-26-15); 2035-12-31: RSA, ECDSA and EdDSA signatures disallowed under NIST standards after 2035 (NIST IR 8547)
+- **Deadlines:** 2031-12-31: U.S. federal high value assets and high-impact systems (M-26-15 also prioritizes systems with highly sensitive data): PQC digital signatures; not national security systems (EO 14412 Sec. 4(b)(iii), implemented by OMB M-26-15); 2035-12-31: RSA, ECDSA and EdDSA signatures disallowed under NIST standards after 2035 (NIST IR 8547)
 
 ### PQC-CFG-01: Cluster TLS profile is set explicitly
 
 Severity **low** · Category Configuration management
 
 - **What is checked:** The APIServer spec.tlsSecurityProfile is set rather than left to the platform default.
-- **Why it matters:** An unset profile follows the platform default (Intermediate on both 4.x and 5.x today, so TLS 1.2 stays enabled). Red Hat notes that an upgrade can apply a new default, so the effective setting can change without a configuration change you can audit.
+- **Why it matters:** An unset profile follows the platform default (Intermediate on both 4.x and 5.x today, so TLS 1.2 stays enabled). Setting a profile explicitly records intent and keeps the platform default from deciding it. Red Hat notes that a named profile's effective settings can still change between releases; only a Custom profile pins exact settings.
 - **Impact while open:** The documented baseline and the running configuration can drift apart silently.
 
 | Subject | Status | Observed | Expected | Evidence | Note |
@@ -399,7 +398,7 @@ Implementation: Not automated.
 | oauth-apiserver | VersionTLS12 | 9 | component default | operator observedConfig | APIServer profile unset; platform default for OpenShift 4 is Intermediate |
 | oauth-server | VersionTLS12 | 9 | component default | operator observedConfig | APIServer profile unset; platform default for OpenShift 4 is Intermediate |
 | openshift-apiserver | VersionTLS12 | 9 | component default | operator observedConfig | APIServer profile unset; platform default for OpenShift 4 is Intermediate |
-| ingress/default | VersionTLS10 | 3 | component default | IngressController status.tlsProfile | APIServer profile unset; platform default for OpenShift 4 is Intermediate |
+| ingress/default | VersionTLS11 | 3 | component default | IngressController status.tlsProfile | APIServer profile unset; platform default for OpenShift 4 is Intermediate |
 | kubelet/master | VersionTLS12 | 9 | component default | rendered MachineConfig rendered-master-1 | APIServer profile unset; platform default for OpenShift 4 is Intermediate |
 | kubelet/worker | VersionTLS12 | 9 | component default | rendered MachineConfig rendered-worker-1 | APIServer profile unset; platform default for OpenShift 4 is Intermediate |
 

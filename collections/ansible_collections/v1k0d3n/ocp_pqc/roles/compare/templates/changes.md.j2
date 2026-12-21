@@ -4,6 +4,8 @@
 | | Before | After |
 |---|---|---|
 | Run | {{ pqc_before.run_id }} | {{ pqc_after.run_id }} |
+| Evidence collected | {{ pqc_before.collected_at | default('?') }} | {{ pqc_after.collected_at | default('?') }} |
+| Cluster ID | {{ (pqc_before.cluster | default({}, true)).cluster_id | default('?') }} | {{ (pqc_after.cluster | default({}, true)).cluster_id | default('?') }} |
 | Cluster version | {{ (pqc_before.cluster | default({}, true)).version | default('?') }} | {{ (pqc_after.cluster | default({}, true)).version | default('?') }} |
 | Assessed by | {{ pqc_before.assessed_by }} | {{ pqc_after.assessed_by }} |
 | Open scored findings | {{ pqc_before.summary.open_total }} | {{ pqc_after.summary.open_total }} |
@@ -11,6 +13,10 @@
 | FIPS required | {{ pqc_before.require_fips | default('?') }} | {{ pqc_after.require_fips | default('?') }} |
 | Catalog version | {{ pqc_before.catalog_version | default('?') }} | {{ pqc_after.catalog_version | default('?') }} |
 
+{% if (pqc_before.cluster | default({}, true)).cluster_id | default('') != (pqc_after.cluster | default({}, true)).cluster_id | default('') %}
+> **WARNING: these runs are from different clusters.** Nothing below shows a fix.
+
+{% endif %}
 Only findings that now pass are counted as resolved. Risk acceptances and
 findings that are no longer assessed are listed separately.
 

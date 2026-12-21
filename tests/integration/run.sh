@@ -24,7 +24,9 @@ st = lambda d, cid: {f["status"] for f in d["findings"] if f["control_id"] == ci
 assert st(b, "PQC-TLS-01") == {"FAIL"}, st(b, "PQC-TLS-01")
 assert st(b, "PQC-DAR-01") == {"RISK_ACCEPTED"}
 assert "FAIL" in st(o, "PQC-TLS-04") and "FAIL" in st(o, "PQC-TLS-05")
-assert st(m, "PQC-TLS-01") == {"PASS"} and st(m, "PQC-KEX-01") == {"PASS"}
+assert st(m, "PQC-TLS-01") == {"PASS"}
+kex = {f["subject"]: f["status"] for f in m["findings"] if f["control_id"] == "PQC-KEX-01"}
+assert kex["kube-apiserver"] == "PASS" and kex["openshift-apiserver"] == "MANUAL", kex  # measured surfaces only
 assert b["summary"]["open_total"] > m["summary"]["open_total"]
 PY
 grep -q 'SWEET32' "$R/$O/report.md" || fail "old report lacks SWEET32 callout"
@@ -51,4 +53,19 @@ chmod u+w "$R/$O/findings.json"; echo ' ' >> "$R/$O/findings.json"
 .venv/bin/ansible-playbook compare.yml -e pqc_report_dir="$R" -e pqc_compare_before="$O" -e pqc_compare_after="$M" >"$OUT/cmp2.log" 2>&1 \
   && fail "compare accepted an edited findings.json"
 grep -q 'does not match SHA256SUMS.txt' "$OUT/cmp2.log" || { cat "$OUT/cmp2.log"; fail "compare gave the wrong reason"; }
-echo "render test: ok (3 scenarios, 7 formats, compare, checksums)"
+# Safety refusals: backdated evaluation, reversed comparison.
+.venv/bin/ansible-playbook tests/integration/render.yml -e facts_file="$OUT/baseline.json" -e pqc_report_dir="$OUT/r2" \
+  -e pqc_run_id=backdated -e pqc_assess_at=2000-01-01 >"$OUT/backdate.log" 2>&1 && fail "backdated evaluation accepted"
+grep -q 'earlier than the evidence' "$OUT/backdate.log" || { cat "$OUT/backdate.log"; fail "backdate refused for the wrong reason"; }
+.venv/bin/python - "$R/$M/findings.json" <<'PY'
+import json, sys
+p = sys.argv[1]; d = json.load(open(p)); d["collected_at"] = "2099-01-01T00:00:00Z"
+open(sys.argv[1] + ".tmp", "w").write(json.dumps(d))
+PY
+mkdir -p "$OUT/r3/later" "$OUT/r3/earlier"; cp "$R/$M/findings.json.tmp" "$OUT/r3/earlier/findings.json"; cp "$R/$B/findings.json" "$OUT/r3/later/findings.json"
+.venv/bin/ansible-playbook compare.yml -e pqc_report_dir="$OUT/r3" -e pqc_compare_before=earlier -e pqc_compare_after=later >"$OUT/rev.log" 2>&1 \
+  && fail "reversed comparison accepted"
+grep -q 'Swap' "$OUT/rev.log" || { cat "$OUT/rev.log"; fail "reversed comparison refused for the wrong reason"; }
+.venv/bin/ansible-playbook compare.yml -e pqc_report_dir="$OUT/r3" >"$OUT/order.log" 2>&1 || { cat "$OUT/order.log"; fail "default compare in r3"; }
+grep -q 'run-baseline -> run-modern' "$OUT/order.log" || fail "runs not ordered by collection time"
+echo "render test: ok (3 scenarios, 7 formats, compare, checksums, refusals)"

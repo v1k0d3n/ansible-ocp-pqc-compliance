@@ -15,15 +15,23 @@ default_profile:
   "4": Intermediate
   "5": Intermediate
 
-# Releases where a handshake proved that TLS 1.3 surfaces accept
-# X25519MLKEM768. 4.22: 4.22.25, single-node, FIPS off, from a node with
-# OpenSSL 3.5.8: kube-apiserver, oauth-server, etcd, kube-controller-manager,
-# kube-scheduler, ingress (default) and kubelet. This shows what the servers
-# accept; it says nothing about clients (Red Hat states kube-apiserver to etcd
-# connections use classical key exchange). Add a release only after the same
-# test. Other releases at a TLS 1.3 minimum are reported MANUAL.
-mlkem_verified_releases:
-  - "4.22"
+# Surfaces where a handshake proved X25519MLKEM768 is accepted, per release.
+# Only these can PASS PQC-KEX-01; any other surface at TLS 1.3 is MANUAL.
+# 4.22: 4.22.25, single-node, FIPS off, measured from a node with OpenSSL
+# 3.5.8 (openssl s_client -groups X25519MLKEM768). This shows what the
+# servers accept, not what clients offer (Red Hat states kube-apiserver to
+# etcd connections use classical key exchange). openshift-apiserver,
+# oauth-apiserver, other IngressControllers and worker kubelets were not
+# measured. Add a surface only after the same test.
+mlkem_verified:
+  "4.22":
+    - kube-apiserver
+    - oauth-server
+    - etcd
+    - kube-controller-manager
+    - kube-scheduler
+    - ingress/default
+    - kubelet/master
 
 tls_profiles:
   "4":

@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+- Second independent review fixes:
+  - PQC-KEX-01 passes only on surfaces a handshake measured (platform.yml
+    mlkem_verified), and only when the groups include X25519MLKEM768.
+  - A control-plane rollout (Progressing condition, node behind the latest
+    revision), a cluster update in progress, an unreadable node list or
+    missing pool machine counts make a PASS MANUAL.
+  - Feature gates come from the block for the running version only.
+  - RSASSA-PSS with SHA-1 and unrecognized key types no longer pass PQC-PKI-02.
+  - Static (EC)DH, PSK, SRP and anonymous cipher suites are flagged.
+  - The same ConfigMap listed twice gets distinct subjects; duplicate
+    finding ids stop the run instead of hiding results.
+  - compare orders runs by collection time, refuses a reversed pair and
+    runs from different clusters, and writes into the folder it read.
+  - pqc_assess_at cannot be earlier than the evidence and is shown in
+    every report.
+  - Ingress inferred from an Old profile is TLS 1.1 (the operator converts
+    1.0); the sample report now shows that.
+  - Control text: SP 800-52r2 allows TLS 1.3-only servers; CNSA 2.0 profile
+    needs pure ML-KEM-1024, which OpenShift does not offer; CFG-01 and
+    FIPS-01 attributions corrected.
 - Every run writes SHA256SUMS.txt (sha256sum format) for the files it
   created and prints the manifest's own hash. compare writes one for the
   change report and refuses runs whose findings.json no longer matches.

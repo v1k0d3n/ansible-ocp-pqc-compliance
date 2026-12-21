@@ -147,10 +147,17 @@ def classify_cipher(name):
         vulns.append("CBC_PADDING_ORACLE")
     if n.endswith("-SHA") or n.endswith("_SHA"):
         vulns.append("SHA1_MAC")
-    iana_static_rsa = n.startswith("TLS_RSA_WITH_")
-    openssl_static_rsa = not n.startswith("TLS_") and not re.match(r"^(ECDHE|DHE|EDH)-", n)
-    if iana_static_rsa or openssl_static_rsa:
+    if n.startswith("TLS_"):
+        kex = n[4:].split("_WITH_")[0]
+    else:  # OpenSSL name: the key exchange is the leading token, if any
+        m = re.match(r"^(ECDHE|DHE|EDH|ADH|AECDH|ECDH|DH|PSK|RSA-PSK|DHE-PSK|ECDHE-PSK|SRP)-", n)
+        kex = m.group(1).replace("-", "_") if m else "RSA"
+    if "ANON" in kex or kex in ("ADH", "AECDH"):
+        vulns.append("ANONYMOUS_KEX")
+    elif kex == "RSA":
         vulns.append("STATIC_RSA_KEX")
+    elif kex not in ("ECDHE_RSA", "ECDHE_ECDSA", "DHE_RSA", "DHE_DSS", "ECDHE", "DHE", "EDH"):
+        vulns.append("STATIC_KEX")  # static (EC)DH, PSK, SRP: no forward secrecy
     return vulns
 
 
@@ -239,6 +246,10 @@ def parse_cert_bundle(pem_text, source):
         sig_oid = cert.signature_algorithm_oid.dotted_string
         sig_name = PQ_SIGNATURE_OIDS.get(sig_oid) or getattr(
             cert.signature_algorithm_oid, "_name", None) or sig_oid
+        try:
+            sig_hash = cert.signature_hash_algorithm.name.lower() if cert.signature_hash_algorithm else None
+        except Exception:  # unsupported or PQ algorithm: no separate hash
+            sig_hash = None
         key_type, key_size = "unknown", None
         try:
             key = cert.public_key()
@@ -273,6 +284,7 @@ def parse_cert_bundle(pem_text, source):
             "not_before": not_before.strftime("%Y-%m-%dT%H:%M:%SZ"),
             "not_after": not_after.strftime("%Y-%m-%dT%H:%M:%SZ"),
             "signature_algorithm": sig_name,
+            "signature_hash": sig_hash,
             "signature_oid": sig_oid,
             "key_type": key_type,
             "key_size": key_size,
@@ -309,6 +321,23 @@ def read_error(msg):
     first = text.strip().splitlines()[0] if text.strip() else "read failed"
     first = re.sub(r"(/[^\s'\":]+)+", "<path>", first)
     return first[:300]
+
+
+def _rollout(obj):
+    """Why the running pods may not match observedConfig yet, or None."""
+    status = (obj or {}).get("status") or {}
+    reasons = sorted(c.get("type") for c in status.get("conditions") or []
+                     if str(c.get("type", "")).endswith("Progressing") and c.get("status") == "True")
+    latest = status.get("latestAvailableRevision")
+    behind = [n.get("nodeName") or "?" for n in status.get("nodeStatuses") or []
+              if (latest is not None and n.get("currentRevision") != latest)
+              or n.get("targetRevision") not in (None, 0, n.get("currentRevision"))]
+    out = []
+    if reasons:
+        out.append("%s True" % ", ".join(reasons))
+    if behind:
+        out.append("node(s) %s not at revision %s" % (", ".join(behind), latest))
+    return "rollout in progress (%s)" % "; ".join(out) if out else None
 
 
 def _source(raw, sid):
@@ -385,17 +414,22 @@ def build_facts(raw, bundles=None, collected_at=None):
     facts = {"collected_at": collected_at, "sources": sources}
 
     cv = _single(raw, "clusterversion", sources)
-    version = None
+    version = updating_to = None
     if cv:
-        for hist in _get(cv, "status", "history", default=[]) or []:
+        history = _get(cv, "status", "history", default=[]) or []
+        for hist in history:
             if hist.get("state") == "Completed":
                 version = hist.get("version")
                 break
         version = version or _get(cv, "status", "desired", "version")
+        # history[0] is the newest entry; anything but Completed is an update in progress.
+        if history and history[0].get("state") != "Completed":
+            updating_to = history[0].get("version") or "unknown"
     major, minor = parse_version(version)
     infra = _single(raw, "infrastructure", sources)
     facts["cluster"] = {
         "version": version,
+        "updating_to": updating_to,
         "major": major,
         "minor": minor,
         "channel": _get(cv, "spec", "channel"),
@@ -415,11 +449,15 @@ def build_facts(raw, bundles=None, collected_at=None):
     } if api else None
 
     fg = _single(raw, "featuregate", sources)
-    if fg:
-        enabled, disabled = set(), set()
-        for block in _get(fg, "status", "featureGates", default=[]) or []:
-            enabled.update(g.get("name") for g in block.get("enabled") or [])
-            disabled.update(g.get("name") for g in block.get("disabled") or [])
+    # status.featureGates keeps one block per version the cluster has run; only
+    # the block for the running version applies.
+    block = next((b for b in _get(fg, "status", "featureGates", default=[]) or []
+                  if version and b.get("version") == version), None) if fg else None
+    if fg and block is None:
+        sources["featuregate"] = {"ok": False, "error": "no feature gate status for version %s" % version}
+    if block is not None:
+        enabled = {g.get("name") for g in block.get("enabled") or []}
+        disabled = {g.get("name") for g in block.get("disabled") or []}
         facts["featuregates"] = {
             "feature_set": _get(fg, "spec", "featureSet") or "Default",
             "enabled": sorted(n for n in enabled if n),
@@ -522,7 +560,8 @@ def build_facts(raw, bundles=None, collected_at=None):
         observed = _serving(obj, *path)
         cp[comp] = {"observed": observed,
                     "error": None if observed else "operator has not published servingInfo",
-                    "overrides": bool(_get(obj, "spec", "unsupportedConfigOverrides"))}
+                    "overrides": bool(_get(obj, "spec", "unsupportedConfigOverrides")),
+                    "rollout": _rollout(obj)}
     auth = _single(raw, "op_authentication", sources)
     if auth is not None:
         args = _get(auth, "spec", "observedConfig", "oauthAPIServer", "apiServerArguments", default={}) or {}
@@ -532,6 +571,7 @@ def build_facts(raw, bundles=None, collected_at=None):
             "observed": {"min": mins, "ciphers": list(args.get("tls-cipher-suites") or []) or None} if mins else None,
             "error": None if mins else "operator has not published tls-min-version",
             "overrides": bool(_get(auth, "spec", "unsupportedConfigOverrides")),
+            "rollout": _rollout(auth),
         }
     else:
         cp["oauth-apiserver"] = {"observed": None, "error": sources["op_authentication"]["error"]}
@@ -553,17 +593,19 @@ def build_facts(raw, bundles=None, collected_at=None):
     facts["encryption_status"] = enc
 
     facts["certificates"] = []
+    seen = [b["source"] for b in bundles or []]
     for bundle in bundles or []:
         src = bundle["source"]
+        name = src if seen.count(src) == 1 else "%s/%s" % (src, bundle.get("key", "ca-bundle.crt"))
         cm = _single(raw, "cm:%s" % src, sources)
         if cm is None:
-            facts["certificates"].append({"source": src, "error": sources["cm:%s" % src]["error"], "certs": []})
+            facts["certificates"].append({"source": name, "error": sources["cm:%s" % src]["error"], "certs": []})
             continue
         pem = _get(cm, "data", bundle.get("key", "ca-bundle.crt"))
         if not pem:
-            facts["certificates"].append({"source": src, "error": "key %s missing" % bundle.get("key"), "certs": []})
+            facts["certificates"].append({"source": name, "error": "key %s missing" % bundle.get("key"), "certs": []})
             continue
-        facts["certificates"].append(parse_cert_bundle(pem, src))
+        facts["certificates"].append(parse_cert_bundle(pem, name))
     return facts
 
 
@@ -605,8 +647,11 @@ def surfaces(facts, platform):
             "basis": "operator observedConfig" if obs else None,
             "error": entry.get("error") if not obs else None,
             "note": inherit_note,
-            "manual_reason": ("the operator has spec.unsupportedConfigOverrides set, which can change the "
-                              "running TLS settings without changing observedConfig") if entry.get("overrides") else None,
+            "manual_reason": "; ".join(x for x in (
+                ("the operator has spec.unsupportedConfigOverrides set, which can change the "
+                 "running TLS settings without changing observedConfig") if entry.get("overrides") else None,
+                ("%s: running pods may not use observedConfig yet" % entry["rollout"]) if entry.get("rollout") else None,
+            ) if x) or None,
         })
 
     ics = facts.get("ingresscontrollers")
@@ -629,8 +674,11 @@ def surfaces(facts, platform):
                         "groups": (expected or {}).get("groups"),
                         "basis": "IngressController status.tlsProfile", "error": None, "note": note})
         else:
+            # The ingress operator converts a TLS 1.0 minimum to TLS 1.1 (deployment.go).
+            exp_min = (expected or {}).get("min")
+            exp_min = "VersionTLS11" if exp_min == "VersionTLS10" else exp_min
             out.append({"surface": "ingress/%s" % ic["name"], "kind": "ingress", "subject": ic["name"],
-                        "min": (expected or {}).get("min"), "ciphers": (expected or {}).get("ciphers"),
+                        "min": exp_min, "ciphers": (expected or {}).get("ciphers"),
                         "groups": (expected or {}).get("groups"),
                         "basis": "resolved from spec (operator status not published)" if expected else None,
                         "error": None if expected else "cannot resolve the ingress profile",
@@ -658,9 +706,12 @@ def surfaces(facts, platform):
         updating = []
         if pool.get("rendered_target") and pool.get("rendered_target") != pool.get("rendered_running"):
             updating.append("pool is updating from %s to %s" % (pool.get("rendered_running"), pool["rendered_target"]))
-        if (pool.get("machine_count") is not None and pool.get("updated_count") is not None
-                and pool["updated_count"] != pool["machine_count"]):
+        if pool.get("machine_count") is None or pool.get("updated_count") is None:
+            updating.append("pool status does not report machine counts")
+        elif pool["updated_count"] != pool["machine_count"]:
             updating.append("%s of %s machines updated" % (pool["updated_count"], pool["machine_count"]))
+        if facts.get("nodes") is None:
+            updating.append("node list unreadable, so each node's running config cannot be checked")
         prefix = "rendered-%s-" % pool["name"]
         drift = sorted(n["name"] for n in facts.get("nodes") or []
                        if (n.get("current_config") or "").startswith(prefix)
@@ -682,6 +733,10 @@ def surfaces(facts, platform):
             "manual_reason": ("; ".join(updating) + ": the assessed config may not be what every node runs")
                              if updating else None,
         })
+    if cluster.get("updating_to"):
+        why = "cluster update to %s in progress; settings may change as components roll out" % cluster["updating_to"]
+        for s in out:
+            s["manual_reason"] = "; ".join(x for x in (s.get("manual_reason"), why) if x)
     return out
 
 
@@ -814,7 +869,7 @@ def eval_mlkem(ctx):
     fips = fips_state(ctx["facts"])
     cluster = ctx["facts"].get("cluster") or {}
     release = "%s.%s" % (cluster.get("major"), cluster.get("minor"))
-    verified = release in (ctx["platform"].get("mlkem_verified_releases") or [])
+    verified_surfaces = (ctx["platform"].get("mlkem_verified") or {}).get(release) or []
     for s in ctx["surfaces"]:
         level = tls_level(s["min"])
         ev = {"basis": s["basis"], "release": release,
@@ -829,16 +884,20 @@ def eval_mlkem(ctx):
         elif level < 13:
             results.append(_r(s["surface"], "FAIL", "%s allowed (classical key exchange only)" % TLS_LABEL[level],
                               "TLS 1.3 only, ML-KEM hybrid group", ev,
-                              note="TLS 1.2 has no ML-KEM key exchange; any client that negotiates it uses classical ECDHE",
+                              note="TLS 1.2 has no ML-KEM key exchange; any client that negotiates it uses classical key exchange",
                               vulnerabilities=["HNDL"]))
         elif fips != "off":
             results.append(_fips_manual(s["surface"], "TLS 1.3 only", "TLS 1.3 only, ML-KEM hybrid group", ev, fips))
-        elif verified:
-            results.append(_r(s["surface"], "PASS", "TLS 1.3 only; release offers X25519MLKEM768",
+        elif groups is not None and "X25519MLKEM768" not in groups:
+            results.append(_r(s["surface"], "MANUAL", "TLS 1.3 only; groups %s not verified by handshake" % ", ".join(groups),
                               "TLS 1.3 only, ML-KEM hybrid group", ev,
-                              note="ML-KEM support for this release was verified by handshake; re-verify after upgrades"))
+                              note="Confirm with a handshake that offers only the configured ML-KEM group (docs/VERIFY.md)"))
+        elif s["surface"] in verified_surfaces:
+            results.append(_r(s["surface"], "PASS", "TLS 1.3 only; X25519MLKEM768 verified for this surface on %s" % release,
+                              "TLS 1.3 only, ML-KEM hybrid group", ev,
+                              note="Verified by handshake on this release; re-verify after upgrades"))
         else:
-            results.append(_r(s["surface"], "MANUAL", "TLS 1.3 only; ML-KEM support of release %s not verified" % release,
+            results.append(_r(s["surface"], "MANUAL", "TLS 1.3 only; ML-KEM on %s not verified for this surface" % release,
                               "TLS 1.3 only, ML-KEM hybrid group", ev,
                               note="Confirm with a handshake that offers only X25519MLKEM768 (see docs/VERIFY.md)"))
     return results
@@ -992,16 +1051,21 @@ def eval_cert_strength(ctx):
         if b.get("error") and not b.get("certs"):
             results.append(_r(b["source"], "ERROR", note=b["error"]))
             continue
-        weak = []
+        weak, unknown = [], []
         for c in b["certs"]:
             kt, ks = c["key_type"], c["key_size"] or 0
             sig = (c["signature_algorithm"] or "").lower()
+            digest = (c.get("signature_hash") or "").lower()
             if kt in ("RSA", "DSA") and ks < 2048:
                 weak.append("%s: %s-%d" % (c["subject"], kt, ks))
             elif kt.startswith("EC-") and ks < 256:
                 weak.append("%s: %s" % (c["subject"], kt))
-            elif "sha1" in sig or "md5" in sig:
-                weak.append("%s: %s" % (c["subject"], c["signature_algorithm"]))
+            elif digest in ("sha1", "md5") or "sha1" in sig or "md5" in sig:
+                weak.append("%s: %s with %s" % (c["subject"], c["signature_algorithm"], digest or "SHA-1/MD5"))
+            elif kt in ("unknown", "unsupported") and not c.get("post_quantum"):
+                unknown.append("%s: key type not recognized" % c["subject"])
+        if not weak and unknown:
+            b = dict(b, error="; ".join(x for x in [b.get("error")] + unknown if x))
         if weak:
             results.append(_r(b["source"], "FAIL", "%d weak certificate(s)" % len(weak),
                               "RSA >= 2048, EC >= P-256, SHA-2 or better", {"weak": weak},
@@ -1139,7 +1203,12 @@ def _exception_for(exceptions, control_id, subject, now):
 def evaluate(facts, catalog, platform, settings=None, exceptions=None, now=None):
     """Return findings for every control in the catalog."""
     settings = settings or {}
-    now = _parse_ts(now) or _dt.datetime.now(_dt.timezone.utc)
+    override = _parse_ts(now)
+    collected = _parse_ts(facts.get("collected_at"))
+    if override and collected and override < collected.replace(hour=0, minute=0, second=0, microsecond=0):
+        raise ValueError("assessment time %s is earlier than the evidence (%s); refusing to backdate"
+                         % (now, facts.get("collected_at")))
+    now = override or _dt.datetime.now(_dt.timezone.utc)
     major = (facts.get("cluster") or {}).get("major")
     frameworks = settings.get("frameworks") or []
     ctx = {"facts": facts, "platform": platform, "settings": settings, "now": now,
@@ -1181,6 +1250,10 @@ def evaluate(facts, catalog, platform, settings=None, exceptions=None, now=None)
                         finding["note"] = ((finding.get("note") or "") +
                                            "; risk acceptance expired %s" % exc.get("expires")).lstrip("; ")
             findings.append(finding)
+    ids = [f["id"] for f in findings]
+    dupes = sorted({i for i in ids if ids.count(i) > 1})
+    if dupes:  # compare() keys findings by id; duplicates would hide results
+        raise ValueError("duplicate finding ids: %s" % ", ".join(dupes))
     order = {s: i for i, s in enumerate(STATUSES)}
     sev = {s: i for i, s in enumerate(SEVERITIES)}
     findings.sort(key=lambda f: (order.get(f["status"], 9), sev.get(f["severity"], 9), f["control_id"], f["subject"]))
@@ -1249,6 +1322,10 @@ def compare(before, after):
     risk-accepted, not applicable, or no longer produced at all is reported
     separately: those are scope or decision changes, not fixes.
     """
+    for run in (before, after):
+        ids = [f["id"] for f in run]
+        if len(ids) != len(set(ids)):
+            raise ValueError("a run has duplicate finding ids; cannot compare reliably")
     b = {f["id"]: f for f in before}
     a = {f["id"]: f for f in after}
     open_s = set(OPEN_STATUSES)

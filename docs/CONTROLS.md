@@ -26,7 +26,7 @@ Generated from `roles/assess/files/catalog.yml` (catalog 2026.12.1) by `just con
 **Control plane accepts TLS 1.3 only** · severity high · Data in transit
 
 - **Checks:** The minimum TLS version each control-plane component actually serves: kube-apiserver, openshift-apiserver, oauth-server, oauth-apiserver, etcd, kube-controller-manager and kube-scheduler. Evidence is the configuration each component's operator has rendered (spec.observedConfig), not the requested profile.
-- **Why it matters:** ML-KEM hybrid key exchange exists only in TLS 1.3. A component that still accepts TLS 1.2 lets any client negotiate classical ECDHE key exchange, which a cryptographically relevant quantum computer can break.
+- **Why it matters:** ML-KEM hybrid key exchange exists only in TLS 1.3. A component that still accepts TLS 1.2 lets any client negotiate classical key exchange (ECDHE, or RSA under Old or Custom profiles), which a cryptographically relevant quantum computer can break.
 - **Impact while open:** Traffic to the control plane (API calls, credentials, secrets returned by the API, etcd replication) negotiated over TLS 1.2 can be recorded today and decrypted later ("harvest now, decrypt later").
 - **Fix:** Set the cluster APIServer TLS profile to Modern (TLS 1.3 minimum). (ocp-pqc-upgrades Step 4)
 - **Disruption:** Every control-plane component rolls out (minutes of API unavailability on single-node clusters). Kubelet and crio-metrics-proxy TLS settings follow the APIServer profile unless a KubeletConfig sets one, so every pool's rendered configuration changes and its nodes are drained and rebooted (observed on 4.22; the same templates exist in 5.0). Clients, load balancer health checks and integrations that only speak TLS 1.2 to the API stop working. Take an etcd backup first.
@@ -49,7 +49,7 @@ References:
 Deadlines:
 
 - 2030-01-02: U.S. federal systems: support TLS 1.3 (OMB M-26-15 / EO 14306)
-- 2030-12-31: U.S. federal high value assets and high-impact systems: PQC key establishment (not national security systems) (EO 14412 Sec. 4(b)(ii), implemented by OMB M-26-15)
+- 2030-12-31: U.S. federal high value assets and high-impact systems (M-26-15 also prioritizes systems with highly sensitive data): PQC key establishment; not national security systems (EO 14412 Sec. 4(b)(ii), implemented by OMB M-26-15)
 - 2035-12-31: Quantum-vulnerable key establishment disallowed under NIST standards after 2035 (NIST IR 8547)
 
 ## PQC-TLS-02
@@ -79,7 +79,7 @@ References:
 Deadlines:
 
 - 2030-01-02: U.S. federal systems: support TLS 1.3 (OMB M-26-15 / EO 14306)
-- 2030-12-31: U.S. federal high value assets and high-impact systems: PQC key establishment (not national security systems) (EO 14412 Sec. 4(b)(ii), implemented by OMB M-26-15)
+- 2030-12-31: U.S. federal high value assets and high-impact systems (M-26-15 also prioritizes systems with highly sensitive data): PQC key establishment; not national security systems (EO 14412 Sec. 4(b)(ii), implemented by OMB M-26-15)
 - 2035-12-31: Quantum-vulnerable key establishment disallowed under NIST standards after 2035 (NIST IR 8547)
 
 ## PQC-TLS-03
@@ -109,7 +109,7 @@ References:
 Deadlines:
 
 - 2030-01-02: U.S. federal systems: support TLS 1.3 (OMB M-26-15 / EO 14306)
-- 2030-12-31: U.S. federal high value assets and high-impact systems: PQC key establishment (not national security systems) (EO 14412 Sec. 4(b)(ii), implemented by OMB M-26-15)
+- 2030-12-31: U.S. federal high value assets and high-impact systems (M-26-15 also prioritizes systems with highly sensitive data): PQC key establishment; not national security systems (EO 14412 Sec. 4(b)(ii), implemented by OMB M-26-15)
 - 2035-12-31: Quantum-vulnerable key establishment disallowed under NIST standards after 2035 (NIST IR 8547)
 
 ## PQC-TLS-04
@@ -117,7 +117,7 @@ Deadlines:
 **TLS 1.2 minimum (no TLS 1.0 or 1.1)** · severity critical · Data in transit
 
 - **Checks:** Every TLS surface assessed above has a minimum of TLS 1.2 or later. This is the classical baseline, not a post-quantum requirement: a surface that still accepts TLS 1.2 passes here but is not PQC-ready. PQC needs TLS 1.3 only (PQC-TLS-01 to 03) with ML-KEM key exchange (PQC-KEX-01).
-- **Why it matters:** TLS 1.0 and 1.1 are deprecated (RFC 8996). NIST SP 800-52 Rev. 2 requires every server to support TLS 1.2; government-only servers shall not use TLS 1.0 and should not use TLS 1.1, and other servers are discouraged from both. The Old profile enables them.
+- **Why it matters:** TLS 1.0 and 1.1 are deprecated (RFC 8996). Under NIST SP 800-52 Rev. 2 (Section 3.1), government-only servers shall not use TLS 1.0 and should not use TLS 1.1; other servers are generally discouraged from both. TLS 1.2 may be disabled on servers that support TLS 1.3, so a TLS 1.3-only surface meets this control. The Old profile enables TLS 1.0 and 1.1 (on the Ingress Controller, TLS 1.1: the operator converts 1.0 to 1.1).
 - **Impact while open:** Exposes connections to known protocol attacks (BEAST on TLS 1.0, weak MD5/SHA-1 handshake constructions) and fails common audit baselines outright.
 - **Fix:** Replace the Old (or a Custom TLS 1.0/1.1) profile. Intermediate meets this baseline; PQC needs Modern (TLS 1.3 only), which also meets it. (ocp-pqc-upgrades Steps 1-4)
 - **Disruption:** Same as the matching TLS 1.3 control for the surface.
@@ -129,7 +129,7 @@ oc get apiserver cluster -o jsonpath='{.spec.tlsSecurityProfile}'
 
 References:
 
-- NIST SP 800-52 Rev. 2 Section 3.1: TLS 1.2 support required; TLS 1.0 not allowed and TLS 1.1 discouraged for government-only servers
+- NIST SP 800-52 Rev. 2 Section 3.1: TLS 1.0 not allowed and TLS 1.1 discouraged for government-only servers
 - RFC 8996 RFC 8996: Deprecating TLS 1.0 and TLS 1.1
 - NIST SP 800-53 Rev. 5 SC-8(1): Cryptographic protection of transmitted information
 - NIST SP 800-53 Rev. 5 CM-6: Configuration settings
@@ -178,7 +178,7 @@ References:
 Deadlines:
 
 - 2030-01-02: U.S. federal systems: support TLS 1.3 (OMB M-26-15 / EO 14306)
-- 2030-12-31: U.S. federal high value assets and high-impact systems: PQC key establishment (not national security systems) (EO 14412 Sec. 4(b)(ii), implemented by OMB M-26-15)
+- 2030-12-31: U.S. federal high value assets and high-impact systems (M-26-15 also prioritizes systems with highly sensitive data): PQC key establishment; not national security systems (EO 14412 Sec. 4(b)(ii), implemented by OMB M-26-15)
 - 2035-12-31: Quantum-vulnerable key establishment disallowed under NIST standards after 2035 (NIST IR 8547)
 
 ## PQC-KEX-02
@@ -186,7 +186,7 @@ Deadlines:
 **ML-KEM-1024 key establishment (CNSA 2.0)** · severity high · Post-quantum key establishment
 
 - **Checks:** Per surface: TLS 1.3 only, the configured TLS groups are ML-KEM-1024 groups only (SecP384r1MLKEM1024), and the TLSGroupPreferences feature gate is enabled so the groups are applied. Groups come from configuration, not a handshake, so the best result is MANUAL: confirm by handshake that nothing else is accepted.
-- **Why it matters:** CNSA 2.0 specifies ML-KEM-1024 for key establishment in National Security Systems. The default X25519MLKEM768 group uses ML-KEM-768 and does not meet it. NSA's draft CNSA 2.0 TLS profile (draft-becker-cnsa2-tls-profile, not yet a standard) requires ML-KEM-1024 and rejects any other group, so whether a hybrid group such as SecP384r1MLKEM1024 is acceptable is for your authorizing official to decide.
+- **Why it matters:** CNSA 2.0 specifies ML-KEM-1024 for key establishment in National Security Systems. The default X25519MLKEM768 group uses ML-KEM-768 and does not meet it. The NSA-authored TLS profile (draft-becker-cnsa2-tls-profile, an informational Internet-Draft) requires pure ML-KEM-1024 and says no other algorithm may be accepted. OpenShift offers no pure ML-KEM-1024 group, only the SecP384r1MLKEM1024 hybrid, so no OpenShift configuration meets that profile as written: whether the hybrid is acceptable is for your authorizing official. This control covers key establishment only; the profile's cipher suite (AES-256) and signature (ML-DSA-87) requirements are not checked here.
 - **Impact while open:** National Security Systems cannot claim CNSA 2.0 key establishment.
 - **Fix:** On OpenShift 5.x with the TLSGroupPreferences feature gate (Tech Preview), use a Custom TLS 1.3 profile whose groups list only SecP384r1MLKEM1024. Confirm hybrid use with your authorizing official. Not available on OpenShift 4.x. (Not automated)
 - **Disruption:** Same as the matching TLS 1.3 control for the surface.
@@ -202,7 +202,7 @@ References:
 **Cluster TLS profile is set explicitly** · severity low · Configuration management
 
 - **Checks:** The APIServer spec.tlsSecurityProfile is set rather than left to the platform default.
-- **Why it matters:** An unset profile follows the platform default (Intermediate on both 4.x and 5.x today, so TLS 1.2 stays enabled). Red Hat notes that an upgrade can apply a new default, so the effective setting can change without a configuration change you can audit.
+- **Why it matters:** An unset profile follows the platform default (Intermediate on both 4.x and 5.x today, so TLS 1.2 stays enabled). Setting a profile explicitly records intent and keeps the platform default from deciding it. Red Hat notes that a named profile's effective settings can still change between releases; only a Custom profile pins exact settings.
 - **Impact while open:** The documented baseline and the running configuration can drift apart silently.
 - **Fix:** Set the profile you intend explicitly (Modern for PQC). (ocp-pqc-upgrades Step 4)
 - **Disruption:** See PQC-TLS-01.
@@ -242,9 +242,9 @@ References:
 **FIPS mode is enabled consistently** · severity high · Cryptographic modules
 
 - **Checks:** spec.fips of the rendered MachineConfig each pool runs. Scored only when settings require FIPS (pqc_require_fips: true); pools that differ always fail.
-- **Why it matters:** Systems that must use FIPS 140-validated cryptography need FIPS mode on every node. FIPS mode and post-quantum key exchange currently conflict. Red Hat states that the OpenShift control plane's ML-KEM key exchange has no FIPS-mode support and that FIPS mode restricts components to approved classical or hybrid curves such as SecP256r1MLKEM768 (https://access.redhat.com/security/pqc/openshift). OpenShift's API documentation says X25519MLKEM768 is not FIPS-approved and is ignored by components in FIPS mode. In Red Hat's FIPS build of Go (golang-fips 000-fips.patch), FIPS mode limits TLS groups to P-256, P-384 and P-521. With FIPS mode on, PQC-KEX-01 and PQC-KEX-02 report MANUAL instead of PASS.
+- **Why it matters:** Systems that must use FIPS 140-validated cryptography need FIPS mode on every node. FIPS mode and post-quantum key exchange currently conflict. Red Hat states that the OpenShift control plane's ML-KEM key exchange has no FIPS-mode support and that FIPS mode restricts components to approved classical or hybrid curves such as SecP256r1MLKEM768 (https://access.redhat.com/security/pqc/openshift). OpenShift 5.0 documentation says X25519MLKEM768 is not FIPS-approved and that components in FIPS mode ignore it. In Red Hat's FIPS build of Go (golang-fips 000-fips.patch), FIPS mode limits TLS groups to P-256, P-384 and P-521. With FIPS mode on, PQC-KEX-01 and PQC-KEX-02 report MANUAL instead of PASS.
 - **Impact while open:** Cryptography on nodes without FIPS mode is not provided by validated modules.
-- **Fix:** FIPS mode can only be set at installation. Reinstall with fips: true in install-config.yaml, running a FIPS-capable installation program from a RHEL 9 host that is itself in FIPS mode. (Not automated (installation time only))
+- **Fix:** FIPS mode can only be set at installation. Reinstall with fips: true in install-config.yaml, running a FIPS-capable installation program from a RHEL host that is itself in FIPS mode (see the installation docs for your release). (Not automated (installation time only))
 - **Disruption:** Requires a new cluster.
 - **Rollback:** Not applicable.
 
@@ -297,7 +297,7 @@ References:
 
 Deadlines:
 
-- 2031-12-31: U.S. federal high value assets and high-impact systems: PQC digital signatures (EO 14412 Sec. 4(b)(iii), implemented by OMB M-26-15)
+- 2031-12-31: U.S. federal high value assets and high-impact systems (M-26-15 also prioritizes systems with highly sensitive data): PQC digital signatures; not national security systems (EO 14412 Sec. 4(b)(iii), implemented by OMB M-26-15)
 - 2035-12-31: RSA, ECDSA and EdDSA signatures disallowed under NIST standards after 2035 (NIST IR 8547)
 
 ## PQC-PKI-02
@@ -375,11 +375,13 @@ References:
 | Id | Name | CVE | Summary |
 |---|---|---|---|
 | HNDL | Harvest now, decrypt later | - | An adversary records encrypted traffic today and decrypts it once a cryptanalytically relevant quantum computer can break the classical key exchange (ECDHE, finite-field DH, RSA). Exposure lasts as long as the recorded data stays sensitive. |
-| LEGACY_TLS | Deprecated TLS 1.0 / 1.1 | - | TLS 1.0 and 1.1 depend on MD5 and SHA-1 in the handshake and lack modern AEAD cipher suites. Deprecated by RFC 8996; discouraged by NIST SP 800-52 Rev. 2. |
+| LEGACY_TLS | Deprecated TLS 1.0 / 1.1 | - | TLS 1.0 and 1.1 depend on MD5 and SHA-1 in the handshake and lack modern AEAD cipher suites. Deprecated by RFC 8996. NIST SP 800-52 Rev. 2: TLS 1.0 not allowed and TLS 1.1 discouraged for government-only servers; both generally discouraged for public-facing ones. |
 | BEAST | BEAST | CVE-2011-3389 | Chosen-plaintext attack on CBC-mode ciphers in TLS 1.0 that can recover encrypted cookies. |
 | SWEET32 | SWEET32 | CVE-2016-2183 | Birthday attack on 64-bit block ciphers (3DES) that recovers plaintext from long-lived connections. NIST SP 800-52 Rev. 2 does not allow 3DES suites; SP 800-131A Rev. 2 disallows 3DES encryption after 2023. |
 | CBC_PADDING_ORACLE | CBC padding oracle (Lucky Thirteen family) | CVE-2013-0169 | Timing side channels in TLS CBC mode (MAC-then-encrypt) that allow plaintext recovery; repeatedly re-found in implementations. CBC suites are still permitted by NIST SP 800-52 Rev. 2, which prefers GCM or CCM. |
 | SHA1_MAC | HMAC-SHA1 cipher suites | - | Legacy suites that authenticate records with HMAC-SHA1. Not directly exploitable today, and still permitted by NIST SP 800-52 Rev. 2, which prefers AEAD suites. OpenShift's Intermediate and Modern profiles exclude them. |
+| ANONYMOUS_KEX | Anonymous key exchange (no server authentication) | - | Anonymous Diffie-Hellman suites (DH_anon, ECDH_anon) do not authenticate the server, so anyone on the path can impersonate it. NIST SP 800-52 Rev. 2 does not include them among approved cipher suites. |
+| STATIC_KEX | Static key exchange (no forward secrecy) | - | Static (EC)DH, PSK and SRP suites reuse long-term secrets for key exchange. Anyone who later obtains them decrypts recorded sessions. NIST SP 800-52 Rev. 2 prefers ephemeral (EC)DHE suites. |
 | STATIC_RSA_KEX | Static RSA key exchange (no forward secrecy) | - | The session key is encrypted to the server's long-term RSA key. Anyone who later obtains that key decrypts every recorded session. Implementations have repeatedly been exposed to Bleichenbacher-style oracles (ROBOT, 2017). NIST SP 800-52 Rev. 2 deprecates RSA key transport in TLS; SP 800-131A Rev. 2 disallows PKCS#1 v1.5 key transport after 2023. |
 | QUANTUM_SIGNATURE_FORGERY | Quantum-vulnerable signatures | - | Shor's algorithm breaks RSA, ECDSA and EdDSA. With a cryptanalytically relevant quantum computer an adversary could forge certificates and impersonate services. NIST IR 8547 deprecates these signatures after 2030 and disallows them after 2035. |
 | WEAK_CLASSICAL_KEY | Weak classical key or hash | - | RSA or DSA keys under 2048 bits, curves under 256 bits, or SHA-1 / MD5 signatures. NIST SP 800-131A Rev. 2 puts RSA under 2048 bits and SHA-1 signature generation below its 112-bit minimum (curves under 224 bits; this audit's 256-bit limit is stricter). SHA-1 signatures are practically forgeable: collisions were shown in 2017. |
@@ -397,4 +399,4 @@ References:
 | `fips_205` | FIPS 205: Stateless Hash-Based Digital Signature Standard (SLH-DSA) | final (August 2024) | https://csrc.nist.gov/pubs/fips/205/final |
 | `omb_m_26_15` | OMB M-26-15: Execution of the Migration to Post-Quantum Cryptography (implements EO 14412) | in effect (June 2026); applies to U.S. federal agencies | https://www.whitehouse.gov/wp-content/uploads/2026/06/M-26-15-Execution-of-the-Migration-to-Post-Quantum-Cryptography.pdf |
 | `rfc_8996` | RFC 8996: Deprecating TLS 1.0 and TLS 1.1 | Best Current Practice (March 2021) | https://www.rfc-editor.org/rfc/rfc8996 |
-| `cnsa_2_0` | NSA CNSA 2.0: Commercial National Security Algorithm Suite 2.0 | in effect; applies to National Security Systems. The 2022 advisory names the algorithm CRYSTALS-Kyber, standardized since as ML-KEM (FIPS 203). NSA's TLS profile for it is a draft (draft-becker-cnsa2-tls-profile). | https://media.defense.gov/2022/Sep/07/2003071834/-1/-1/0/CSA_CNSA_2.0_ALGORITHMS_.PDF |
+| `cnsa_2_0` | NSA CNSA 2.0: Commercial National Security Algorithm Suite 2.0 | in effect; applies to National Security Systems. The 2022 advisory names the algorithm CRYSTALS-Kyber, standardized since as ML-KEM (FIPS 203). The NSA-authored TLS profile (draft-becker-cnsa2-tls-profile) is an informational Internet-Draft, not a standard. | https://media.defense.gov/2022/Sep/07/2003071834/-1/-1/0/CSA_CNSA_2.0_ALGORITHMS_.PDF |

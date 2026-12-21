@@ -1,3 +1,6 @@
 {{ {'schema': 'ocp-pqc-changes/v1', 'before': pqc_before.run_id, 'after': pqc_after.run_id,
+    'collected_before': pqc_before.collected_at | default(none), 'collected_after': pqc_after.collected_at | default(none),
+    'cluster_before': (pqc_before.cluster | default({}, true)).cluster_id | default(none),
+    'cluster_after': (pqc_after.cluster | default({}, true)).cluster_id | default(none),
     'open_before': pqc_before.summary.open_total, 'open_after': pqc_after.summary.open_total,
     'changes': pqc_diff} | to_nice_json(indent=2) }}

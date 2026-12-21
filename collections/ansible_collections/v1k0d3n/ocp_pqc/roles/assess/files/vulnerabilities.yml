@@ -17,8 +17,9 @@ vulnerabilities:
     cve: []
     summary: >-
       TLS 1.0 and 1.1 depend on MD5 and SHA-1 in the handshake and lack modern
-      AEAD cipher suites. Deprecated by RFC 8996; discouraged by NIST SP
-      800-52 Rev. 2.
+      AEAD cipher suites. Deprecated by RFC 8996. NIST SP 800-52 Rev. 2: TLS 1.0
+      not allowed and TLS 1.1 discouraged for government-only servers; both
+      generally discouraged for public-facing ones.
     references:
       - "https://www.rfc-editor.org/rfc/rfc8996"
   BEAST:
@@ -53,6 +54,24 @@ vulnerabilities:
       exploitable today, and still permitted by NIST SP 800-52 Rev. 2, which
       prefers AEAD suites. OpenShift's Intermediate and Modern profiles
       exclude them.
+    references:
+      - "https://csrc.nist.gov/pubs/sp/800/52/r2/final"
+  ANONYMOUS_KEX:
+    name: Anonymous key exchange (no server authentication)
+    cve: []
+    summary: >-
+      Anonymous Diffie-Hellman suites (DH_anon, ECDH_anon) do not authenticate
+      the server, so anyone on the path can impersonate it. NIST SP 800-52
+      Rev. 2 does not include them among approved cipher suites.
+    references:
+      - "https://csrc.nist.gov/pubs/sp/800/52/r2/final"
+  STATIC_KEX:
+    name: Static key exchange (no forward secrecy)
+    cve: []
+    summary: >-
+      Static (EC)DH, PSK and SRP suites reuse long-term secrets for key
+      exchange. Anyone who later obtains them decrypts recorded sessions.
+      NIST SP 800-52 Rev. 2 prefers ephemeral (EC)DHE suites.
     references:
       - "https://csrc.nist.gov/pubs/sp/800/52/r2/final"
   STATIC_RSA_KEX:

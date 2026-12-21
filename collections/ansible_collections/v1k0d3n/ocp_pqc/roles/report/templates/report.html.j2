@@ -45,7 +45,7 @@ dt { color: var(--muted); } dd { margin: 0; }
 </head>
 <body><main>
 <h1>OpenShift post-quantum cryptography posture</h1>
-<p class="muted">OpenShift {{ c.version | default('unknown') | e }} · cluster {{ c.cluster_id | default('unknown') | e }} · evidence collected {{ pqc_facts.collected_at | e }} by {{ pqc_report_ctx.assessed_by | e }} · run {{ pqc_run_id | e }}</p>
+<p class="muted">OpenShift {{ c.version | default('unknown') | e }} · cluster {{ c.cluster_id | default('unknown') | e }} · evidence collected {{ pqc_facts.collected_at | e }} by {{ pqc_report_ctx.assessed_by | e }} · run {{ pqc_run_id | e }}{% if pqc_assessment.assess_at | default('', true) %} · <strong>evaluated as of {{ pqc_assessment.assess_at | e }} (pqc_assess_at override)</strong>{% endif %}</p>
 <p class="note">Evidence mapped to controls, not a compliance determination: the assessor decides. Every check is read-only.
 Tool ocp_pqc {{ pqc_report_ctx.tool_version | e }}, catalog {{ pqc_report_ctx.catalog_version | e }}.</p>
 

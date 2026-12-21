@@ -17,7 +17,7 @@ if scenario == "modern":
     raw = make_raw(api_profile=MODERN, cp_min="VersionTLS13", ingress_min="VersionTLS13",
                    kubelet_min="VersionTLS13", encryption="aesgcm", bundles=bundles)
 elif scenario == "old":
-    raw = make_raw(ingress_min="VersionTLS10", ingress_ciphers=["ECDHE-RSA-AES128-GCM-SHA256", "DES-CBC3-SHA", "AES128-SHA"],
+    raw = make_raw(ingress_min="VersionTLS11", ingress_ciphers=["ECDHE-RSA-AES128-GCM-SHA256", "DES-CBC3-SHA", "AES128-SHA"],
                    bundles=bundles)
 else:
     raw = make_raw(bundles=bundles)

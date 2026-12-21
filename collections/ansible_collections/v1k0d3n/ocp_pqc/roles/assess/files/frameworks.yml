@@ -54,5 +54,6 @@ frameworks:
     status: >-
       in effect; applies to National Security Systems. The 2022 advisory names
       the algorithm CRYSTALS-Kyber, standardized since as ML-KEM (FIPS 203).
-      NSA's TLS profile for it is a draft (draft-becker-cnsa2-tls-profile).
+      The NSA-authored TLS profile (draft-becker-cnsa2-tls-profile) is an
+      informational Internet-Draft, not a standard.
     url: https://media.defense.gov/2022/Sep/07/2003071834/-1/-1/0/CSA_CNSA_2.0_ALGORITHMS_.PDF

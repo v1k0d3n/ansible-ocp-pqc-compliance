@@ -323,3 +323,144 @@ def test_csv_cells_cannot_be_formulas():
     from ansible_collections.v1k0d3n.ocp_pqc.plugins.filter.pqc import pqc_csv_row
     row = pqc_csv_row(['=HYPERLINK("http://x")', "+1", "-2", "@a", "safe"])
     assert row.startswith("\"'=HYPERLINK") and ",'+1,'-2,'@a,safe" in row
+
+
+# ---------------------------------------------- second independent review
+
+def _two_ingresscontrollers(raw):
+    import copy
+    ic = copy.deepcopy(raw["ingresscontrollers"]["resources"][0])
+    ic["metadata"]["name"] = "sharded"
+    raw["ingresscontrollers"]["resources"].append(ic)
+    return raw
+
+
+def test_mlkem_passes_only_on_measured_surfaces(catalog, platform):
+    raw = _two_ingresscontrollers(make_raw(**MODERN_ALL))
+    st = statuses(evaluate(raw, catalog, platform), "PQC-KEX-01")
+    for surface in ("openshift-apiserver", "oauth-apiserver", "ingress/sharded", "kubelet/worker"):
+        assert st[surface] == "MANUAL", surface
+    for surface in ("kube-apiserver", "etcd", "ingress/default", "kubelet/master"):
+        assert st[surface] == "PASS", surface
+
+
+def test_mlkem_custom_groups_without_x25519mlkem768_are_manual(catalog, platform):
+    prof = {"type": "Custom", "custom": {"minTLSVersion": "VersionTLS13", "ciphers": ["TLS_AES_128_GCM_SHA256"],
+                                         "groups": ["SecP256r1MLKEM768"]}}
+    raw = make_raw(api_profile=prof, cp_min="VersionTLS13", ingress_min="VersionTLS13",
+                   kubelet_min="VersionTLS13", gates_enabled=("TLSGroupPreferences",))
+    r = by(evaluate(raw, catalog, platform), "PQC-KEX-01", "kube-apiserver")[0]
+    assert r["status"] == "MANUAL" and "SecP256r1MLKEM768" in r["observed"]
+
+
+def test_control_plane_rollout_is_not_a_pass(catalog, platform):
+    raw = make_raw(**MODERN_ALL)
+    raw["op_kubeapiserver"]["resources"][0]["status"] = {
+        "latestAvailableRevision": 12,
+        "nodeStatuses": [{"nodeName": "m0", "currentRevision": 11, "targetRevision": 12}],
+        "conditions": [{"type": "NodeInstallerProgressing", "status": "True"}]}
+    r = by(evaluate(raw, catalog, platform), "PQC-TLS-01", "kube-apiserver")[0]
+    assert r["status"] == "MANUAL" and "rollout in progress" in r["note"]
+
+
+def test_settled_control_plane_still_passes(catalog, platform):
+    raw = make_raw(**MODERN_ALL)
+    raw["op_kubeapiserver"]["resources"][0]["status"] = {
+        "latestAvailableRevision": 12, "nodeStatuses": [{"nodeName": "m0", "currentRevision": 12, "targetRevision": 0}],
+        "conditions": [{"type": "NodeInstallerProgressing", "status": "False"}]}
+    assert by(evaluate(raw, catalog, platform), "PQC-TLS-01", "kube-apiserver")[0]["status"] == "PASS"
+
+
+def test_unreadable_nodes_block_kubelet_pass(catalog, platform):
+    raw = make_raw(**MODERN_ALL)
+    raw["nodes"] = forbidden()
+    r = by(evaluate(raw, catalog, platform), "PQC-TLS-03", "kubelet/master")[0]
+    assert r["status"] == "MANUAL" and "node list unreadable" in r["note"]
+
+
+def test_missing_machine_counts_block_kubelet_pass(catalog, platform):
+    raw = make_raw(**MODERN_ALL)
+    for p in raw["machineconfigpools"]["resources"]:
+        p["status"].pop("updatedMachineCount", None)
+    assert by(evaluate(raw, catalog, platform), "PQC-TLS-03", "kubelet/master")[0]["status"] == "MANUAL"
+
+
+def test_assessment_cannot_be_backdated(catalog, platform):
+    import pytest
+    exc = [{"control": "PQC-TLS-01", "subject": "*", "reason": "x" * 20, "approved_by": "a", "expires": "2025-01-31"}]
+    with pytest.raises(ValueError, match="earlier than the evidence"):
+        evaluate(make_raw(), catalog, platform, exceptions=exc, now="2025-01-01T00:00:00Z")
+
+
+def test_same_configmap_twice_gets_distinct_subjects(catalog, platform):
+    raw = make_raw(bundles={"ns/cm": CERTS["rsa1024"]})
+    raw["cm:ns/cm"]["resources"][0]["data"]["other.crt"] = CERTS["rsa2048"]
+    facts = pqc.build_facts(raw, bundles=[{"source": "ns/cm", "key": "ca-bundle.crt"},
+                                          {"source": "ns/cm", "key": "other.crt"}])
+    f = pqc.evaluate(facts, catalog, platform, now="2026-12-21T00:00:00Z")
+    st = {x["subject"]: x["status"] for x in f if x["control_id"] == "PQC-PKI-02"}
+    assert st == {"ns/cm/ca-bundle.crt": "FAIL", "ns/cm/other.crt": "PASS"}
+
+
+def test_compare_refuses_duplicate_ids():
+    import pytest
+    dup = [{"id": "X:a", "status": "FAIL", "title": "t", "subject": "a"}] * 2
+    with pytest.raises(ValueError):
+        pqc.compare(dup, dup)
+
+
+def test_feature_gates_come_from_the_running_version_only(catalog, platform):
+    raw = make_raw(version="4.22.25", adherence="StrictAllComponents")
+    raw["featuregate"]["resources"][0]["status"]["featureGates"] = [
+        {"version": "4.22.25", "enabled": [], "disabled": [{"name": "TLSAdherence"}]},
+        {"version": "4.21.9", "enabled": [{"name": "TLSAdherence"}], "disabled": []}]
+    assert by(evaluate(raw, catalog, platform), "PQC-CFG-02")[0]["status"] == "NOT_APPLICABLE"
+
+
+def test_feature_gates_without_a_block_for_this_version_are_an_error(catalog, platform):
+    raw = make_raw(version="4.22.25", adherence="StrictAllComponents")
+    raw["featuregate"]["resources"][0]["status"]["featureGates"] = [
+        {"version": "4.21.9", "enabled": [{"name": "TLSAdherence"}], "disabled": []}]
+    assert by(evaluate(raw, catalog, platform), "PQC-CFG-02")[0]["status"] == "ERROR"
+
+
+def test_non_forward_secret_and_anonymous_suites_are_flagged(catalog, platform):
+    assert pqc.classify_cipher("TLS_DH_anon_WITH_AES_128_GCM_SHA256") == ["ANONYMOUS_KEX"]
+    assert pqc.classify_cipher("ADH-AES128-GCM-SHA256") == ["ANONYMOUS_KEX"]
+    for name in ("TLS_ECDH_RSA_WITH_AES_128_GCM_SHA256", "TLS_DH_RSA_WITH_AES_256_GCM_SHA384",
+                 "TLS_PSK_WITH_AES_128_GCM_SHA256", "TLS_RSA_PSK_WITH_AES_128_GCM_SHA256"):
+        assert pqc.classify_cipher(name) == ["STATIC_KEX"], name
+    for name in ("TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256", "ECDHE-ECDSA-AES256-GCM-SHA384",
+                 "TLS_DHE_RSA_WITH_AES_128_GCM_SHA256"):
+        assert pqc.classify_cipher(name) == [], name
+    assert pqc.classify_cipher("TLS_RSA_WITH_AES_128_GCM_SHA256") == ["STATIC_RSA_KEX"]
+    raw = make_raw()
+    raw["op_kubeapiserver"]["resources"][0]["spec"]["observedConfig"]["servingInfo"]["cipherSuites"] = [
+        "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256", "TLS_DH_anon_WITH_AES_128_GCM_SHA256"]
+    assert by(evaluate(raw, catalog, platform), "PQC-TLS-05", "kube-apiserver")[0]["status"] == "FAIL"
+
+
+def test_every_weakness_named_by_the_classifier_is_documented():
+    import yaml as _yaml
+    from conftest import FILES
+    vulns = _yaml.safe_load(open(FILES / "vulnerabilities.yml"))["vulnerabilities"]
+    for v in ("ANONYMOUS_KEX", "STATIC_KEX", "STATIC_RSA_KEX", "SWEET32", "CBC_PADDING_ORACLE", "SHA1_MAC"):
+        assert v in vulns, v
+
+
+def test_pss_with_sha1_is_weak(catalog, platform):
+    pem = CERTS["rsa2048_pss_sha1"]  # openssl req -x509 -newkey rsa:2048 -sha1 -sigopt rsa_padding_mode:pss
+    assert pqc.parse_cert_bundle(pem, "ns/x")["certs"][0]["signature_hash"] == "sha1"
+    assert by(evaluate(make_raw(bundles={"ns/x": pem}), catalog, platform), "PQC-PKI-02", "ns/x")[0]["status"] == "FAIL"
+
+
+def test_cluster_update_in_progress_blocks_passes(catalog, platform):
+    raw = make_raw(**MODERN_ALL)
+    raw["clusterversion"]["resources"][0]["status"] = {
+        "desired": {"version": "4.23.0"},
+        "history": [{"state": "Partial", "version": "4.23.0"}, {"state": "Completed", "version": "4.22.25"}]}
+    f = evaluate(raw, catalog, platform)
+    assert facts_for(raw)["cluster"]["updating_to"] == "4.23.0"
+    for cid in ("PQC-TLS-01", "PQC-KEX-01"):
+        r = by(f, cid, "kube-apiserver")[0]
+        assert r["status"] == "MANUAL" and "4.23.0" in r["note"], cid

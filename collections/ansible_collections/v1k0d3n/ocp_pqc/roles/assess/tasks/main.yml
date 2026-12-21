@@ -54,6 +54,7 @@
     pqc_assessment:
       frameworks: "{{ pqc_frameworks }}"
       require_fips: "{{ pqc_require_fips | bool }}"
+      assess_at: "{{ pqc_assess_at | default('', true) }}"
       exceptions_file: "{{ pqc_exceptions_file if pqc_exceptions_stat.stat.exists else '' }}"
       exceptions: "{{ (pqc_exceptions_doc | default({})).exceptions | default([]) | length }}"
 

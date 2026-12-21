@@ -12,6 +12,9 @@
 | Cluster ID | {{ c.cluster_id | default('unknown') }} |
 | Platform / topology | {{ c.platform | default('unknown') }} / {{ c.control_plane_topology | default('unknown') }} |
 | Evidence collected | {{ pqc_facts.collected_at }} |
+{% if pqc_assessment.assess_at | default('', true) %}
+| **Evaluated as of** | **{{ pqc_assessment.assess_at }} (pqc_assess_at override: expiry dates judged at this time)** |
+{% endif %}
 | Assessed by | {{ pqc_report_ctx.assessed_by }} |
 | Tool / catalog | ocp_pqc {{ pqc_report_ctx.tool_version }} / catalog {{ pqc_report_ctx.catalog_version }} |
 | Frameworks | {{ pqc_assessment.frameworks | map('extract', fw) | map(attribute='name') | join(', ') }} |

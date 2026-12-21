@@ -21,6 +21,7 @@ pqc_require_fips: false
 # config/exceptions.example.yml for the format.
 pqc_exceptions_file: "{{ playbook_dir }}/config/exceptions.yml"
 
-# Evaluate as of this time (UTC ISO 8601). Empty = now. Used to test
-# exception expiry and certificate validity at a chosen date.
+# Evaluate as of this time (UTC ISO 8601). Empty = now. Used to check which
+# risk acceptances and certificates will have expired by a future date. A
+# date before the evidence was collected is refused. Every report shows it.
 pqc_assess_at: ""
