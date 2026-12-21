@@ -70,13 +70,20 @@ def pqc_access_line(item):
         item["verb"], res, ns, item.get("why", ""), item["verb"], res, ns)
 
 
+def _csv_safe(text):
+    """Neutralize spreadsheet formulas: a cell starting with = + - @ tab or CR
+    is prefixed with ' so Excel and LibreOffice show it as text."""
+    return "'" + text if text[:1] in ("=", "+", "-", "@", "\t", "\r") else text
+
+
 def pqc_csv_row(values):
-    """Quote a list of values as one CSV line (RFC 4180)."""
+    """Quote a list of values as one CSV line (RFC 4180), formula-safe."""
     import csv
     import io
     buf = io.StringIO()
     csv.writer(buf, lineterminator="").writerow(
-        ["" if v is None else (", ".join(map(str, v)) if isinstance(v, (list, tuple)) else str(v)) for v in values])
+        [_csv_safe("" if v is None else (", ".join(map(str, v)) if isinstance(v, (list, tuple)) else str(v)))
+         for v in values])
     return buf.getvalue()
 
 

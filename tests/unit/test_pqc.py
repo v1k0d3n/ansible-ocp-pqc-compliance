@@ -101,7 +101,8 @@ def test_certificates_parsed():
 
 # ---------------------------------------------------------------- inheritance
 
-@pytest.mark.parametrize("version,expected_min", [("4.22.25", "VersionTLS12"), ("5.0.3", "VersionTLS13")])
+# Both majors default to Intermediate (openshift/api and library-go, release-4.22 and release-5.0).
+@pytest.mark.parametrize("version,expected_min", [("4.22.25", "VersionTLS12"), ("5.0.3", "VersionTLS12")])
 def test_platform_default_by_major(platform, version, expected_min):
     raw = make_raw(version=version)
     raw["ingresscontrollers"]["resources"][0]["status"] = {}  # force resolution from spec
@@ -220,8 +221,15 @@ def test_cnsa_only_when_selected(catalog, platform):
                                            "groups": ["SecP384r1MLKEM1024"]}}
     raw5 = make_raw(version="5.0.3", api_profile=custom, cp_min="VersionTLS13", ingress_min="VersionTLS13",
                     kubelet_min="VersionTLS13")
+    # Without the TLSGroupPreferences gate custom groups are not applied: FAIL.
     f5 = evaluate(raw5, catalog, platform, settings={"frameworks": ["cnsa_2_0"]})
-    assert by(f5, "PQC-KEX-02", "kube-apiserver")[0]["status"] == "PASS"
+    assert by(f5, "PQC-KEX-02", "kube-apiserver")[0]["status"] == "FAIL"
+    # Correctly configured is still only MANUAL: configuration is not a handshake.
+    raw5g = make_raw(version="5.0.3", api_profile=custom, cp_min="VersionTLS13", ingress_min="VersionTLS13",
+                     kubelet_min="VersionTLS13", gates_enabled=("TLSGroupPreferences",))
+    f5g = evaluate(raw5g, catalog, platform, settings={"frameworks": ["cnsa_2_0"]})
+    assert by(f5g, "PQC-KEX-02", "kube-apiserver")[0]["status"] == "MANUAL"
+    assert "PASS" not in set(statuses(f5g, "PQC-KEX-02").values())
 
 
 def test_fips(catalog, platform):
@@ -331,6 +339,7 @@ def test_fips_cluster_never_passes_cnsa(catalog, platform):
     custom = {"type": "Custom", "custom": {"minTLSVersion": "VersionTLS13", "ciphers": ["TLS_AES_256_GCM_SHA384"],
                                            "groups": ["SecP384r1MLKEM1024"]}}
     raw = make_raw(version="5.0.3", api_profile=custom, cp_min="VersionTLS13", ingress_min="VersionTLS13",
-                   kubelet_min="VersionTLS13", fips=True)
+                   kubelet_min="VersionTLS13", fips=True, gates_enabled=("TLSGroupPreferences",))
     f = evaluate(raw, catalog, platform, settings={"frameworks": ["cnsa_2_0"]})
-    assert by(f, "PQC-KEX-02", "kube-apiserver")[0]["status"] == "MANUAL"
+    r = by(f, "PQC-KEX-02", "kube-apiserver")[0]
+    assert r["status"] == "MANUAL" and "FIPS mode on" in r["note"]

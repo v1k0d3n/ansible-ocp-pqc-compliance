@@ -171,7 +171,7 @@ None.
 | Surface | Minimum TLS | Suites | TLS groups | Evidence | Inheritance |
 |---|---|---:|---|---|---|
 {% for x in pqc_report_ctx.surfaces %}
-| {{ x.surface }} | {{ x.min | default('unknown', true) }} | {{ (x.ciphers | default([], true)) | length }} | {{ (x.groups | join(', ')) if x.groups else 'component default' }} | {{ cell(x.basis or x.error) }} | {{ cell(x.note) }} |
+| {{ x.surface }} | {{ x.min | default('unknown', true) }} | {{ (x.ciphers | length) if x.ciphers else 'default' }} | {{ (x.groups | join(', ')) if x.groups else 'component default' }} | {{ cell(x.basis or x.error) }} | {{ cell(x.note) }} |
 {% endfor %}
 
 ### Certificates in platform CA bundles

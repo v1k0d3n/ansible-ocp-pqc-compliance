@@ -54,7 +54,11 @@ def ok(*objs):
 
 
 def forbidden():
-    return {"failed": True, "msg": "Failed to retrieve requested object: Forbidden (403)"}
+    # What the discover role really registers for a 403 under failed_when: false
+    # (captured from kubernetes.core 7.0.0 against a live cluster): "failed" is
+    # forced to False and there is no "resources" key.
+    return {"failed": False, "failed_when_result": False, "changed": False,
+            "msg": "Exception '403' reason: Forbidden"}
 
 
 def data_url(text, mode="base64", gz=False):
@@ -85,7 +89,8 @@ def serving(min_v):
 
 def make_raw(version="4.22.25", api_profile=None, cp_min="VersionTLS12", ingress_min="VersionTLS12",
              ingress_ciphers=None, kubelet_min="VersionTLS12", fips=False, encryption=None,
-             adherence=None, gates_enabled=(), pools=("master", "worker"), bundles=None):
+             adherence=None, gates_enabled=(), pools=("master", "worker"), bundles=None,
+             encryption_reason="EncryptionCompleted"):
     raw = {
         "clusterversion": ok({"spec": {"channel": "stable-x", "clusterID": "00000000-0000-0000-0000-000000000000"},
                               "status": {"history": [{"state": "Completed", "version": version}]}}),
@@ -119,6 +124,11 @@ def make_raw(version="4.22.25", api_profile=None, cp_min="VersionTLS12", ingress
     raw["op_authentication"] = ok({"spec": {"observedConfig": {
         "oauthServer": {"servingInfo": s},
         "oauthAPIServer": {"apiServerArguments": {"tls-min-version": cp_min, "tls-cipher-suites": s["cipherSuites"]}}}}})
+    if encryption:
+        for sid in ("op_kubeapiserver", "op_openshiftapiserver", "op_authentication"):
+            raw[sid]["resources"][0]["status"] = {"conditions": [{
+                "type": "Encrypted", "status": "True" if encryption_reason == "EncryptionCompleted" else "False",
+                "reason": encryption_reason}]}
     for p in pools:
         f = fips[p] if isinstance(fips, dict) else fips
         raw["rendered_mc:rendered-%s-1" % p] = ok(rendered_mc("rendered-%s-1" % p, kubelet_min, f))

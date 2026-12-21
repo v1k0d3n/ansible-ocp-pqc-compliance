@@ -148,8 +148,8 @@ medium <b>{{ s.open_by_severity.medium }}</b>, low <b>{{ s.open_by_severity.low 
 <h2>Cryptographic inventory</h2>
 <h3>TLS surfaces</h3>
 <table><thead><tr><th>Surface</th><th>Minimum TLS</th><th class="num">Suites</th><th>TLS groups</th><th>Evidence</th><th>Inheritance</th></tr></thead><tbody>
-{% for x in pqc_report_ctx.surfaces %}<tr><td>{{ x.surface | e }}</td><td>{{ x.min | default('unknown', true) }}</td><td class="num">{{ (x.ciphers | default([], true)) | length }}</td>
-<td class="small">{{ (x.groups | join(', ')) if x.groups else 'component default' }}</td><td class="small">{{ (x.basis or x.error or '') | e }}</td><td class="small">{{ (x.note or '') | e }}</td></tr>
+{% for x in pqc_report_ctx.surfaces %}<tr><td>{{ x.surface | e }}</td><td>{{ x.min | default('unknown', true) | e }}</td><td class="num">{{ (x.ciphers | length) if x.ciphers else 'default' }}</td>
+<td class="small">{{ ((x.groups | join(', ')) if x.groups else 'component default') | e }}</td><td class="small">{{ (x.basis or x.error or '') | e }}</td><td class="small">{{ (x.note or '') | e }}</td></tr>
 {% endfor %}</tbody></table>
 <h3>Certificates in platform CA bundles</h3>
 <table><thead><tr><th>Bundle</th><th>Subject</th><th>Signature</th><th>Key</th><th>Expires</th><th>PQ</th></tr></thead><tbody>

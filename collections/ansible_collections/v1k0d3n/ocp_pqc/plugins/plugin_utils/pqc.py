@@ -225,6 +225,11 @@ def parse_cert_bundle(pem_text, source):
     blocks = re.findall(
         r"-----BEGIN CERTIFICATE-----.+?-----END CERTIFICATE-----", pem_text or "", re.S)
     certs, errors = [], []
+    other = len(re.findall(r"-----BEGIN (?!CERTIFICATE-----)[A-Z ]+-----", pem_text or ""))
+    if other:
+        errors.append("%d PEM block(s) of another type were not assessed" % other)
+    if not blocks:
+        errors.append("no certificates found")
     for block in blocks[:MAX_CERTS_PER_BUNDLE]:
         try:
             cert = x509.load_pem_x509_certificate(block.encode("ascii"))
@@ -289,11 +294,16 @@ def _source(raw, sid):
     res = raw.get(sid)
     if res is None:
         return False, "not collected", []
-    if res.get("failed"):
-        return False, (res.get("msg") or "read failed").strip()[:500], []
+    # The discover role registers reads with failed_when: false, which forces
+    # "failed" to False even when the API returned 403 or timed out. A
+    # successful k8s_info result always carries "resources"; anything without
+    # it is a failed read, never an empty list.
+    if res.get("failed") or res.get("skipped") or not isinstance(res.get("resources"), list):
+        msg = res.get("msg") or res.get("error") or "read failed (no resources returned)"
+        return False, str(msg).strip()[:500], []
     if res.get("api_found") is False:
         return False, "API not found on this cluster", []
-    return True, None, list(res.get("resources") or [])
+    return True, None, list(res["resources"])
 
 
 def _single(raw, sid, sources, required=True):
@@ -314,7 +324,7 @@ def _serving(obj, *path):
     info = _get(obj, *path)
     if not isinstance(info, dict) or not info.get("minTLSVersion"):
         return None
-    return {"min": info.get("minTLSVersion"), "ciphers": list(info.get("cipherSuites") or [])}
+    return {"min": info.get("minTLSVersion"), "ciphers": list(info.get("cipherSuites") or []) or None}
 
 
 def _kubelet_from_rendered(mc):
@@ -332,7 +342,7 @@ def _kubelet_from_rendered(mc):
             conf = _yaml_load(text)
         if not isinstance(conf, dict):
             raise ValueError("kubelet.conf is not a mapping")
-        return {"min": conf.get("tlsMinVersion"), "ciphers": list(conf.get("tlsCipherSuites") or [])}
+        return {"min": conf.get("tlsMinVersion"), "ciphers": list(conf.get("tlsCipherSuites") or []) or None}
     raise ValueError("rendered config has no /etc/kubernetes/kubelet.conf")
 
 
@@ -401,7 +411,7 @@ def build_facts(raw, bundles=None, collected_at=None):
         "name": _get(ic, "metadata", "name"),
         "spec_profile": _get(ic, "spec", "tlsSecurityProfile"),
         "observed": ({"min": _get(ic, "status", "tlsProfile", "minTLSVersion"),
-                      "ciphers": list(_get(ic, "status", "tlsProfile", "ciphers", default=[]) or [])}
+                      "ciphers": list(_get(ic, "status", "tlsProfile", "ciphers", default=[]) or []) or None}
                      if _get(ic, "status", "tlsProfile", "minTLSVersion") else None),
     } for ic in ics]
 
@@ -410,6 +420,7 @@ def build_facts(raw, bundles=None, collected_at=None):
         "name": _get(kc, "metadata", "name"),
         "profile": _get(kc, "spec", "tlsSecurityProfile"),
         "selector": _get(kc, "spec", "machineConfigPoolSelector", "matchLabels", default={}) or {},
+        "expressions": _get(kc, "spec", "machineConfigPoolSelector", "matchExpressions", default=[]) or [],
     } for kc in kcs]
 
     pools = _list(raw, "machineconfigpools", sources)
@@ -443,7 +454,8 @@ def build_facts(raw, bundles=None, collected_at=None):
                 if mc is None:
                     entry["error"] = sources[sid]["error"]
                 else:
-                    entry["fips"] = bool(_get(mc, "spec", "fips", default=False))
+                    fips = _get(mc, "spec", "fips")
+                    entry["fips"] = fips if isinstance(fips, bool) else None
                     try:
                         entry["kubelet"] = _kubelet_from_rendered(mc)
                     except ValueError as exc:
@@ -487,19 +499,36 @@ def build_facts(raw, bundles=None, collected_at=None):
             continue
         observed = _serving(obj, *path)
         cp[comp] = {"observed": observed,
-                    "error": None if observed else "operator has not published servingInfo"}
+                    "error": None if observed else "operator has not published servingInfo",
+                    "overrides": bool(_get(obj, "spec", "unsupportedConfigOverrides"))}
     auth = _single(raw, "op_authentication", sources)
     if auth is not None:
         args = _get(auth, "spec", "observedConfig", "oauthAPIServer", "apiServerArguments", default={}) or {}
         mins = args.get("tls-min-version")
         mins = mins[0] if isinstance(mins, list) and mins else mins
         cp["oauth-apiserver"] = {
-            "observed": {"min": mins, "ciphers": list(args.get("tls-cipher-suites") or [])} if mins else None,
+            "observed": {"min": mins, "ciphers": list(args.get("tls-cipher-suites") or []) or None} if mins else None,
             "error": None if mins else "operator has not published tls-min-version",
+            "overrides": bool(_get(auth, "spec", "unsupportedConfigOverrides")),
         }
     else:
         cp["oauth-apiserver"] = {"observed": None, "error": sources["op_authentication"]["error"]}
     facts["control_plane"] = cp
+
+    # etcd encryption progress: each API server operator reports an Encrypted
+    # condition (reason EncryptionCompleted when all its resources are done).
+    enc = {}
+    for name, sid in (("kube-apiserver", "op_kubeapiserver"), ("openshift-apiserver", "op_openshiftapiserver"),
+                      ("oauth-apiserver", "op_authentication")):
+        obj = _single(raw, sid, sources)
+        if obj is None:
+            enc[name] = None
+            continue
+        cond = next((c for c in _get(obj, "status", "conditions", default=[]) or [] if c.get("type") == "Encrypted"),
+                    None)
+        enc[name] = {"status": cond.get("status"), "reason": cond.get("reason"),
+                     "message": (cond.get("message") or "")[:300]} if cond else {"status": None, "reason": None}
+    facts["encryption_status"] = enc
 
     facts["certificates"] = []
     for bundle in bundles or []:
@@ -554,6 +583,8 @@ def surfaces(facts, platform):
             "basis": "operator observedConfig" if obs else None,
             "error": entry.get("error") if not obs else None,
             "note": inherit_note,
+            "manual_reason": ("the operator has spec.unsupportedConfigOverrides set, which can change the "
+                              "running TLS settings without changing observedConfig") if entry.get("overrides") else None,
         })
 
     ics = facts.get("ingresscontrollers")
@@ -561,6 +592,10 @@ def surfaces(facts, platform):
         out.append({"surface": "ingress", "kind": "ingress", "subject": "ingresscontrollers",
                     "min": None, "ciphers": None, "groups": None, "basis": None,
                     "error": facts["sources"].get("ingresscontrollers", {}).get("error"), "note": None})
+    if ics == []:
+        out.append({"surface": "ingress", "kind": "ingress", "subject": "ingresscontrollers",
+                    "min": None, "ciphers": None, "groups": None, "basis": None,
+                    "error": "no IngressControllers found", "note": None})
     for ic in ics or []:
         own = resolve_profile(ic.get("spec_profile"), major, platform)
         expected = own or inherited
@@ -577,23 +612,40 @@ def surfaces(facts, platform):
                         "groups": (expected or {}).get("groups"),
                         "basis": "resolved from spec (operator status not published)" if expected else None,
                         "error": None if expected else "cannot resolve the ingress profile",
-                        "note": note})
+                        "note": note,
+                        "manual_reason": "the ingress operator has not published status.tlsProfile; the settings "
+                                         "were inferred from the spec, not observed"})
 
     pools = facts.get("pools")
     if pools is None:
         out.append({"surface": "kubelet", "kind": "kubelet", "subject": "machineconfigpools",
                     "min": None, "ciphers": None, "groups": None, "basis": None,
                     "error": facts["sources"].get("machineconfigpools", {}).get("error"), "note": None})
+    if pools == []:
+        out.append({"surface": "kubelet", "kind": "kubelet", "subject": "machineconfigpools",
+                    "min": None, "ciphers": None, "groups": None, "basis": None,
+                    "error": "no MachineConfigPools found (hosted control planes are not supported)", "note": None})
     kcs = facts.get("kubeletconfigs") or []
+    running_configs = {p.get("rendered_running") for p in pools or []}
     for pool in pools or []:
         kc_profile = None
         for kc in kcs:
-            sel = kc.get("selector") or {}
-            if sel and all((pool.get("labels") or {}).get(k) == v for k, v in sel.items()):
+            if _selector_matches(kc.get("selector") or {}, kc.get("expressions") or [], pool.get("labels") or {}):
                 kc_profile = resolve_profile(kc.get("profile"), major, platform) or kc_profile
         note = ("KubeletConfig profile %s" % kc_profile["type"]) if kc_profile else inherit_note
+        updating = []
         if pool.get("rendered_target") and pool.get("rendered_target") != pool.get("rendered_running"):
-            note += "; pool is updating to %s" % pool["rendered_target"]
+            updating.append("pool is updating from %s to %s" % (pool.get("rendered_running"), pool["rendered_target"]))
+        if (pool.get("machine_count") is not None and pool.get("updated_count") is not None
+                and pool["updated_count"] != pool["machine_count"]):
+            updating.append("%s of %s machines updated" % (pool["updated_count"], pool["machine_count"]))
+        prefix = "rendered-%s-" % pool["name"]
+        drift = sorted(n["name"] for n in facts.get("nodes") or []
+                       if (n.get("current_config") or "").startswith(prefix)
+                       and n["current_config"] != pool.get("rendered_running")
+                       and n["current_config"] not in running_configs)
+        if drift:
+            updating.append("node(s) %s run a different rendered config" % ", ".join(drift))
         kub = pool.get("kubelet")
         out.append({
             "surface": "kubelet/%s" % pool["name"], "kind": "kubelet", "subject": pool["name"],
@@ -605,8 +657,31 @@ def surfaces(facts, platform):
                 None if kub.get("min") else "kubelet.conf sets no tlsMinVersion"),
             "note": note,
             "machine_count": pool.get("machine_count"),
+            "manual_reason": ("; ".join(updating) + ": the assessed config may not be what every node runs")
+                             if updating else None,
         })
     return out
+
+
+def _selector_matches(match_labels, expressions, labels):
+    """Kubernetes label selector semantics; an empty selector matches nothing here."""
+    if not match_labels and not expressions:
+        return False
+    if any(labels.get(k) != v for k, v in match_labels.items()):
+        return False
+    for e in expressions:
+        key, op, values = e.get("key"), e.get("operator"), e.get("values") or []
+        if op == "In" and labels.get(key) not in values:
+            return False
+        if op == "NotIn" and key in labels and labels[key] in values:
+            return False
+        if op == "Exists" and key not in labels:
+            return False
+        if op == "DoesNotExist" and key in labels:
+            return False
+        if op not in ("In", "NotIn", "Exists", "DoesNotExist"):
+            return False
+    return True
 
 
 # --------------------------------------------------------------------------
@@ -666,15 +741,20 @@ def eval_legacy_protocols(ctx):
 def eval_weak_ciphers(ctx):
     results = []
     for s in ctx["surfaces"]:
-        if s["error"] or s["ciphers"] is None:
-            results.append(_r(s["surface"], "ERROR", note=s["error"] or "cipher suites unknown"))
-            continue
         level = tls_level(s["min"])
-        weak = weak_ciphers(s["ciphers"])
+        if s["error"] or level is None:
+            results.append(_r(s["surface"], "ERROR", note=s["error"] or "minimum TLS version unknown"))
+            continue
+        if level < 13 and not s["ciphers"]:
+            results.append(_r(s["surface"], "MANUAL", "no cipher list configured", "AEAD suites with forward secrecy",
+                              {"basis": s["basis"]},
+                              note="The component uses its built-in default suites, which this audit cannot see"))
+            continue
+        weak = weak_ciphers(s["ciphers"] or [])
         if level == 13:
             # TLS 1.2 suites in the list are not negotiable at a TLS 1.3 minimum.
             results.append(_r(s["surface"], "PASS", "TLS 1.3 only: TLS 1.3 AEAD suites", "AEAD suites with forward secrecy",
-                              {"basis": s["basis"], "configured_suites": len(s["ciphers"])}))
+                              {"basis": s["basis"], "configured_suites": len(s["ciphers"] or [])}))
         elif weak:
             vulns = sorted({v for w in weak for v in w["vulnerabilities"]})
             results.append(_r(s["surface"], "FAIL", "%d weak suite(s)" % len(weak), "AEAD suites with forward secrecy",
@@ -743,23 +823,39 @@ def eval_mlkem(ctx):
 
 
 def eval_cnsa_kex(ctx):
+    """ML-KEM-1024 key establishment. Never PASS: groups come from configuration,
+    not a handshake, and whether a hybrid group satisfies CNSA 2.0 is for the
+    authorizing official. Best case is MANUAL with the configuration shown."""
     results = []
     fips = fips_state(ctx["facts"])
+    gates = set(((ctx["facts"].get("featuregates") or {}).get("enabled")) or [])
     for s in ctx["surfaces"]:
-        if s["error"]:
-            results.append(_r(s["surface"], "ERROR", note=s["error"]))
+        level = tls_level(s["min"])
+        if s["error"] or level is None:
+            results.append(_r(s["surface"], "ERROR", note=s["error"] or "minimum TLS version unknown"))
             continue
-        groups = s["groups"]
-        if groups and any(g in ML_KEM_1024_GROUPS for g in groups) and fips != "off":
-            results.append(_fips_manual(s["surface"], "ML-KEM-1024 group configured", "ML-KEM-1024",
-                                        {"configured_groups": groups}, fips))
-        elif groups and any(g in ML_KEM_1024_GROUPS for g in groups):
-            results.append(_r(s["surface"], "PASS", "ML-KEM-1024 group configured", "ML-KEM-1024",
-                              {"configured_groups": groups}))
-        else:
-            results.append(_r(s["surface"], "FAIL", "groups: %s" % (", ".join(groups) if groups else "component default"),
-                              "ML-KEM-1024", {"configured_groups": groups or "component default"},
+        groups = s["groups"] or []
+        ev = {"configured_groups": groups or "component default", "fips": fips,
+              "TLSGroupPreferences": "TLSGroupPreferences" in gates}
+        problems = []
+        if level < 13:
+            problems.append("%s allowed (no ML-KEM)" % TLS_LABEL[level])
+        if not any(g in ML_KEM_1024_GROUPS for g in groups):
+            problems.append("no ML-KEM-1024 group configured")
+        other = [g for g in groups if g not in ML_KEM_1024_GROUPS]
+        if other:
+            problems.append("also accepts %s" % ", ".join(other))
+        if "TLSGroupPreferences" not in gates:
+            problems.append("TLSGroupPreferences feature gate not enabled, so custom groups are not applied")
+        if problems:
+            results.append(_r(s["surface"], "FAIL", "; ".join(problems), "TLS 1.3 only, ML-KEM-1024 groups only", ev,
                               note="X25519MLKEM768 uses ML-KEM-768, which CNSA 2.0 does not accept"))
+        else:
+            results.append(_r(s["surface"], "MANUAL", "only ML-KEM-1024 hybrid groups configured",
+                              "TLS 1.3 only, ML-KEM-1024 groups only", ev,
+                              note="Configured, not observed. Confirm by handshake that nothing else is accepted, "
+                                   "and confirm with your authorizing official that the hybrid group meets CNSA 2.0"
+                                   + ("; FIPS mode %s" % fips if fips != "off" else "")))
     return results
 
 
@@ -796,6 +892,8 @@ def eval_fips(ctx):
     required = bool(ctx["settings"].get("require_fips"))
     if pools is None:
         return [_r("machineconfigpools", "ERROR", note="MachineConfigPools unreadable")]
+    if not pools:
+        return [_r("machineconfigpools", "ERROR", note="no MachineConfigPools found (hosted control planes are not supported)")]
     results = []
     states = {}
     for pool in pools:
@@ -822,9 +920,22 @@ def eval_encryption_at_rest(ctx):
     if api is None:
         return [_r("apiserver/cluster", "ERROR", note="APIServer unreadable")]
     etype = api.get("encryption_type")
-    if etype in ("aescbc", "aesgcm", "KMS"):
-        return [_r("apiserver/cluster", "PASS", etype, "aescbc, aesgcm or KMS")]
-    return [_r("apiserver/cluster", "FAIL", etype or "unset (identity: no encryption)", "aescbc, aesgcm or KMS")]
+    expected = "aescbc, aesgcm or KMS, and encryption completed"
+    if etype not in ("aescbc", "aesgcm", "KMS"):
+        return [_r("apiserver/cluster", "FAIL", etype or "unset (identity: no encryption)", expected)]
+    status = ctx["facts"].get("encryption_status") or {}
+    unread = sorted(k for k, v in status.items() if v is None)
+    done = {k: v for k, v in status.items() if v}
+    incomplete = sorted("%s: %s" % (k, v.get("reason") or "no Encrypted condition")
+                        for k, v in done.items() if not (v.get("status") == "True" and v.get("reason") == "EncryptionCompleted"))
+    ev = {"type": etype, "conditions": status}
+    if unread or not status:
+        return [_r("apiserver/cluster", "ERROR", etype, expected, ev,
+                   note="Encrypted condition unreadable for %s" % (", ".join(unread) or "all API servers"))]
+    if incomplete:
+        return [_r("apiserver/cluster", "FAIL", "%s requested; not complete (%s)" % (etype, "; ".join(incomplete)),
+                   expected, ev, note="Data written before encryption finishes is not yet encrypted")]
+    return [_r("apiserver/cluster", "PASS", "%s, EncryptionCompleted on all API servers" % etype, expected, ev)]
 
 
 def _cert_bundles(ctx):
@@ -845,6 +956,9 @@ def eval_cert_pq(ctx):
             results.append(_r(b["source"], "FAIL", "%d classical signature(s): %s" % (len(classical), ", ".join(algs)),
                               "ML-DSA or SLH-DSA signatures", ev, vulnerabilities=["QUANTUM_SIGNATURE_FORGERY"],
                               note=b.get("error")))
+        elif b.get("error"):
+            results.append(_r(b["source"], "MANUAL", "parsed certificates are post-quantum", "ML-DSA or SLH-DSA signatures",
+                              ev, note="Not every certificate could be assessed: %s" % b["error"]))
         else:
             results.append(_r(b["source"], "PASS", "all post-quantum", "ML-DSA or SLH-DSA signatures", ev))
     return results
@@ -869,7 +983,11 @@ def eval_cert_strength(ctx):
         if weak:
             results.append(_r(b["source"], "FAIL", "%d weak certificate(s)" % len(weak),
                               "RSA >= 2048, EC >= P-256, SHA-2 or better", {"weak": weak},
-                              vulnerabilities=["WEAK_CLASSICAL_KEY"]))
+                              vulnerabilities=["WEAK_CLASSICAL_KEY"], note=b.get("error")))
+        elif b.get("error"):
+            results.append(_r(b["source"], "MANUAL", "%d certificate(s) parsed, none weak" % len(b["certs"]),
+                              "RSA >= 2048, EC >= P-256, SHA-2 or better",
+                              note="Not every certificate could be assessed: %s" % b["error"]))
         else:
             results.append(_r(b["source"], "PASS", "%d certificate(s), none weak" % len(b["certs"]),
                               "RSA >= 2048, EC >= P-256, SHA-2 or better"))
@@ -886,7 +1004,11 @@ def eval_cert_expired(ctx):
         expired = [c for c in b["certs"] if (_parse_ts(c["not_after"]) or now) < now]
         if expired:
             results.append(_r(b["source"], "FAIL", "%d expired" % len(expired), "no expired certificates",
-                              {"expired": ["%s (expired %s)" % (c["subject"], c["not_after"]) for c in expired]}))
+                              {"expired": ["%s (expired %s)" % (c["subject"], c["not_after"]) for c in expired]},
+                              note=b.get("error")))
+        elif b.get("error"):
+            results.append(_r(b["source"], "MANUAL", "none of the parsed certificates expired", "no expired certificates",
+                              note="Not every certificate could be assessed: %s" % b["error"]))
         else:
             results.append(_r(b["source"], "PASS", "none expired", "no expired certificates"))
     return results
@@ -896,6 +1018,8 @@ def eval_operators_healthy(ctx):
     cos = ctx["facts"].get("clusteroperators")
     if cos is None:
         return [_r("clusteroperators", "ERROR", note="ClusterOperators unreadable")]
+    if not cos:
+        return [_r("clusteroperators", "ERROR", note="no ClusterOperators found")]
     bad = ["%s (Available=%s Degraded=%s Progressing=%s)" % (c["name"], c["available"], c["degraded"], c["progressing"])
            for c in cos if c["available"] != "True" or c["degraded"] != "False" or c["progressing"] != "False"]
     if bad:
@@ -908,6 +1032,8 @@ def eval_pool_labels(ctx):
     pools = ctx["facts"].get("pools")
     if pools is None:
         return [_r("machineconfigpools", "ERROR", note="MachineConfigPools unreadable")]
+    if not pools:
+        return [_r("machineconfigpools", "ERROR", note="no MachineConfigPools found (hosted control planes are not supported)")]
     results = []
     for pool in pools:
         expected = SELECTOR_LABEL_PREFIX + pool["name"]
@@ -919,14 +1045,29 @@ def eval_pool_labels(ctx):
     return results
 
 
+def _with_surface_caveats(fn):
+    def evaluate(ctx):
+        reasons = {s["surface"]: s.get("manual_reason") for s in ctx["surfaces"] if s.get("manual_reason")}
+        out = []
+        for res in fn(ctx):
+            why = reasons.get(res["subject"])
+            if why and res["status"] == "PASS":
+                res = dict(res, status="MANUAL", note="Not provable: %s" % why)
+            elif why and res["status"] in ("FAIL", "MANUAL"):
+                res = dict(res, note="; ".join(x for x in (res.get("note"), why) if x))
+            out.append(res)
+        return out
+    return evaluate
+
+
 EVALUATORS = {
-    "control_plane_tls13": _surface_min_eval(("control-plane",)),
-    "ingress_tls13": _surface_min_eval(("ingress",)),
-    "kubelet_tls13": _surface_min_eval(("kubelet",)),
-    "legacy_protocols": eval_legacy_protocols,
-    "weak_ciphers": eval_weak_ciphers,
-    "mlkem_key_exchange": eval_mlkem,
-    "cnsa_key_exchange": eval_cnsa_kex,
+    "control_plane_tls13": _with_surface_caveats(_surface_min_eval(("control-plane",))),
+    "ingress_tls13": _with_surface_caveats(_surface_min_eval(("ingress",))),
+    "kubelet_tls13": _with_surface_caveats(_surface_min_eval(("kubelet",))),
+    "legacy_protocols": _with_surface_caveats(eval_legacy_protocols),
+    "weak_ciphers": _with_surface_caveats(eval_weak_ciphers),
+    "mlkem_key_exchange": _with_surface_caveats(eval_mlkem),
+    "cnsa_key_exchange": _with_surface_caveats(eval_cnsa_kex),
     "profile_explicit": eval_profile_explicit,
     "tls_adherence": eval_tls_adherence,
     "fips_mode": eval_fips,
@@ -952,6 +1093,15 @@ def _applies(control, major, frameworks):
     if needs and not set(needs) & set(frameworks or []):
         return False, "only assessed when framework %s is selected" % " or ".join(needs)
     return True, None
+
+
+def _expiry_end(value):
+    """End of validity: a plain date (2027-06-30) lasts through that whole UTC day."""
+    text = str(value).strip() if value is not None else ""
+    if re.match(r"^\d{4}-\d{2}-\d{2}$", text):
+        start = _parse_ts(text)
+        return start + _dt.timedelta(days=1) if start else None
+    return _parse_ts(value)
 
 
 def _exception_for(exceptions, control_id, subject, now):
@@ -1000,8 +1150,8 @@ def evaluate(facts, catalog, platform, settings=None, exceptions=None, now=None)
             if finding["status"] == "FAIL":
                 exc = _exception_for(exceptions, cid, res["subject"], now)
                 if exc:
-                    expires = _parse_ts(exc.get("expires"))
-                    if expires and expires >= now:
+                    expires = _expiry_end(exc.get("expires"))
+                    if expires and now < expires:
                         finding["status"] = "RISK_ACCEPTED"
                         finding["exception"] = exc
                     else:
@@ -1071,11 +1221,21 @@ def deadlines(catalog, control_ids):
 
 
 def compare(before, after):
-    """Diff two findings lists (by finding id)."""
+    """Diff two findings lists (by finding id).
+
+    Only a finding that is now PASS counts as resolved. A finding that is now
+    risk-accepted, not applicable, or no longer produced at all is reported
+    separately: those are scope or decision changes, not fixes.
+    """
     b = {f["id"]: f for f in before}
     a = {f["id"]: f for f in after}
     open_s = set(OPEN_STATUSES)
-    out = {"resolved": [], "new": [], "still_open": [], "regressed": [], "changed": []}
+    out = {"resolved": [], "accepted": [], "no_longer_assessed": [], "new": [], "still_open": [],
+           "regressed": [], "changed": []}
+
+    def row(fid, fb_status, fa_status, f):
+        return {"id": fid, "before": fb_status, "after": fa_status, "title": f["title"], "subject": f["subject"]}
+
     for fid, fa in sorted(a.items()):
         fb = b.get(fid)
         if fb is None:
@@ -1083,19 +1243,15 @@ def compare(before, after):
                 out["new"].append(fa)
             continue
         if fb["status"] in open_s and fa["status"] not in open_s:
-            out["resolved"].append({"id": fid, "before": fb["status"], "after": fa["status"],
-                                    "title": fa["title"], "subject": fa["subject"]})
+            bucket = {"PASS": "resolved", "RISK_ACCEPTED": "accepted"}.get(fa["status"], "no_longer_assessed")
+            out[bucket].append(row(fid, fb["status"], fa["status"], fa))
         elif fb["status"] not in open_s and fa["status"] in open_s:
-            out["regressed"].append({"id": fid, "before": fb["status"], "after": fa["status"],
-                                     "title": fa["title"], "subject": fa["subject"]})
+            out["regressed"].append(row(fid, fb["status"], fa["status"], fa))
         elif fa["status"] in open_s:
             out["still_open"].append(fa)
         elif fb["status"] != fa["status"]:
-            out["changed"].append({"id": fid, "before": fb["status"], "after": fa["status"],
-                                   "title": fa["title"], "subject": fa["subject"]})
+            out["changed"].append(row(fid, fb["status"], fa["status"], fa))
     for fid, fb in sorted(b.items()):
         if fid not in a and fb["status"] in open_s:
-            out["resolved"].append({"id": fid, "before": fb["status"], "after": "no longer present",
-                                    "title": fb["title"], "subject": fb["subject"]})
+            out["no_longer_assessed"].append(row(fid, fb["status"], "not in this run", fb))
     return out
-

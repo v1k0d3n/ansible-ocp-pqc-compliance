@@ -4,19 +4,26 @@
 #
 # tls_profiles: copied from openshift/api config/v1/types_tlssecurityprofile.go
 #   "4": branch release-4.22   "5": branch release-5.0
-# Named-profile groups exist only on 5.x; components honor them where the
-# TLSGroupPreferences feature gate is enabled.
+# Named-profile groups exist only on 5.x, where the Old, Intermediate and
+# Modern profiles include X25519MLKEM768 by default. Setting groups in a
+# Custom profile needs the TLSGroupPreferences feature gate (Tech Preview).
 
+# Unset APIServer profile: openshift/api ("The current default is the
+# Intermediate profile") and library-go DefaultTLSProfileType, release-4.22
+# and release-5.0.
 default_profile:
   "4": Intermediate
-  "5": Modern
+  "5": Intermediate
 
-# Releases where a handshake proved that TLS 1.3 surfaces negotiate
-# X25519MLKEM768 (API server, ingress, kubelet, etcd). Other releases at a
-# TLS 1.3 minimum are reported MANUAL until verified.
+# Releases where a handshake proved that TLS 1.3 surfaces accept
+# X25519MLKEM768. 4.22: 4.22.25, single-node, FIPS off, from a node with
+# OpenSSL 3.5.8: kube-apiserver, oauth-server, etcd, kube-controller-manager,
+# kube-scheduler, ingress (default) and kubelet. This shows what the servers
+# accept; it says nothing about clients (Red Hat states kube-apiserver to etcd
+# connections use classical key exchange). Add a release only after the same
+# test. Other releases at a TLS 1.3 minimum are reported MANUAL.
 mlkem_verified_releases:
   - "4.22"
-  - "5.0"
 
 tls_profiles:
   "4":

@@ -7,12 +7,38 @@
 | Cluster version | {{ (pqc_before.cluster | default({}, true)).version | default('?') }} | {{ (pqc_after.cluster | default({}, true)).version | default('?') }} |
 | Assessed by | {{ pqc_before.assessed_by }} | {{ pqc_after.assessed_by }} |
 | Open scored findings | {{ pqc_before.summary.open_total }} | {{ pqc_after.summary.open_total }} |
+| Frameworks | {{ pqc_before.frameworks | default([]) | join(', ') }} | {{ pqc_after.frameworks | default([]) | join(', ') }} |
+| FIPS required | {{ pqc_before.require_fips | default('?') }} | {{ pqc_after.require_fips | default('?') }} |
+| Catalog version | {{ pqc_before.catalog_version | default('?') }} | {{ pqc_after.catalog_version | default('?') }} |
 
-## Resolved ({{ pqc_diff.resolved | length }})
+Only findings that now pass are counted as resolved. Risk acceptances and
+findings that are no longer assessed are listed separately.
+
+## Resolved: now passing ({{ pqc_diff.resolved | length }})
 
 | Finding | Before | After |
 |---|---|---|
 {% for r in pqc_diff.resolved %}
+| {{ cell(r.id) }}: {{ cell(r.title) }} | {{ r.before }} | {{ r.after }} |
+{% endfor %}
+
+## Risk accepted, not fixed ({{ pqc_diff.accepted | length }})
+
+| Finding | Before | After |
+|---|---|---|
+{% for r in pqc_diff.accepted %}
+| {{ cell(r.id) }}: {{ cell(r.title) }} | {{ r.before }} | {{ r.after }} |
+{% endfor %}
+
+## No longer assessed ({{ pqc_diff.no_longer_assessed | length }})
+
+Not a fix: the finding is out of scope now (frameworks, version) or was not
+produced, for example because evidence could not be read. Check new ERROR
+findings below.
+
+| Finding | Before | After |
+|---|---|---|
+{% for r in pqc_diff.no_longer_assessed %}
 | {{ cell(r.id) }}: {{ cell(r.title) }} | {{ r.before }} | {{ r.after }} |
 {% endfor %}
 

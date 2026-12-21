@@ -27,6 +27,17 @@
     msg: "WARNING: the runs are from different clusters ({{ pqc_before.cluster.cluster_id | default('?') }} vs {{ pqc_after.cluster.cluster_id | default('?') }})."
   when: (pqc_before.cluster | default({}, true)).cluster_id | default('') != (pqc_after.cluster | default({}, true)).cluster_id | default('')
 
+- name: Warn when the runs were assessed differently
+  ansible.builtin.debug:
+    msg: "WARNING: {{ item.what }} differs between the runs ({{ item.before }} vs {{ item.after }}). Changes may come from the settings, not the cluster."
+  loop:
+    - {what: frameworks, before: "{{ pqc_before.frameworks | default([]) | sort | join(',') }}", after: "{{ pqc_after.frameworks | default([]) | sort | join(',') }}"}
+    - {what: require_fips, before: "{{ pqc_before.require_fips | default('?') }}", after: "{{ pqc_after.require_fips | default('?') }}"}
+    - {what: catalog version, before: "{{ pqc_before.catalog_version | default('?') }}", after: "{{ pqc_after.catalog_version | default('?') }}"}
+  loop_control:
+    label: "{{ item.what }}"
+  when: item.before != item.after
+
 - name: Compare findings
   ansible.builtin.set_fact:
     pqc_diff: "{{ pqc_before.findings | v1k0d3n.ocp_pqc.pqc_compare(pqc_after.findings) }}"
@@ -45,6 +56,7 @@
   ansible.builtin.debug:
     msg:
       - "{{ pqc_before.run_id }} -> {{ pqc_after.run_id }}"
-      - "Resolved {{ pqc_diff.resolved | length }}, new {{ pqc_diff.new | length }}, regressed {{ pqc_diff.regressed | length }}, still open {{ pqc_diff.still_open | length }}"
+      - "Resolved (now passing) {{ pqc_diff.resolved | length }}, regressed {{ pqc_diff.regressed | length }}, new {{ pqc_diff.new | length }}, still open {{ pqc_diff.still_open | length }}"
+      - "Risk-accepted {{ pqc_diff.accepted | length }}, no longer assessed {{ pqc_diff.no_longer_assessed | length }} (not fixes)"
       - "Open (scored): {{ pqc_before.summary.open_total }} -> {{ pqc_after.summary.open_total }}"
       - "Report: {{ pqc_report_dir }}/{{ pqc_after.run_id }}/changes-since-{{ pqc_before.run_id }}.md"
