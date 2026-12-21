@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+- No PASS without evidence. Failed reads (such as 403), empty lists,
+  unparseable certificate bundles, ingress status not yet published, pools
+  mid-update and unsupportedConfigOverrides now give ERROR or MANUAL instead
+  of PASS. A MachineConfig without spec.fips counts as FIPS unknown.
+- PQC-KEX-02 (CNSA 2.0) is never PASS. It fails below TLS 1.3, when other
+  groups are also accepted, or without the TLSGroupPreferences gate.
+- PQC-DAR-01 needs EncryptionCompleted on all three API servers.
+- OpenShift 5.x default profile corrected to Intermediate. ML-KEM marked
+  verified for 4.22 only; 5.x results are MANUAL until verified by handshake.
+- compare: risk-accepted and no-longer-assessed findings are no longer
+  reported as resolved. Scope changes (frameworks, FIPS, catalog) are flagged.
+- Failed reads are reported as one line (status, reason, the API's message).
+  Response headers and Python tracebacks, which held request IDs and local
+  file paths, no longer reach reports.
+- compare lists every finding the newer run no longer produces, including
+  ones that passed before (lost coverage).
+- Exceptions with a date-only expiry last through that day (UTC).
+- CSV output cannot start a spreadsheet formula.
+- Control text checked against primary sources (deadlines, NIST SP 800-52,
+  FIPS, encryption, CNSA 2.0).
+- kubernetes.core dependency narrowed to the tested 7.x.
 - PQC-KEX-01 and PQC-KEX-02 report MANUAL, never PASS, when FIPS mode is on
   or unreadable. Red Hat's FIPS build of Go allows only P-256, P-384 and
   P-521, and Red Hat states control-plane ML-KEM is not supported in FIPS

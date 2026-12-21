@@ -1,5 +1,9 @@
 # Ansible Automation Platform
 
+> **Not yet tested in AAP.** The playbooks pass CI on ansible-core 2.16 (the
+> AAP 2.5 version) and were run live from a workstation. Run the audit once
+> from a workstation and compare before you rely on AAP results.
+
 ## 1. Build the execution environment
 
 The playbooks need `kubernetes.core`, the Python `kubernetes` client and

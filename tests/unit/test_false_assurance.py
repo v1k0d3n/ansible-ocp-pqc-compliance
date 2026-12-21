@@ -44,6 +44,21 @@ def test_result_without_resources_is_a_failed_read():
     assert facts_for(raw)["sources"]["nodes"]["ok"] is False
 
 
+def test_read_errors_drop_headers_and_tracebacks():
+    # Shape captured from kubernetes.core 7.0.0 on a 403; IDs and paths replaced.
+    msg = ("Exception '403\nReason: Forbidden\nHTTP response headers: HTTPHeaderDict({'Audit-Id': "
+           "'00000000-0000-0000-0000-000000000000', 'X-Kubernetes-Pf-Flowschema-Uid': 'x'})\n"
+           'HTTP response body: {"kind":"Status","message":"nodes is forbidden: User \\"u\\" cannot list '
+           'resource \\"nodes\\"","reason":"Forbidden"}\n\nOriginal traceback: \n  File '
+           '"/home/someone/project/.venv/lib/python3/site-packages/kubernetes/client.py", line 1\n'
+           "' raised while trying to get resource")
+    raw = make_raw()
+    raw["nodes"] = {"failed": False, "failed_when_result": False, "changed": False, "msg": msg}
+    err = facts_for(raw)["sources"]["nodes"]["error"]
+    assert err == '403 Forbidden: nodes is forbidden: User "u" cannot list resource "nodes"'
+    assert "/home/" not in pqc.read_error("kubeconfig /home/someone/.kube/config: missing")
+
+
 # ------------------------------------------------------- empty but readable
 
 def test_no_pools_is_an_error(catalog, platform):
@@ -262,6 +277,15 @@ def test_compare_read_failure_is_not_resolved(catalog, platform):
     assert not [r for r in d["resolved"] if r["id"].startswith("PQC-TLS-03")]
     assert any(r["id"] == "PQC-TLS-03:kubelet/worker" for r in d["no_longer_assessed"])
     assert any(f["id"] == "PQC-TLS-03:kubelet" and f["status"] == "ERROR" for f in d["new"])
+
+
+def test_compare_lists_passing_findings_that_disappear(catalog, platform):
+    before = evaluate(make_raw(), catalog, platform)
+    raw2 = make_raw()
+    raw2["machineconfigpools"] = forbidden()
+    d = pqc.compare(before, evaluate(raw2, catalog, platform))
+    gone = {r["id"]: r["before"] for r in d["no_longer_assessed"]}
+    assert gone.get("PQC-OPS-02:pool/master") == "PASS"
 
 
 def test_compare_risk_acceptance_is_not_resolved(catalog, platform):

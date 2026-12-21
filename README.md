@@ -57,27 +57,55 @@ Each run also writes these files to `reports/<run>/`:
 | `break-glass.txt` | Commands that restore the cluster's TLS settings as they were at audit time | [break-glass.txt](docs/sample/break-glass.txt) |
 | `evidence.json` | The raw evidence behind each finding | |
 
-## What it checks
+## What it checks, and what it doesn't
 
-**Post-quantum readiness:**
+The audit covers the platform's own TLS endpoints, its CA certificates and a
+few cluster settings. It does not cover the whole cluster.
 
-- TLS 1.3 only on the control plane, ingress and kubelets. ML-KEM key
-  exchange exists only in TLS 1.3, so an endpoint that still accepts TLS 1.2
-  lets any client connect without post-quantum protection.
-- ML-KEM hybrid key exchange in effect
-- Post-quantum signatures on the platform certificates (OpenShift doesn't issue
-  them yet, so this stays open as a vendor dependency)
+| Area | Checked | What is checked |
+|---|---|---|
+| Control plane TLS (API servers, OAuth, etcd, controller manager, scheduler) | Yes | TLS 1.3 only, cipher suites, ML-KEM key exchange |
+| Ingress router TLS | Yes | Same, for every IngressController |
+| Kubelet TLS | Yes | Same, for every MachineConfigPool |
+| Platform CA certificates (7 bundles) | Yes | Signature algorithm (post-quantum or not), key strength, expiry |
+| TLS profile settings | Yes | Profile set explicitly; all components follow it (where the Tech Preview gate is on) |
+| FIPS mode | Yes | Same on every MachineConfigPool; enabled, when you require it |
+| etcd encryption at rest | Yes | Enabled (aescbc or aesgcm) and finished on every API server |
+| Serving (leaf) certificates | No | Not read. Operator-issued ones are signed by the CAs above; custom API or ingress certificates may not be |
+| Other platform endpoints (operators, monitoring, registry, webhooks) | No | |
+| Passthrough routes and your own workloads | No | |
+| SSH (key exchange, host and user keys) | No | |
+| Node crypto policy (RHCOS) | No | |
+| Service account token signing key | No | |
+| Image signatures | No | |
+| Pod network encryption (IPsec) | No | |
+| etcd backups | No | |
+| External services (identity providers, KMS, registries) | No | |
 
-**Classical baseline** (needed today, quantum or not):
+ML-KEM is judged from configuration, not by connecting: an endpoint must be
+TLS 1.3 only, on an OpenShift release confirmed by handshake to offer ML-KEM
+(so far only 4.22). It is reported as needing a manual check on other
+releases and when FIPS mode is on or unknown (FIPS mode can remove ML-KEM).
+It describes what the endpoint accepts: a client that doesn't offer ML-KEM
+still connects with classical key exchange.
 
-- TLS 1.2 minimum: no TLS 1.0 or 1.1
-- No weak TLS 1.2 cipher suites
-- Certificate key strength and expiry
-- FIPS mode and etcd encryption at rest
+Anything the audit can't read or prove is reported as ERROR or MANUAL, never
+as PASS.
+
+The checks fall into two groups:
+
+- **Post-quantum readiness:** TLS 1.3 only, ML-KEM key exchange and
+  post-quantum certificate signatures. ML-KEM exists only in TLS 1.3, so an
+  endpoint that still accepts TLS 1.2 lets any client connect without
+  post-quantum protection. OpenShift doesn't issue post-quantum certificates
+  yet, so that finding stays open as a vendor dependency.
+- **Classical baseline**, needed today whether or not quantum computers
+  arrive: TLS 1.2 minimum, no weak cipher suites, certificate strength and
+  expiry, FIPS mode, and etcd encryption.
 
 Findings map to NIST SP 800-53, SP 800-52, SP 800-131A, NIST IR 8547,
 FIPS 203/204/205 and OMB M-26-15, and optionally CNSA 2.0. The report shows
-the deadlines that apply to each open finding. The full list of checks is in
+the deadlines that apply to each open finding. Every check is described in
 [docs/CONTROLS.md](docs/CONTROLS.md).
 
 ## Before you fix anything

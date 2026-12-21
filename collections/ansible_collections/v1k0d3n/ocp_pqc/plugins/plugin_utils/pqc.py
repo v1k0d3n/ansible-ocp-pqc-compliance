@@ -289,6 +289,28 @@ def parse_cert_bundle(pem_text, source):
 # Raw reads -> facts
 # --------------------------------------------------------------------------
 
+def read_error(msg):
+    """One line from a failed read: status, reason and the API's own message.
+
+    kubernetes.core puts response headers (audit IDs, flow-schema UIDs) and a
+    Python traceback (local file paths) into msg. None of that belongs in a
+    report.
+    """
+    text = str(msg or "")
+    status = re.match(r"\s*Exception '?(\d{3})", text)
+    reason = re.search(r"^Reason: (.+)$", text, re.M)
+    body = re.search(r'"message":\s*"((?:[^"\\]|\\.)*)"', text)
+    if status or body:
+        parts = [p for p in ((status.group(1) if status else ""),
+                             (reason.group(1).strip() if reason else "")) if p]
+        head = " ".join(parts) or "API error"
+        detail = body.group(1).replace('\\"', '"') if body else ""
+        return (head + (": " + detail if detail else ""))[:300]
+    first = text.strip().splitlines()[0] if text.strip() else "read failed"
+    first = re.sub(r"(/[^\s'\":]+)+", "<path>", first)
+    return first[:300]
+
+
 def _source(raw, sid):
     """Normalize one registered k8s_info result. Returns (ok, error, items)."""
     res = raw.get(sid)
@@ -300,7 +322,7 @@ def _source(raw, sid):
     # it is a failed read, never an empty list.
     if res.get("failed") or res.get("skipped") or not isinstance(res.get("resources"), list):
         msg = res.get("msg") or res.get("error") or "read failed (no resources returned)"
-        return False, str(msg).strip()[:500], []
+        return False, read_error(msg), []
     if res.get("api_found") is False:
         return False, "API not found on this cluster", []
     return True, None, list(res["resources"])
@@ -765,9 +787,9 @@ def eval_weak_ciphers(ctx):
     return results
 
 
-FIPS_KEX_NOTE = ("FIPS mode {state}: Red Hat states the OpenShift control plane's ML-KEM key exchange is not "
-                 "supported in FIPS mode, and Red Hat's FIPS build of Go allows only P-256, P-384 and P-521. "
-                 "Confirm what the endpoint negotiates (docs/VERIFY.md)")
+FIPS_KEX_NOTE = ("FIPS mode {state}: Red Hat states the OpenShift control plane's ML-KEM key exchange has no "
+                 "FIPS-mode support, and in Red Hat's FIPS build of Go, FIPS mode limits TLS groups to P-256, "
+                 "P-384 and P-521. Confirm what the endpoint negotiates (docs/VERIFY.md)")
 
 
 def fips_state(facts):
@@ -1251,7 +1273,9 @@ def compare(before, after):
             out["still_open"].append(fa)
         elif fb["status"] != fa["status"]:
             out["changed"].append(row(fid, fb["status"], fa["status"], fa))
+    # Anything the newer run no longer produces is lost coverage (often a
+    # failed read that collapsed per-pool results), whatever its old status.
     for fid, fb in sorted(b.items()):
-        if fid not in a and fb["status"] in open_s:
+        if fid not in a and fb["status"] != "NOT_APPLICABLE":
             out["no_longer_assessed"].append(row(fid, fb["status"], "not in this run", fb))
     return out

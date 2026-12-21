@@ -32,7 +32,7 @@
     msg: "WARNING: {{ item.what }} differs between the runs ({{ item.before }} vs {{ item.after }}). Changes may come from the settings, not the cluster."
   loop:
     - {what: frameworks, before: "{{ pqc_before.frameworks | default([]) | sort | join(',') }}", after: "{{ pqc_after.frameworks | default([]) | sort | join(',') }}"}
-    - {what: require_fips, before: "{{ pqc_before.require_fips | default('?') }}", after: "{{ pqc_after.require_fips | default('?') }}"}
+    - {what: require_fips, before: "{{ pqc_before.require_fips | default('not recorded (older report)') }}", after: "{{ pqc_after.require_fips | default('not recorded (older report)') }}"}
     - {what: catalog version, before: "{{ pqc_before.catalog_version | default('?') }}", after: "{{ pqc_after.catalog_version | default('?') }}"}
   loop_control:
     label: "{{ item.what }}"

@@ -52,10 +52,11 @@ still show the summary and one full finding.
 
 | Check | Result |
 |---|---|
-| Unit tests | 42 pass |
+| Unit tests | 81 pass, including 35 regression tests for false-PASS paths (each fails on the code before the fix) |
 | Offline end-to-end | Every report format renders for three cluster states, and comparison works |
 | CI | ansible-core 2.16 (AAP 2.5) on Python 3.12, and current ansible-core on Python 3.13 |
 | Live, OpenShift 4.22 single-node, TLS hardened | All 24 evidence sources read. TLS, ML-KEM and cipher checks pass on all 10 TLS endpoints, matching live `openssl` handshakes (TLS 1.2 refused, X25519MLKEM768 negotiated). Open findings were correct: etcd encryption off, CA certificates signed with RSA. Two runs compared with no drift. No secret material in the reports |
+| Live, partial permissions | Audit run while impersonating an identity that cannot read MachineConfigPools or operator configs (read-only). 8 sources NOT READ, 33 findings ERROR with the API's 403 message, no PASS without evidence. Comparing a full run to it shows 0 resolved, 29 regressed, 10 no longer assessed |
 | Live, OpenShift 5.x | Not yet. 5.x profile data comes from openshift/api release-5.0 |
 | Live, multi-node | Not yet |
 | AAP job templates | Not yet run in AAP |
