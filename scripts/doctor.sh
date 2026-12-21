@@ -6,7 +6,7 @@
 #   --offline  skip the cluster checks (login, API reachability)
 # Exit: 0 ready, 1 problems found (each with the command that fixes it).
 set -uo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 2
 
 OFFLINE=0; [[ ${1:-} == --offline ]] && OFFLINE=1
 PROBLEMS=0

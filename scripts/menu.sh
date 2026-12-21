@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Interactive menu for the just recipes. Works with bash 3.2 and later.
 set -uo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 2
 
 bold=$(tput bold 2>/dev/null || true); dim=$(tput dim 2>/dev/null || true); off=$(tput sgr0 2>/dev/null || true)
 

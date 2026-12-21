@@ -3,7 +3,7 @@
 # list the Ansible access check uses (roles/access_check/defaults/main.yml).
 # Read-only. Usage: scripts/can-i.sh [audit|remediate]
 set -uo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 2
 
 PROFILE=${1:-audit}
 DEFAULTS=collections/ansible_collections/v1k0d3n/ocp_pqc/roles/access_check/defaults/main.yml

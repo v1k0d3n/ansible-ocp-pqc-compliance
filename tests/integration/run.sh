@@ -8,11 +8,11 @@ fail() { echo "FAIL: $*"; exit 1; }
 for s in baseline old modern; do
   .venv/bin/python tests/integration/make_facts.py "$OUT/$s.json" "$s" >/dev/null
   .venv/bin/ansible-playbook tests/integration/render.yml -e facts_file="$OUT/$s.json" \
-    -e pqc_report_dir="$OUT/reports" -e pqc_run_id="2026010${#s}T000000Z-$s" >"$OUT/$s.log" 2>&1 \
+    -e pqc_report_dir="$OUT/reports" -e pqc_run_id="run-$s" >"$OUT/$s.log" 2>&1 \
     || { cat "$OUT/$s.log"; fail "render $s"; }
 done
 R=$OUT/reports
-B=$(ls "$R" | grep baseline); O=$(ls "$R" | grep old); M=$(ls "$R" | grep modern)
+B=run-baseline; O=run-old; M=run-modern
 for f in report.html report.md findings.json findings.csv poam.csv evidence.json break-glass.txt; do
   [[ -s $R/$B/$f ]] || fail "missing $f"
 done
