@@ -7,7 +7,7 @@ Generated from `roles/assess/files/catalog.yml` (catalog 2026.12.1) by `just con
 | [PQC-TLS-01](#pqc-tls-01) | Control plane accepts TLS 1.3 only | high | yes | all |
 | [PQC-TLS-02](#pqc-tls-02) | Ingress (router) accepts TLS 1.3 only | high | yes | all |
 | [PQC-TLS-03](#pqc-tls-03) | Kubelet accepts TLS 1.3 only | high | yes | all |
-| [PQC-TLS-04](#pqc-tls-04) | No legacy protocol versions (TLS 1.0 or 1.1) | critical | yes | all |
+| [PQC-TLS-04](#pqc-tls-04) | TLS 1.2 minimum (no TLS 1.0 or 1.1) | critical | yes | all |
 | [PQC-TLS-05](#pqc-tls-05) | No weak TLS 1.2 cipher suites | high | yes | all |
 | [PQC-KEX-01](#pqc-kex-01) | ML-KEM hybrid key exchange is in effect | high | yes | all |
 | [PQC-KEX-02](#pqc-kex-02) | Key establishment meets CNSA 2.0 (ML-KEM-1024) | high | yes | when NSA CNSA 2.0 is selected |
@@ -114,12 +114,12 @@ Deadlines:
 
 ## PQC-TLS-04
 
-**No legacy protocol versions (TLS 1.0 or 1.1)** · severity critical · Data in transit
+**TLS 1.2 minimum (no TLS 1.0 or 1.1)** · severity critical · Data in transit
 
-- **Checks:** Every TLS surface assessed above has a minimum of TLS 1.2 or later.
+- **Checks:** Every TLS surface assessed above has a minimum of TLS 1.2 or later. This is the classical baseline, not a post-quantum requirement: a surface that still accepts TLS 1.2 passes here but is not PQC-ready. PQC needs TLS 1.3 only (PQC-TLS-01 to 03) with ML-KEM key exchange (PQC-KEX-01).
 - **Why it matters:** TLS 1.0 and 1.1 are deprecated (RFC 8996). NIST SP 800-52 Rev. 2 requires TLS 1.2 or later for government-only applications and discourages 1.0 and 1.1 everywhere else. The Old profile enables them.
 - **Impact while open:** Exposes connections to known protocol attacks (BEAST on TLS 1.0, weak MD5/SHA-1 handshake constructions) and fails common audit baselines outright.
-- **Fix:** Replace the Old (or a Custom TLS 1.0/1.1) profile with Intermediate as a minimum, Modern for PQC. (ocp-pqc-upgrades Steps 1-4)
+- **Fix:** Replace the Old (or a Custom TLS 1.0/1.1) profile. Intermediate meets this baseline; PQC needs Modern (TLS 1.3 only), which also meets it. (ocp-pqc-upgrades Steps 1-4)
 - **Disruption:** Same as the matching TLS 1.3 control for the surface.
 - **Rollback:** Same as the matching TLS 1.3 control for the surface.
 
@@ -138,8 +138,8 @@ References:
 
 **No weak TLS 1.2 cipher suites** · severity high · Data in transit
 
-- **Checks:** The cipher suites each surface accepts. A suite is weak if it uses 3DES, CBC mode, HMAC-SHA1 or static RSA key exchange. Surfaces with a TLS 1.3 minimum pass: TLS 1.2 suites cannot be negotiated there.
-- **Why it matters:** NIST SP 800-52 Rev. 2 prefers AEAD suites with ephemeral (forward-secret) key exchange. The Old profile includes suites without either.
+- **Checks:** The cipher suites each surface accepts. A suite is flagged if it uses 3DES, static RSA key exchange, CBC mode or HMAC-SHA1. Surfaces with a TLS 1.3 minimum pass: TLS 1.2 suites cannot be negotiated there.
+- **Why it matters:** The flags are not all NIST prohibitions. 3DES suites are not allowed by NIST SP 800-52 Rev. 2 (Section 3.3.1.1), and SP 800-131A Rev. 2 disallows 3DES encryption and PKCS#1 v1.5 RSA key transport after 2023 (Tables 1 and 5). SP 800-52 Rev. 2 still permits CBC and HMAC-SHA1 suites but prefers AEAD (GCM or CCM) suites with ephemeral key exchange; they are flagged because OpenShift's Intermediate and Modern profiles exclude them and CBC mode has a long record of padding-oracle attacks. The Old profile includes all four kinds.
 - **Impact while open:** Known attacks apply (see the vulnerability notes on each finding). Static RSA key exchange has no forward secrecy: one stolen server key decrypts all recorded sessions.
 - **Fix:** Move the surface to Intermediate (AEAD, ECDHE only) or Modern. (ocp-pqc-upgrades Steps 1-4)
 - **Disruption:** Same as the matching TLS 1.3 control for the surface.
@@ -148,6 +148,7 @@ References:
 References:
 
 - NIST SP 800-52 Rev. 2 Section 3.3.1: Cipher suite selection
+- NIST SP 800-131A Rev. 2 Tables 1 and 5: 3DES encryption and PKCS#1 v1.5 key transport disallowed after 2023
 - NIST SP 800-53 Rev. 5 SC-8(1): Cryptographic protection of transmitted information
 - NIST SP 800-53 Rev. 5 SC-13: Cryptographic protection
 
@@ -155,7 +156,7 @@ References:
 
 **ML-KEM hybrid key exchange is in effect** · severity high · Post-quantum key establishment
 
-- **Checks:** Per surface: TLS 1.3 is the minimum, the configured TLS groups (OpenShift 5.x) include an ML-KEM hybrid group, and this OpenShift release is known to offer X25519MLKEM768. Releases not yet verified by handshake are reported MANUAL, not PASS.
+- **Checks:** Per surface: TLS 1.3 is the minimum, the configured TLS groups (OpenShift 5.x) include an ML-KEM hybrid group, and this OpenShift release is known to offer X25519MLKEM768. Releases not yet verified by handshake are reported MANUAL, not PASS. So is every surface when FIPS mode is on or cannot be read: in FIPS mode the ML-KEM hybrids may not be offered at all (see PQC-FIPS-01).
 - **Why it matters:** ML-KEM (FIPS 203) hybrid key exchange protects session keys against future quantum attack while keeping classical X25519 security. It only protects connections that negotiate it.
 - **Impact while open:** Sessions that use classical key exchange only are exposed to harvest-now-decrypt-later collection for as long as the recorded data stays sensitive.
 - **Fix:** Enforce TLS 1.3 on the surface (PQC-TLS-01 to 03). On OpenShift 5.x, a Custom profile must keep an ML-KEM group in its groups list. (ocp-pqc-upgrades Steps 1-4)
@@ -241,7 +242,7 @@ References:
 **FIPS mode is enabled consistently** · severity high · Cryptographic modules
 
 - **Checks:** spec.fips of the rendered MachineConfig each pool runs. Scored only when settings require FIPS (pqc_require_fips: true); pools that differ always fail.
-- **Why it matters:** Systems that must use FIPS 140-validated cryptography need FIPS mode on every node. In FIPS mode the hybrid group is SecP256r1MLKEM768 rather than X25519MLKEM768.
+- **Why it matters:** Systems that must use FIPS 140-validated cryptography need FIPS mode on every node. FIPS mode and post-quantum key exchange currently conflict: Red Hat states that the OpenShift control plane's ML-KEM key exchange is not supported in FIPS mode, and Red Hat's FIPS build of Go allows only the classical P-256, P-384 and P-521 groups. Where a FIPS component does offer a hybrid, it must be SecP256r1MLKEM768 or SecP384r1MLKEM1024 (X25519 is not FIPS-approved). See https://access.redhat.com/security/pqc/openshift. With FIPS mode on, PQC-KEX-01 and PQC-KEX-02 report MANUAL instead of PASS.
 - **Impact while open:** Cryptography on nodes without FIPS mode is not provided by validated modules.
 - **Fix:** FIPS mode can only be set at installation. Reinstall with fips: true in install-config.yaml. (Not automated (installation time only))
 - **Disruption:** Requires a new cluster.
@@ -375,10 +376,10 @@ References:
 | HNDL | Harvest now, decrypt later | - | An adversary records encrypted traffic today and decrypts it once a cryptanalytically relevant quantum computer can break the classical key exchange (ECDHE, finite-field DH, RSA). Exposure lasts as long as the recorded data stays sensitive. |
 | LEGACY_TLS | Deprecated TLS 1.0 / 1.1 | - | TLS 1.0 and 1.1 depend on MD5 and SHA-1 in the handshake and lack modern AEAD cipher suites. Deprecated by RFC 8996; discouraged by NIST SP 800-52 Rev. 2. |
 | BEAST | BEAST | CVE-2011-3389 | Chosen-plaintext attack on CBC-mode ciphers in TLS 1.0 that can recover encrypted cookies. |
-| SWEET32 | SWEET32 | CVE-2016-2183 | Birthday attack on 64-bit block ciphers (3DES) that recovers plaintext from long-lived connections. |
-| CBC_PADDING_ORACLE | CBC padding oracle (Lucky Thirteen family) | CVE-2013-0169 | Timing side channels in TLS CBC mode (MAC-then-encrypt) that allow plaintext recovery; repeatedly re-found in implementations. |
-| SHA1_MAC | HMAC-SHA1 cipher suites | - | Legacy suites that authenticate records with HMAC-SHA1. Not directly exploitable today, but NIST SP 800-52 Rev. 2 prefers AEAD suites. |
-| STATIC_RSA_KEX | Static RSA key exchange (no forward secrecy) | - | The session key is encrypted to the server's long-term RSA key. Anyone who later obtains that key decrypts every recorded session. Implementations have repeatedly been exposed to Bleichenbacher-style oracles (ROBOT, 2017). |
+| SWEET32 | SWEET32 | CVE-2016-2183 | Birthday attack on 64-bit block ciphers (3DES) that recovers plaintext from long-lived connections. NIST SP 800-52 Rev. 2 does not allow 3DES suites; SP 800-131A Rev. 2 disallows 3DES encryption after 2023. |
+| CBC_PADDING_ORACLE | CBC padding oracle (Lucky Thirteen family) | CVE-2013-0169 | Timing side channels in TLS CBC mode (MAC-then-encrypt) that allow plaintext recovery; repeatedly re-found in implementations. CBC suites are still permitted by NIST SP 800-52 Rev. 2, which prefers GCM or CCM. |
+| SHA1_MAC | HMAC-SHA1 cipher suites | - | Legacy suites that authenticate records with HMAC-SHA1. Not directly exploitable today, and still permitted by NIST SP 800-52 Rev. 2, which prefers AEAD suites. OpenShift's Intermediate and Modern profiles exclude them. |
+| STATIC_RSA_KEX | Static RSA key exchange (no forward secrecy) | - | The session key is encrypted to the server's long-term RSA key. Anyone who later obtains that key decrypts every recorded session. Implementations have repeatedly been exposed to Bleichenbacher-style oracles (ROBOT, 2017). NIST SP 800-52 Rev. 2 deprecates RSA key transport in TLS; SP 800-131A Rev. 2 disallows PKCS#1 v1.5 key transport after 2023. |
 | QUANTUM_SIGNATURE_FORGERY | Quantum-vulnerable signatures | - | Shor's algorithm breaks RSA, ECDSA and EdDSA. With a cryptanalytically relevant quantum computer an adversary could forge certificates and impersonate services. NIST IR 8547 deprecates these signatures after 2030 and disallows them after 2035. |
 | WEAK_CLASSICAL_KEY | Weak classical key or hash | - | RSA or DSA keys under 2048 bits, curves under 256 bits, or SHA-1 / MD5 signatures. Breakable or forgeable without a quantum computer (SHA-1 collisions were demonstrated in 2017). |
 

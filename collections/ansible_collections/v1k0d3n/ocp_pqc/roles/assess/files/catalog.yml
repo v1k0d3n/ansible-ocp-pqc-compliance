@@ -138,11 +138,15 @@ controls:
       - {framework: omb_m_26_15, ref: "OMB M-26-15", note: "Federal systems must support TLS 1.3 by January 2, 2030"}
 
   - id: PQC-TLS-04
-    title: No legacy protocol versions (TLS 1.0 or 1.1)
+    title: TLS 1.2 minimum (no TLS 1.0 or 1.1)
     category: Data in transit
     severity: critical
     evaluator: legacy_protocols
-    checks: Every TLS surface assessed above has a minimum of TLS 1.2 or later.
+    checks: >-
+      Every TLS surface assessed above has a minimum of TLS 1.2 or later. This
+      is the classical baseline, not a post-quantum requirement: a surface that
+      still accepts TLS 1.2 passes here but is not PQC-ready. PQC needs TLS 1.3
+      only (PQC-TLS-01 to 03) with ML-KEM key exchange (PQC-KEX-01).
     rationale: >-
       TLS 1.0 and 1.1 are deprecated (RFC 8996). NIST SP 800-52 Rev. 2 requires
       TLS 1.2 or later for government-only applications and discourages 1.0
@@ -152,7 +156,9 @@ controls:
       MD5/SHA-1 handshake constructions) and fails common audit baselines
       outright.
     remediation:
-      summary: Replace the Old (or a Custom TLS 1.0/1.1) profile with Intermediate as a minimum, Modern for PQC.
+      summary: >-
+        Replace the Old (or a Custom TLS 1.0/1.1) profile. Intermediate meets this
+        baseline; PQC needs Modern (TLS 1.3 only), which also meets it.
       step: ocp-pqc-upgrades Steps 1-4
       commands:
         - "oc get apiserver cluster -o jsonpath='{.spec.tlsSecurityProfile}'"
@@ -170,12 +176,18 @@ controls:
     severity: high
     evaluator: weak_ciphers
     checks: >-
-      The cipher suites each surface accepts. A suite is weak if it uses 3DES,
-      CBC mode, HMAC-SHA1 or static RSA key exchange. Surfaces with a TLS 1.3
-      minimum pass: TLS 1.2 suites cannot be negotiated there.
+      The cipher suites each surface accepts. A suite is flagged if it uses
+      3DES, static RSA key exchange, CBC mode or HMAC-SHA1. Surfaces with a
+      TLS 1.3 minimum pass: TLS 1.2 suites cannot be negotiated there.
     rationale: >-
-      NIST SP 800-52 Rev. 2 prefers AEAD suites with ephemeral (forward-secret)
-      key exchange. The Old profile includes suites without either.
+      The flags are not all NIST prohibitions. 3DES suites are not allowed by
+      NIST SP 800-52 Rev. 2 (Section 3.3.1.1), and SP 800-131A Rev. 2
+      disallows 3DES encryption and PKCS#1 v1.5 RSA key transport after 2023
+      (Tables 1 and 5). SP 800-52 Rev. 2 still permits CBC and HMAC-SHA1
+      suites but prefers AEAD (GCM or CCM) suites with ephemeral key exchange;
+      they are flagged because OpenShift's Intermediate and Modern profiles
+      exclude them and CBC mode has a long record of padding-oracle attacks.
+      The Old profile includes all four kinds.
     impact: >-
       Known attacks apply (see the vulnerability notes on each finding). Static
       RSA key exchange has no forward secrecy: one stolen server key decrypts
@@ -188,6 +200,7 @@ controls:
       rollback: Same as the matching TLS 1.3 control for the surface.
     references:
       - {framework: nist_800_52, ref: "Section 3.3.1", note: Cipher suite selection}
+      - {framework: nist_800_131a, ref: "Tables 1 and 5", note: 3DES encryption and PKCS#1 v1.5 key transport disallowed after 2023}
       - {framework: nist_800_53, ref: SC-8(1), note: Cryptographic protection of transmitted information}
       - {framework: nist_800_53, ref: SC-13, note: Cryptographic protection}
 
@@ -200,7 +213,9 @@ controls:
       Per surface: TLS 1.3 is the minimum, the configured TLS groups (OpenShift
       5.x) include an ML-KEM hybrid group, and this OpenShift release is known
       to offer X25519MLKEM768. Releases not yet verified by handshake are
-      reported MANUAL, not PASS.
+      reported MANUAL, not PASS. So is every surface when FIPS mode is on or
+      cannot be read: in FIPS mode the ML-KEM hybrids may not be offered at
+      all (see PQC-FIPS-01).
     rationale: >-
       ML-KEM (FIPS 203) hybrid key exchange protects session keys against
       future quantum attack while keeping classical X25519 security. It only
@@ -318,8 +333,14 @@ controls:
       fail.
     rationale: >-
       Systems that must use FIPS 140-validated cryptography need FIPS mode on
-      every node. In FIPS mode the hybrid group is SecP256r1MLKEM768 rather
-      than X25519MLKEM768.
+      every node. FIPS mode and post-quantum key exchange currently conflict:
+      Red Hat states that the OpenShift control plane's ML-KEM key exchange is
+      not supported in FIPS mode, and Red Hat's FIPS build of Go allows only
+      the classical P-256, P-384 and P-521 groups. Where a FIPS component does
+      offer a hybrid, it must be SecP256r1MLKEM768 or SecP384r1MLKEM1024
+      (X25519 is not FIPS-approved). See
+      https://access.redhat.com/security/pqc/openshift. With FIPS mode on,
+      PQC-KEX-01 and PQC-KEX-02 report MANUAL instead of PASS.
     impact: Cryptography on nodes without FIPS mode is not provided by validated modules.
     remediation:
       summary: "FIPS mode can only be set at installation. Reinstall with fips: true in install-config.yaml."

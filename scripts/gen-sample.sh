@@ -37,6 +37,6 @@ for theme in light dark; do
   cp "$TMP/full-$theme.png" "docs/images/report-summary-$theme.png"
   sips -c 1260 1280 --cropOffset 0 0 "docs/images/report-summary-$theme.png" >/dev/null
   cp "$TMP/full-$theme.png" "docs/images/report-finding-$theme.png"
-  sips -c 1000 1280 --cropOffset 1280 0 "docs/images/report-finding-$theme.png" >/dev/null
+  sips -c 985 1280 --cropOffset 1280 0 "docs/images/report-finding-$theme.png" >/dev/null
 done
 echo "screenshots: docs/images/ (check the crops still frame the summary and one finding)"

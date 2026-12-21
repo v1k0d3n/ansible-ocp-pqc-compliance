@@ -642,6 +642,9 @@ def _surface_min_eval(kinds, required=13):
     return evaluate
 
 
+NOT_PQC_READY = "Not PQC-ready: PQC needs TLS 1.3 only (PQC-TLS-01 to 03)."
+
+
 def eval_legacy_protocols(ctx):
     results = []
     for s in ctx["surfaces"]:
@@ -650,7 +653,11 @@ def eval_legacy_protocols(ctx):
             results.append(_r(s["surface"], "ERROR", note=s["error"] or "minimum TLS version unknown"))
         elif level < 12:
             results.append(_r(s["surface"], "FAIL", TLS_LABEL[level], "TLS 1.2 or later",
-                              {"basis": s["basis"]}, vulnerabilities=["LEGACY_TLS", "BEAST"] if level == 10 else ["LEGACY_TLS"]))
+                              {"basis": s["basis"]}, note=NOT_PQC_READY,
+                              vulnerabilities=["LEGACY_TLS", "BEAST"] if level == 10 else ["LEGACY_TLS"]))
+        elif level < 13:
+            results.append(_r(s["surface"], "PASS", TLS_LABEL[level], "TLS 1.2 or later", {"basis": s["basis"]},
+                              note="Classical baseline met. " + NOT_PQC_READY))
         else:
             results.append(_r(s["surface"], "PASS", TLS_LABEL[level], "TLS 1.2 or later", {"basis": s["basis"]}))
     return results
@@ -678,8 +685,31 @@ def eval_weak_ciphers(ctx):
     return results
 
 
+FIPS_KEX_NOTE = ("FIPS mode {state}: Red Hat states the OpenShift control plane's ML-KEM key exchange is not "
+                 "supported in FIPS mode, and Red Hat's FIPS build of Go allows only P-256, P-384 and P-521. "
+                 "Confirm what the endpoint negotiates (docs/VERIFY.md)")
+
+
+def fips_state(facts):
+    """'on' if any pool runs FIPS, 'off' if every pool is read and none does, else 'unknown'."""
+    pools = facts.get("pools")
+    if not pools:
+        return "unknown"
+    values = [p.get("fips") for p in pools]
+    if any(v is True for v in values):
+        return "on"
+    return "off" if all(v is False for v in values) else "unknown"
+
+
+def _fips_manual(surface, observed, expected, ev, fips):
+    state = "is on" if fips == "on" else "could not be read"
+    return _r(surface, "MANUAL", "%s; FIPS mode %s" % (observed, "on" if fips == "on" else "unknown"),
+              expected, dict(ev, fips=fips), note=FIPS_KEX_NOTE.format(state=state))
+
+
 def eval_mlkem(ctx):
     results = []
+    fips = fips_state(ctx["facts"])
     cluster = ctx["facts"].get("cluster") or {}
     release = "%s.%s" % (cluster.get("major"), cluster.get("minor"))
     verified = release in (ctx["platform"].get("mlkem_verified_releases") or [])
@@ -699,6 +729,8 @@ def eval_mlkem(ctx):
                               "TLS 1.3 only, ML-KEM hybrid group", ev,
                               note="TLS 1.2 has no ML-KEM key exchange; any client that negotiates it uses classical ECDHE",
                               vulnerabilities=["HNDL"]))
+        elif fips != "off":
+            results.append(_fips_manual(s["surface"], "TLS 1.3 only", "TLS 1.3 only, ML-KEM hybrid group", ev, fips))
         elif verified:
             results.append(_r(s["surface"], "PASS", "TLS 1.3 only; release offers X25519MLKEM768",
                               "TLS 1.3 only, ML-KEM hybrid group", ev,
@@ -712,12 +744,16 @@ def eval_mlkem(ctx):
 
 def eval_cnsa_kex(ctx):
     results = []
+    fips = fips_state(ctx["facts"])
     for s in ctx["surfaces"]:
         if s["error"]:
             results.append(_r(s["surface"], "ERROR", note=s["error"]))
             continue
         groups = s["groups"]
-        if groups and any(g in ML_KEM_1024_GROUPS for g in groups):
+        if groups and any(g in ML_KEM_1024_GROUPS for g in groups) and fips != "off":
+            results.append(_fips_manual(s["surface"], "ML-KEM-1024 group configured", "ML-KEM-1024",
+                                        {"configured_groups": groups}, fips))
+        elif groups and any(g in ML_KEM_1024_GROUPS for g in groups):
             results.append(_r(s["surface"], "PASS", "ML-KEM-1024 group configured", "ML-KEM-1024",
                               {"configured_groups": groups}))
         else:

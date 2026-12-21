@@ -140,12 +140,12 @@ None.
 {% endfor %}
 {% endif %}
 
-## Controls met
+## Checks passed
 
-| Control | Subject | Observed |
-|---|---|---|
+| Control | Subject | Observed | Note |
+|---|---|---|---|
 {% for f in pqc_findings | selectattr('status', 'equalto', 'PASS') %}
-| {{ f.control_id }} | {{ cell(f.subject) }} | {{ cell(f.observed) }} |
+| {{ f.control_id }} {{ cell(f.title) }} | {{ cell(f.subject) }} | {{ cell(f.observed) }} | {{ cell(f.note) }} |
 {% endfor %}
 
 ## Not applicable

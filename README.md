@@ -59,11 +59,21 @@ Each run also writes these files to `reports/<run>/`:
 
 ## What it checks
 
-- TLS 1.3 on the control plane, ingress and kubelets
-- ML-KEM hybrid (post-quantum) key exchange
-- No TLS 1.0 or 1.1, and no weak cipher suites
+**Post-quantum readiness:**
+
+- TLS 1.3 only on the control plane, ingress and kubelets. ML-KEM key
+  exchange exists only in TLS 1.3, so an endpoint that still accepts TLS 1.2
+  lets any client connect without post-quantum protection.
+- ML-KEM hybrid key exchange in effect
+- Post-quantum signatures on the platform certificates (OpenShift doesn't issue
+  them yet, so this stays open as a vendor dependency)
+
+**Classical baseline** (needed today, quantum or not):
+
+- TLS 1.2 minimum: no TLS 1.0 or 1.1
+- No weak TLS 1.2 cipher suites
+- Certificate key strength and expiry
 - FIPS mode and etcd encryption at rest
-- Certificate signatures and key strength in the platform CA bundles
 
 Findings map to NIST SP 800-53, SP 800-52, SP 800-131A, NIST IR 8547,
 FIPS 203/204/205 and OMB M-26-15, and optionally CNSA 2.0. The report shows

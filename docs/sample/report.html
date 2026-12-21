@@ -80,7 +80,7 @@ medium <b>2</b>, low <b>2</b>.</p>
 <td class="num">1</td></tr>
 <tr><td><a href="#PQC-TLS-03">PQC-TLS-03</a></td><td>Kubelet accepts TLS 1.3 only</td><td>high</td><td class="st OPEN">OPEN</td>
 <td class="num">2</td></tr>
-<tr><td><a href="#PQC-TLS-04">PQC-TLS-04</a></td><td>No legacy protocol versions (TLS 1.0 or 1.1)</td><td>critical</td><td class="st OPEN">OPEN</td>
+<tr><td><a href="#PQC-TLS-04">PQC-TLS-04</a></td><td>TLS 1.2 minimum (no TLS 1.0 or 1.1)</td><td>critical</td><td class="st OPEN">OPEN</td>
 <td class="num">1</td></tr>
 <tr><td><a href="#PQC-TLS-05">PQC-TLS-05</a></td><td>No weak TLS 1.2 cipher suites</td><td>high</td><td class="st OPEN">OPEN</td>
 <td class="num">1</td></tr>
@@ -97,40 +97,40 @@ medium <b>2</b>, low <b>2</b>.</p>
 
 <h2>Findings that need action</h2>
 <details class="control" id="PQC-TLS-04" open>
-<summary><h3>PQC-TLS-04: No legacy protocol versions (TLS 1.0 or 1.1)</h3><span class="st OPEN">OPEN</span><span class="muted small">severity critical · Data in transit</span></summary>
+<summary><h3>PQC-TLS-04: TLS 1.2 minimum (no TLS 1.0 or 1.1)</h3><span class="st OPEN">OPEN</span><span class="muted small">severity critical · Data in transit</span></summary>
 <dl>
-<dt>What is checked</dt><dd>Every TLS surface assessed above has a minimum of TLS 1.2 or later.</dd>
+<dt>What is checked</dt><dd>Every TLS surface assessed above has a minimum of TLS 1.2 or later. This is the classical baseline, not a post-quantum requirement: a surface that still accepts TLS 1.2 passes here but is not PQC-ready. PQC needs TLS 1.3 only (PQC-TLS-01 to 03) with ML-KEM key exchange (PQC-KEX-01).</dd>
 <dt>Why it matters</dt><dd>TLS 1.0 and 1.1 are deprecated (RFC 8996). NIST SP 800-52 Rev. 2 requires TLS 1.2 or later for government-only applications and discourages 1.0 and 1.1 everywhere else. The Old profile enables them.</dd>
 <dt>Impact while open</dt><dd>Exposes connections to known protocol attacks (BEAST on TLS 1.0, weak MD5/SHA-1 handshake constructions) and fails common audit baselines outright.</dd>
 </dl>
 <table><thead><tr><th>Subject</th><th>Status</th><th>Observed</th><th>Expected</th><th>Evidence</th><th>Note</th></tr></thead><tbody>
 <tr><td>ingress/default</td><td class="st FAIL">FAIL</td><td>TLS 1.0</td><td>TLS 1.2 or later</td>
-<td class="small">IngressController status.tlsProfile</td><td class="small"></td></tr>
+<td class="small">IngressController status.tlsProfile</td><td class="small">Not PQC-ready: PQC needs TLS 1.3 only (PQC-TLS-01 to 03).</td></tr>
 <tr><td>etcd</td><td class="st PASS">PASS</td><td>TLS 1.2</td><td>TLS 1.2 or later</td>
-<td class="small">operator observedConfig</td><td class="small"></td></tr>
+<td class="small">operator observedConfig</td><td class="small">Classical baseline met. Not PQC-ready: PQC needs TLS 1.3 only (PQC-TLS-01 to 03).</td></tr>
 <tr><td>kube-apiserver</td><td class="st PASS">PASS</td><td>TLS 1.2</td><td>TLS 1.2 or later</td>
-<td class="small">operator observedConfig</td><td class="small"></td></tr>
+<td class="small">operator observedConfig</td><td class="small">Classical baseline met. Not PQC-ready: PQC needs TLS 1.3 only (PQC-TLS-01 to 03).</td></tr>
 <tr><td>kube-controller-manager</td><td class="st PASS">PASS</td><td>TLS 1.2</td><td>TLS 1.2 or later</td>
-<td class="small">operator observedConfig</td><td class="small"></td></tr>
+<td class="small">operator observedConfig</td><td class="small">Classical baseline met. Not PQC-ready: PQC needs TLS 1.3 only (PQC-TLS-01 to 03).</td></tr>
 <tr><td>kube-scheduler</td><td class="st PASS">PASS</td><td>TLS 1.2</td><td>TLS 1.2 or later</td>
-<td class="small">operator observedConfig</td><td class="small"></td></tr>
+<td class="small">operator observedConfig</td><td class="small">Classical baseline met. Not PQC-ready: PQC needs TLS 1.3 only (PQC-TLS-01 to 03).</td></tr>
 <tr><td>kubelet/master</td><td class="st PASS">PASS</td><td>TLS 1.2</td><td>TLS 1.2 or later</td>
-<td class="small">rendered MachineConfig rendered-master-1</td><td class="small"></td></tr>
+<td class="small">rendered MachineConfig rendered-master-1</td><td class="small">Classical baseline met. Not PQC-ready: PQC needs TLS 1.3 only (PQC-TLS-01 to 03).</td></tr>
 <tr><td>kubelet/worker</td><td class="st PASS">PASS</td><td>TLS 1.2</td><td>TLS 1.2 or later</td>
-<td class="small">rendered MachineConfig rendered-worker-1</td><td class="small"></td></tr>
+<td class="small">rendered MachineConfig rendered-worker-1</td><td class="small">Classical baseline met. Not PQC-ready: PQC needs TLS 1.3 only (PQC-TLS-01 to 03).</td></tr>
 <tr><td>oauth-apiserver</td><td class="st PASS">PASS</td><td>TLS 1.2</td><td>TLS 1.2 or later</td>
-<td class="small">operator observedConfig</td><td class="small"></td></tr>
+<td class="small">operator observedConfig</td><td class="small">Classical baseline met. Not PQC-ready: PQC needs TLS 1.3 only (PQC-TLS-01 to 03).</td></tr>
 <tr><td>oauth-server</td><td class="st PASS">PASS</td><td>TLS 1.2</td><td>TLS 1.2 or later</td>
-<td class="small">operator observedConfig</td><td class="small"></td></tr>
+<td class="small">operator observedConfig</td><td class="small">Classical baseline met. Not PQC-ready: PQC needs TLS 1.3 only (PQC-TLS-01 to 03).</td></tr>
 <tr><td>openshift-apiserver</td><td class="st PASS">PASS</td><td>TLS 1.2</td><td>TLS 1.2 or later</td>
-<td class="small">operator observedConfig</td><td class="small"></td></tr>
+<td class="small">operator observedConfig</td><td class="small">Classical baseline met. Not PQC-ready: PQC needs TLS 1.3 only (PQC-TLS-01 to 03).</td></tr>
 </tbody></table>
 <p><b>Known weaknesses</b></p><ul>
 <li><b>Deprecated TLS 1.0 / 1.1</b>: TLS 1.0 and 1.1 depend on MD5 and SHA-1 in the handshake and lack modern AEAD cipher suites. Deprecated by RFC 8996; discouraged by NIST SP 800-52 Rev. 2.</li>
 <li><b>BEAST</b> (CVE-2011-3389): Chosen-plaintext attack on CBC-mode ciphers in TLS 1.0 that can recover encrypted cookies.</li>
 </ul>
 <dl>
-<dt>How to fix</dt><dd>Replace the Old (or a Custom TLS 1.0/1.1) profile with Intermediate as a minimum, Modern for PQC. <span class="muted">(ocp-pqc-upgrades Steps 1-4)</span></dd>
+<dt>How to fix</dt><dd>Replace the Old (or a Custom TLS 1.0/1.1) profile. Intermediate meets this baseline; PQC needs Modern (TLS 1.3 only), which also meets it. <span class="muted">(ocp-pqc-upgrades Steps 1-4)</span></dd>
 <dt>Commands</dt><dd><pre>oc get apiserver cluster -o jsonpath=&#39;{.spec.tlsSecurityProfile}&#39;
 </pre></dd><dt>Disruption</dt><dd>Same as the matching TLS 1.3 control for the surface.</dd>
 <dt>Rollback</dt><dd>Same as the matching TLS 1.3 control for the surface.</dd>
@@ -139,7 +139,7 @@ medium <b>2</b>, low <b>2</b>.</p>
 <details class="control" id="PQC-KEX-01" open>
 <summary><h3>PQC-KEX-01: ML-KEM hybrid key exchange is in effect</h3><span class="st OPEN">OPEN</span><span class="muted small">severity high · Post-quantum key establishment</span></summary>
 <dl>
-<dt>What is checked</dt><dd>Per surface: TLS 1.3 is the minimum, the configured TLS groups (OpenShift 5.x) include an ML-KEM hybrid group, and this OpenShift release is known to offer X25519MLKEM768. Releases not yet verified by handshake are reported MANUAL, not PASS.</dd>
+<dt>What is checked</dt><dd>Per surface: TLS 1.3 is the minimum, the configured TLS groups (OpenShift 5.x) include an ML-KEM hybrid group, and this OpenShift release is known to offer X25519MLKEM768. Releases not yet verified by handshake are reported MANUAL, not PASS. So is every surface when FIPS mode is on or cannot be read: in FIPS mode the ML-KEM hybrids may not be offered at all (see PQC-FIPS-01).</dd>
 <dt>Why it matters</dt><dd>ML-KEM (FIPS 203) hybrid key exchange protects session keys against future quantum attack while keeping classical X25519 security. It only protects connections that negotiate it.</dd>
 <dt>Impact while open</dt><dd>Sessions that use classical key exchange only are exposed to harvest-now-decrypt-later collection for as long as the recorded data stays sensitive.</dd>
 </dl>
@@ -259,8 +259,8 @@ oc apply -f kubeletconfig-&lt;pool&gt;.yaml   # spec.tlsSecurityProfile: {type: 
 <details class="control" id="PQC-TLS-05" open>
 <summary><h3>PQC-TLS-05: No weak TLS 1.2 cipher suites</h3><span class="st OPEN">OPEN</span><span class="muted small">severity high · Data in transit</span></summary>
 <dl>
-<dt>What is checked</dt><dd>The cipher suites each surface accepts. A suite is weak if it uses 3DES, CBC mode, HMAC-SHA1 or static RSA key exchange. Surfaces with a TLS 1.3 minimum pass: TLS 1.2 suites cannot be negotiated there.</dd>
-<dt>Why it matters</dt><dd>NIST SP 800-52 Rev. 2 prefers AEAD suites with ephemeral (forward-secret) key exchange. The Old profile includes suites without either.</dd>
+<dt>What is checked</dt><dd>The cipher suites each surface accepts. A suite is flagged if it uses 3DES, static RSA key exchange, CBC mode or HMAC-SHA1. Surfaces with a TLS 1.3 minimum pass: TLS 1.2 suites cannot be negotiated there.</dd>
+<dt>Why it matters</dt><dd>The flags are not all NIST prohibitions. 3DES suites are not allowed by NIST SP 800-52 Rev. 2 (Section 3.3.1.1), and SP 800-131A Rev. 2 disallows 3DES encryption and PKCS#1 v1.5 RSA key transport after 2023 (Tables 1 and 5). SP 800-52 Rev. 2 still permits CBC and HMAC-SHA1 suites but prefers AEAD (GCM or CCM) suites with ephemeral key exchange; they are flagged because OpenShift&#39;s Intermediate and Modern profiles exclude them and CBC mode has a long record of padding-oracle attacks. The Old profile includes all four kinds.</dd>
 <dt>Impact while open</dt><dd>Known attacks apply (see the vulnerability notes on each finding). Static RSA key exchange has no forward secrecy: one stolen server key decrypts all recorded sessions.</dd>
 </dl>
 <table><thead><tr><th>Subject</th><th>Status</th><th>Observed</th><th>Expected</th><th>Evidence</th><th>Note</th></tr></thead><tbody>
@@ -286,10 +286,10 @@ oc apply -f kubeletconfig-&lt;pool&gt;.yaml   # spec.tlsSecurityProfile: {type: 
 <td class="small">operator observedConfig</td><td class="small"></td></tr>
 </tbody></table>
 <p><b>Known weaknesses</b></p><ul>
-<li><b>CBC padding oracle (Lucky Thirteen family)</b> (CVE-2013-0169): Timing side channels in TLS CBC mode (MAC-then-encrypt) that allow plaintext recovery; repeatedly re-found in implementations.</li>
-<li><b>HMAC-SHA1 cipher suites</b>: Legacy suites that authenticate records with HMAC-SHA1. Not directly exploitable today, but NIST SP 800-52 Rev. 2 prefers AEAD suites.</li>
-<li><b>Static RSA key exchange (no forward secrecy)</b>: The session key is encrypted to the server&#39;s long-term RSA key. Anyone who later obtains that key decrypts every recorded session. Implementations have repeatedly been exposed to Bleichenbacher-style oracles (ROBOT, 2017).</li>
-<li><b>SWEET32</b> (CVE-2016-2183): Birthday attack on 64-bit block ciphers (3DES) that recovers plaintext from long-lived connections.</li>
+<li><b>CBC padding oracle (Lucky Thirteen family)</b> (CVE-2013-0169): Timing side channels in TLS CBC mode (MAC-then-encrypt) that allow plaintext recovery; repeatedly re-found in implementations. CBC suites are still permitted by NIST SP 800-52 Rev. 2, which prefers GCM or CCM.</li>
+<li><b>HMAC-SHA1 cipher suites</b>: Legacy suites that authenticate records with HMAC-SHA1. Not directly exploitable today, and still permitted by NIST SP 800-52 Rev. 2, which prefers AEAD suites. OpenShift&#39;s Intermediate and Modern profiles exclude them.</li>
+<li><b>Static RSA key exchange (no forward secrecy)</b>: The session key is encrypted to the server&#39;s long-term RSA key. Anyone who later obtains that key decrypts every recorded session. Implementations have repeatedly been exposed to Bleichenbacher-style oracles (ROBOT, 2017). NIST SP 800-52 Rev. 2 deprecates RSA key transport in TLS; SP 800-131A Rev. 2 disallows PKCS#1 v1.5 key transport after 2023.</li>
+<li><b>SWEET32</b> (CVE-2016-2183): Birthday attack on 64-bit block ciphers (3DES) that recovers plaintext from long-lived connections. NIST SP 800-52 Rev. 2 does not allow 3DES suites; SP 800-131A Rev. 2 disallows 3DES encryption after 2023.</li>
 </ul>
 <p><b>Weak suites accepted</b></p><ul>
 <li><code>DES-CBC3-SHA</code>: SWEET32, CBC_PADDING_ORACLE, SHA1_MAC, STATIC_RSA_KEX</li><li><code>AES128-SHA</code>: CBC_PADDING_ORACLE, SHA1_MAC, STATIC_RSA_KEX</li></ul>
@@ -297,7 +297,7 @@ oc apply -f kubeletconfig-&lt;pool&gt;.yaml   # spec.tlsSecurityProfile: {type: 
 <dt>How to fix</dt><dd>Move the surface to Intermediate (AEAD, ECDHE only) or Modern. <span class="muted">(ocp-pqc-upgrades Steps 1-4)</span></dd>
 <dt>Disruption</dt><dd>Same as the matching TLS 1.3 control for the surface.</dd>
 <dt>Rollback</dt><dd>Same as the matching TLS 1.3 control for the surface.</dd>
-<dt>References</dt><dd><ul><li><a href="https://csrc.nist.gov/pubs/sp/800/52/r2/final">NIST SP 800-52 Rev. 2</a> Section 3.3.1: Cipher suite selection</li><li><a href="https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final">NIST SP 800-53 Rev. 5</a> SC-8(1): Cryptographic protection of transmitted information</li><li><a href="https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final">NIST SP 800-53 Rev. 5</a> SC-13: Cryptographic protection</li></ul></dd></dl>
+<dt>References</dt><dd><ul><li><a href="https://csrc.nist.gov/pubs/sp/800/52/r2/final">NIST SP 800-52 Rev. 2</a> Section 3.3.1: Cipher suite selection</li><li><a href="https://csrc.nist.gov/pubs/sp/800/131/a/r2/final">NIST SP 800-131A Rev. 2</a> Tables 1 and 5: 3DES encryption and PKCS#1 v1.5 key transport disallowed after 2023</li><li><a href="https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final">NIST SP 800-53 Rev. 5</a> SC-8(1): Cryptographic protection of transmitted information</li><li><a href="https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final">NIST SP 800-53 Rev. 5</a> SC-13: Cryptographic protection</li></ul></dd></dl>
 </details>
 <details class="control" id="PQC-PKI-01" open>
 <summary><h3>PQC-PKI-01: Certificates use post-quantum signatures</h3><span class="st OPEN">OPEN</span><span class="muted small">severity medium · Public key infrastructure</span></summary>
@@ -364,32 +364,32 @@ oc apply -f kubeletconfig-&lt;pool&gt;.yaml   # spec.tlsSecurityProfile: {type: 
 <table><thead><tr><th>Finding</th><th>Reason</th><th>Approved by</th><th>Ticket</th><th>Expires</th></tr></thead><tbody>
 <tr><td>PQC-DAR-01:apiserver/cluster</td><td>Encryption at rest is scheduled for the next change window.</td><td>Test approver</td><td>TEST-1</td><td>2099-12-31</td></tr></tbody></table>
 
-<h2>Controls met</h2>
-<table><thead><tr><th>Control</th><th>Subject</th><th>Observed</th></tr></thead><tbody>
-<tr><td>PQC-TLS-04</td><td>etcd</td><td>TLS 1.2</td></tr>
-<tr><td>PQC-TLS-04</td><td>kube-apiserver</td><td>TLS 1.2</td></tr>
-<tr><td>PQC-TLS-04</td><td>kube-controller-manager</td><td>TLS 1.2</td></tr>
-<tr><td>PQC-TLS-04</td><td>kube-scheduler</td><td>TLS 1.2</td></tr>
-<tr><td>PQC-TLS-04</td><td>kubelet/master</td><td>TLS 1.2</td></tr>
-<tr><td>PQC-TLS-04</td><td>kubelet/worker</td><td>TLS 1.2</td></tr>
-<tr><td>PQC-TLS-04</td><td>oauth-apiserver</td><td>TLS 1.2</td></tr>
-<tr><td>PQC-TLS-04</td><td>oauth-server</td><td>TLS 1.2</td></tr>
-<tr><td>PQC-TLS-04</td><td>openshift-apiserver</td><td>TLS 1.2</td></tr>
-<tr><td>PQC-PKI-02</td><td>openshift-config-managed/kube-apiserver-server-ca</td><td>2 certificate(s), none weak</td></tr>
-<tr><td>PQC-PKI-02</td><td>openshift-config/etcd-ca-bundle</td><td>1 certificate(s), none weak</td></tr>
-<tr><td>PQC-TLS-05</td><td>etcd</td><td>9 suites, none weak</td></tr>
-<tr><td>PQC-TLS-05</td><td>kube-apiserver</td><td>9 suites, none weak</td></tr>
-<tr><td>PQC-TLS-05</td><td>kube-controller-manager</td><td>9 suites, none weak</td></tr>
-<tr><td>PQC-TLS-05</td><td>kube-scheduler</td><td>9 suites, none weak</td></tr>
-<tr><td>PQC-TLS-05</td><td>kubelet/master</td><td>9 suites, none weak</td></tr>
-<tr><td>PQC-TLS-05</td><td>kubelet/worker</td><td>9 suites, none weak</td></tr>
-<tr><td>PQC-TLS-05</td><td>oauth-apiserver</td><td>9 suites, none weak</td></tr>
-<tr><td>PQC-TLS-05</td><td>oauth-server</td><td>9 suites, none weak</td></tr>
-<tr><td>PQC-TLS-05</td><td>openshift-apiserver</td><td>9 suites, none weak</td></tr>
-<tr><td>PQC-PKI-03</td><td>openshift-config-managed/kube-apiserver-server-ca</td><td>none expired</td></tr>
-<tr><td>PQC-OPS-01</td><td>clusteroperators</td><td>2 settled</td></tr>
-<tr><td>PQC-OPS-02</td><td>pool/master</td><td>label present</td></tr>
-<tr><td>PQC-OPS-02</td><td>pool/worker</td><td>label present</td></tr>
+<h2>Checks passed</h2>
+<table><thead><tr><th>Control</th><th>Subject</th><th>Observed</th><th>Note</th></tr></thead><tbody>
+<tr><td>PQC-TLS-04 TLS 1.2 minimum (no TLS 1.0 or 1.1)</td><td>etcd</td><td>TLS 1.2</td><td class="small">Classical baseline met. Not PQC-ready: PQC needs TLS 1.3 only (PQC-TLS-01 to 03).</td></tr>
+<tr><td>PQC-TLS-04 TLS 1.2 minimum (no TLS 1.0 or 1.1)</td><td>kube-apiserver</td><td>TLS 1.2</td><td class="small">Classical baseline met. Not PQC-ready: PQC needs TLS 1.3 only (PQC-TLS-01 to 03).</td></tr>
+<tr><td>PQC-TLS-04 TLS 1.2 minimum (no TLS 1.0 or 1.1)</td><td>kube-controller-manager</td><td>TLS 1.2</td><td class="small">Classical baseline met. Not PQC-ready: PQC needs TLS 1.3 only (PQC-TLS-01 to 03).</td></tr>
+<tr><td>PQC-TLS-04 TLS 1.2 minimum (no TLS 1.0 or 1.1)</td><td>kube-scheduler</td><td>TLS 1.2</td><td class="small">Classical baseline met. Not PQC-ready: PQC needs TLS 1.3 only (PQC-TLS-01 to 03).</td></tr>
+<tr><td>PQC-TLS-04 TLS 1.2 minimum (no TLS 1.0 or 1.1)</td><td>kubelet/master</td><td>TLS 1.2</td><td class="small">Classical baseline met. Not PQC-ready: PQC needs TLS 1.3 only (PQC-TLS-01 to 03).</td></tr>
+<tr><td>PQC-TLS-04 TLS 1.2 minimum (no TLS 1.0 or 1.1)</td><td>kubelet/worker</td><td>TLS 1.2</td><td class="small">Classical baseline met. Not PQC-ready: PQC needs TLS 1.3 only (PQC-TLS-01 to 03).</td></tr>
+<tr><td>PQC-TLS-04 TLS 1.2 minimum (no TLS 1.0 or 1.1)</td><td>oauth-apiserver</td><td>TLS 1.2</td><td class="small">Classical baseline met. Not PQC-ready: PQC needs TLS 1.3 only (PQC-TLS-01 to 03).</td></tr>
+<tr><td>PQC-TLS-04 TLS 1.2 minimum (no TLS 1.0 or 1.1)</td><td>oauth-server</td><td>TLS 1.2</td><td class="small">Classical baseline met. Not PQC-ready: PQC needs TLS 1.3 only (PQC-TLS-01 to 03).</td></tr>
+<tr><td>PQC-TLS-04 TLS 1.2 minimum (no TLS 1.0 or 1.1)</td><td>openshift-apiserver</td><td>TLS 1.2</td><td class="small">Classical baseline met. Not PQC-ready: PQC needs TLS 1.3 only (PQC-TLS-01 to 03).</td></tr>
+<tr><td>PQC-PKI-02 Certificates meet classical minimum strength</td><td>openshift-config-managed/kube-apiserver-server-ca</td><td>2 certificate(s), none weak</td><td class="small"></td></tr>
+<tr><td>PQC-PKI-02 Certificates meet classical minimum strength</td><td>openshift-config/etcd-ca-bundle</td><td>1 certificate(s), none weak</td><td class="small"></td></tr>
+<tr><td>PQC-TLS-05 No weak TLS 1.2 cipher suites</td><td>etcd</td><td>9 suites, none weak</td><td class="small"></td></tr>
+<tr><td>PQC-TLS-05 No weak TLS 1.2 cipher suites</td><td>kube-apiserver</td><td>9 suites, none weak</td><td class="small"></td></tr>
+<tr><td>PQC-TLS-05 No weak TLS 1.2 cipher suites</td><td>kube-controller-manager</td><td>9 suites, none weak</td><td class="small"></td></tr>
+<tr><td>PQC-TLS-05 No weak TLS 1.2 cipher suites</td><td>kube-scheduler</td><td>9 suites, none weak</td><td class="small"></td></tr>
+<tr><td>PQC-TLS-05 No weak TLS 1.2 cipher suites</td><td>kubelet/master</td><td>9 suites, none weak</td><td class="small"></td></tr>
+<tr><td>PQC-TLS-05 No weak TLS 1.2 cipher suites</td><td>kubelet/worker</td><td>9 suites, none weak</td><td class="small"></td></tr>
+<tr><td>PQC-TLS-05 No weak TLS 1.2 cipher suites</td><td>oauth-apiserver</td><td>9 suites, none weak</td><td class="small"></td></tr>
+<tr><td>PQC-TLS-05 No weak TLS 1.2 cipher suites</td><td>oauth-server</td><td>9 suites, none weak</td><td class="small"></td></tr>
+<tr><td>PQC-TLS-05 No weak TLS 1.2 cipher suites</td><td>openshift-apiserver</td><td>9 suites, none weak</td><td class="small"></td></tr>
+<tr><td>PQC-PKI-03 No expired certificates in trust bundles</td><td>openshift-config-managed/kube-apiserver-server-ca</td><td>none expired</td><td class="small"></td></tr>
+<tr><td>PQC-OPS-01 Cluster operators are settled</td><td>clusteroperators</td><td>2 settled</td><td class="small"></td></tr>
+<tr><td>PQC-OPS-02 Custom MachineConfigPools carry their selector label</td><td>pool/master</td><td>label present</td><td class="small"></td></tr>
+<tr><td>PQC-OPS-02 Custom MachineConfigPools carry their selector label</td><td>pool/worker</td><td>label present</td><td class="small"></td></tr>
 </tbody></table>
 
 <h2>Not applicable</h2>

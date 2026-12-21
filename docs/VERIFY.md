@@ -37,4 +37,17 @@ openssl s_client -connect <host>:<port> -tls1_3 -groups X25519MLKEM768 </dev/nul
 Expected: the first prints an alert (`alert number 70`, protocol version);
 the second prints `Negotiated TLS1.3 group: X25519MLKEM768`.
 
-On FIPS clusters use `-groups SecP256r1MLKEM768`.
+On FIPS clusters, expect no ML-KEM group on the control plane: Red Hat states
+its ML-KEM key exchange is not supported in FIPS mode, and Red Hat's FIPS
+build of Go allows only P-256, P-384 and P-521. Test what the endpoint
+actually negotiates:
+
+```sh
+for g in SecP256r1MLKEM768 SecP384r1MLKEM1024 X25519MLKEM768; do
+  echo "== $g"; openssl s_client -connect <host>:<port> -tls1_3 -groups $g </dev/null 2>&1 | grep -E 'Negotiated TLS1.3 group|alert'
+done
+```
+
+A handshake failure for every group means the endpoint offers classical key
+exchange only. Record the result with the finding (PQC-KEX-01 is MANUAL on
+FIPS clusters).

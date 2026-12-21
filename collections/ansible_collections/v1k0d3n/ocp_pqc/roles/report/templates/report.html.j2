@@ -130,9 +130,9 @@ medium <b>{{ s.open_by_severity.medium }}</b>, low <b>{{ s.open_by_severity.low 
 </tbody></table>
 {% endif %}
 
-<h2>Controls met</h2>
-<table><thead><tr><th>Control</th><th>Subject</th><th>Observed</th></tr></thead><tbody>
-{% for f in pqc_findings | selectattr('status', 'equalto', 'PASS') %}<tr><td>{{ f.control_id }}</td><td>{{ f.subject | e }}</td><td>{{ (f.observed or '') | e }}</td></tr>
+<h2>Checks passed</h2>
+<table><thead><tr><th>Control</th><th>Subject</th><th>Observed</th><th>Note</th></tr></thead><tbody>
+{% for f in pqc_findings | selectattr('status', 'equalto', 'PASS') %}<tr><td>{{ f.control_id }} {{ f.title | e }}</td><td>{{ f.subject | e }}</td><td>{{ (f.observed or '') | e }}</td><td class="small">{{ (f.note or '') | e }}</td></tr>
 {% endfor %}</tbody></table>
 
 <h2>Not applicable</h2>

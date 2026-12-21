@@ -136,6 +136,16 @@ def test_default_422_cluster(catalog, platform):
     assert "HNDL" in by(f, "PQC-TLS-01")[0]["vulnerabilities"]
 
 
+def test_tls12_baseline_pass_is_marked_not_pqc_ready(catalog, platform):
+    # TLS-04 passing at TLS 1.2 must never read as PQC compliance.
+    f = evaluate(make_raw(ingress_min="VersionTLS10"), catalog, platform)
+    for x in by(f, "PQC-TLS-04"):
+        assert "Not PQC-ready" in (x["note"] or ""), x
+    modern = evaluate(make_raw(api_profile=MODERN, cp_min="VersionTLS13", ingress_min="VersionTLS13",
+                               kubelet_min="VersionTLS13"), catalog, platform)
+    assert [x["note"] for x in by(modern, "PQC-TLS-04")] == [None] * len(by(modern, "PQC-TLS-04"))
+
+
 def test_fully_modern_422_cluster(catalog, platform):
     raw = make_raw(api_profile=MODERN, cp_min="VersionTLS13", ingress_min="VersionTLS13",
                    kubelet_min="VersionTLS13", encryption="aesgcm")
@@ -293,3 +303,34 @@ def test_catalog_integrity(catalog, platform):
     used.update(["HNDL", "LEGACY_TLS", "BEAST", "QUANTUM_SIGNATURE_FORGERY", "WEAK_CLASSICAL_KEY"])
     assert used <= set(vulns), used - set(vulns)
     assert set(platform["default_profile"]) == set(platform["tls_profiles"])
+
+
+MODERN_ALL = dict(api_profile=MODERN, cp_min="VersionTLS13", ingress_min="VersionTLS13", kubelet_min="VersionTLS13")
+
+
+def test_fips_cluster_never_passes_mlkem(catalog, platform):
+    # Red Hat's FIPS Go toolchain drops every ML-KEM hybrid: a config-based PASS would be false.
+    f = evaluate(make_raw(fips=True, **MODERN_ALL), catalog, platform)
+    kex = by(f, "PQC-KEX-01")
+    assert kex and {x["status"] for x in kex} == {"MANUAL"}
+    assert all("FIPS mode is on" in x["note"] for x in kex)
+    assert set(statuses(f, "PQC-TLS-01").values()) == {"PASS"}  # TLS 1.3 itself is unaffected
+
+
+def test_unknown_fips_state_never_passes_mlkem(catalog, platform):
+    raw = {k: v for k, v in make_raw(**MODERN_ALL).items() if not k.startswith("rendered_mc:")}
+    kex = by(evaluate(raw, catalog, platform), "PQC-KEX-01")
+    # Kubelet surfaces have no evidence without the MachineConfigs (ERROR); the rest are MANUAL.
+    assert "PASS" not in {x["status"] for x in kex}
+    rest = [x for x in kex if not x["subject"].startswith("kubelet/")]
+    assert rest and {x["status"] for x in rest} == {"MANUAL"}
+    assert all("could not be read" in x["note"] for x in rest)
+
+
+def test_fips_cluster_never_passes_cnsa(catalog, platform):
+    custom = {"type": "Custom", "custom": {"minTLSVersion": "VersionTLS13", "ciphers": ["TLS_AES_256_GCM_SHA384"],
+                                           "groups": ["SecP384r1MLKEM1024"]}}
+    raw = make_raw(version="5.0.3", api_profile=custom, cp_min="VersionTLS13", ingress_min="VersionTLS13",
+                   kubelet_min="VersionTLS13", fips=True)
+    f = evaluate(raw, catalog, platform, settings={"frameworks": ["cnsa_2_0"]})
+    assert by(f, "PQC-KEX-02", "kube-apiserver")[0]["status"] == "MANUAL"

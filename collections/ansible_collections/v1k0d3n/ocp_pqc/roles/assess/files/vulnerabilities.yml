@@ -30,7 +30,10 @@ vulnerabilities:
   SWEET32:
     name: SWEET32
     cve: [CVE-2016-2183]
-    summary: Birthday attack on 64-bit block ciphers (3DES) that recovers plaintext from long-lived connections.
+    summary: >-
+      Birthday attack on 64-bit block ciphers (3DES) that recovers plaintext
+      from long-lived connections. NIST SP 800-52 Rev. 2 does not allow 3DES
+      suites; SP 800-131A Rev. 2 disallows 3DES encryption after 2023.
     references:
       - "https://nvd.nist.gov/vuln/detail/CVE-2016-2183"
   CBC_PADDING_ORACLE:
@@ -38,7 +41,8 @@ vulnerabilities:
     cve: [CVE-2013-0169]
     summary: >-
       Timing side channels in TLS CBC mode (MAC-then-encrypt) that allow
-      plaintext recovery; repeatedly re-found in implementations.
+      plaintext recovery; repeatedly re-found in implementations. CBC suites
+      are still permitted by NIST SP 800-52 Rev. 2, which prefers GCM or CCM.
     references:
       - "https://nvd.nist.gov/vuln/detail/CVE-2013-0169"
   SHA1_MAC:
@@ -46,7 +50,9 @@ vulnerabilities:
     cve: []
     summary: >-
       Legacy suites that authenticate records with HMAC-SHA1. Not directly
-      exploitable today, but NIST SP 800-52 Rev. 2 prefers AEAD suites.
+      exploitable today, and still permitted by NIST SP 800-52 Rev. 2, which
+      prefers AEAD suites. OpenShift's Intermediate and Modern profiles
+      exclude them.
     references:
       - "https://csrc.nist.gov/pubs/sp/800/52/r2/final"
   STATIC_RSA_KEX:
@@ -56,6 +62,8 @@ vulnerabilities:
       The session key is encrypted to the server's long-term RSA key. Anyone
       who later obtains that key decrypts every recorded session. Implementations
       have repeatedly been exposed to Bleichenbacher-style oracles (ROBOT, 2017).
+      NIST SP 800-52 Rev. 2 deprecates RSA key transport in TLS; SP 800-131A
+      Rev. 2 disallows PKCS#1 v1.5 key transport after 2023.
     references:
       - "https://robotattack.org/"
   QUANTUM_SIGNATURE_FORGERY:
