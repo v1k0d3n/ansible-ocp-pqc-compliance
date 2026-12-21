@@ -8,10 +8,14 @@ the cluster. The audit itself changes nothing.
 1. Run the audit: `just audit`. Keep `reports/<run>/break-glass.txt` outside
    the cluster. It holds the exact commands that restore the APIServer,
    IngressController and KubeletConfig TLS settings as they were at audit time.
-2. Take an etcd backup and copy it off the node:
+2. Take an etcd backup from one control-plane node only, and copy it off
+   the node:
 
    ```sh
-   oc debug node/<control-plane-node> -- chroot /host /usr/local/bin/cluster-backup.sh /home/core/assets/backup
+   oc debug --as-root node/<control-plane-node>
+   chroot /host
+   # With a cluster-wide proxy, first export NO_PROXY, HTTP_PROXY and HTTPS_PROXY.
+   /usr/local/bin/cluster-backup.sh /home/core/assets/backup
    ```
 
    The backup contains every cluster secret. Store it securely, never in a repository.
@@ -25,8 +29,8 @@ the cluster. The audit itself changes nothing.
    single-node cluster it is unavailable for minutes at a time.
 2. Try the installer kubeconfig: `oc --kubeconfig <install-dir>/auth/kubeconfig get co`.
    If it works, run section 1 of `break-glass.txt`.
-3. If your client cannot do TLS 1.3 (very old `oc` or `kubectl`, RHEL 7
-   host), use a current `oc` from a current host.
+3. If your client cannot do TLS 1.3 (a very old `oc` or `kubectl` build, or
+   an OpenSSL-based tool on RHEL 7), use a current `oc`.
 4. If nothing outside the cluster reaches the API, run section 2 of
    `break-glass.txt` on a control-plane node (it uses the node's
    `localhost-recovery.kubeconfig`).

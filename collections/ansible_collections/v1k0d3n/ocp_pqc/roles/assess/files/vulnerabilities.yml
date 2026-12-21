@@ -81,7 +81,9 @@ vulnerabilities:
     cve: []
     summary: >-
       RSA or DSA keys under 2048 bits, curves under 256 bits, or SHA-1 / MD5
-      signatures. Breakable or forgeable without a quantum computer (SHA-1
-      collisions were demonstrated in 2017).
+      signatures. NIST SP 800-131A Rev. 2 puts RSA under 2048 bits and SHA-1
+      signature generation below its 112-bit minimum (curves under 224 bits;
+      this audit's 256-bit limit is stricter). SHA-1 signatures are
+      practically forgeable: collisions were shown in 2017.
     references:
       - "https://csrc.nist.gov/pubs/sp/800/131/a/r2/final"

@@ -5,8 +5,8 @@ OpenShift release has not been verified to offer ML-KEM. Measure it, record
 the result with the finding, and add the release to
 `mlkem_verified_releases` in `roles/assess/files/platform.yml` once confirmed.
 
-These checks need OpenSSL 3.5 or newer. Red Hat CoreOS nodes on 4.22 and 5.x
-ship it, so run them from a node.
+These checks need OpenSSL 3.5 or newer. Run them from a node and check first
+with `openssl version` (a 4.22.25 node had OpenSSL 3.5.8).
 
 ## 1. Open a shell on a node
 
@@ -38,9 +38,9 @@ Expected: the first prints an alert (`alert number 70`, protocol version);
 the second prints `Negotiated TLS1.3 group: X25519MLKEM768`.
 
 On FIPS clusters, expect no ML-KEM group on the control plane: Red Hat states
-its ML-KEM key exchange is not supported in FIPS mode, and Red Hat's FIPS
-build of Go allows only P-256, P-384 and P-521. Test what the endpoint
-actually negotiates:
+its ML-KEM key exchange has no FIPS-mode support, and in Red Hat's FIPS build
+of Go (golang-fips) FIPS mode limits TLS groups to P-256, P-384 and P-521.
+Test what the endpoint actually negotiates:
 
 ```sh
 for g in SecP256r1MLKEM768 SecP384r1MLKEM1024 X25519MLKEM768; do

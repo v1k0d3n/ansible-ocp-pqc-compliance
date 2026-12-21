@@ -582,7 +582,7 @@
         "subject": "apiserver/*",
         "ticket": "TEST-1"
       },
-      "expected": "aescbc, aesgcm or KMS",
+      "expected": "aescbc, aesgcm or KMS, and encryption completed",
       "id": "PQC-DAR-01:apiserver/cluster",
       "note": null,
       "observed": "unset (identity: no encryption)",
@@ -1031,21 +1031,23 @@
       "severity": "high",
       "status": "NOT_APPLICABLE",
       "subject": "cluster",
-      "title": "Key establishment meets CNSA 2.0 (ML-KEM-1024)",
+      "title": "ML-KEM-1024 key establishment (CNSA 2.0)",
       "vulnerabilities": []
     },
     {
       "category": "Configuration management",
       "control_id": "PQC-CFG-02",
-      "evidence": {},
-      "expected": null,
-      "id": "PQC-CFG-02:cluster",
-      "note": "applies to OpenShift 5.x only",
-      "observed": null,
+      "evidence": {
+        "feature_set": "Default"
+      },
+      "expected": "StrictAllComponents",
+      "id": "PQC-CFG-02:apiserver/cluster",
+      "note": null,
+      "observed": "TLSAdherence feature gate not enabled",
       "scored": true,
       "severity": "medium",
       "status": "NOT_APPLICABLE",
-      "subject": "cluster",
+      "subject": "apiserver/cluster",
       "title": "All components adhere to the cluster TLS profile",
       "vulnerabilities": []
     }
@@ -1061,6 +1063,7 @@
     "omb_m_26_15",
     "rfc_8996"
   ],
+  "require_fips": false,
   "run_id": "sample",
   "schema": "ocp-pqc-findings/v1",
   "summary": {
