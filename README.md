@@ -116,8 +116,8 @@ See [docs/AAP.md](docs/AAP.md): execution environment, project, credential and j
 
 | Check | Result |
 |---|---|
-| Unit tests (assessment engine) | `just test` |
-| Live audit, OpenShift 4.22 single-node | Pending |
+| Unit tests (assessment engine) | 42 pass (`just test`); offline end-to-end render test (`tests/integration/run.sh`) |
+| Live audit, OpenShift 4.22 single-node, after TLS 1.3 hardening | All 24 evidence sources read. TLS, ML-KEM and cipher controls PASS on all 10 surfaces, matching live handshakes (TLS 1.2 rejected, X25519MLKEM768 negotiated). Open: etcd encryption at rest; classical CA signatures (vendor dependency). Two runs compared: no drift. No secret material in reports |
 | OpenShift 5.x | Platform data from openshift/api release-5.0; live run pending |
 | Multi-node | Pending |
 
