@@ -51,3 +51,8 @@ jobs:
       - name: Controls doc is current
         if: matrix.name == 'latest'
         run: .venv/bin/python scripts/gen-controls-doc.py --check
+      - name: Sample report is current
+        if: matrix.name == 'latest'
+        run: |
+          scripts/gen-sample.sh
+          git diff --exit-code -- docs/sample || { echo "Run: just sample"; exit 1; }

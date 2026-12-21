@@ -12,9 +12,11 @@
 <title>PQC posture: OpenShift {{ c.version | default('unknown') | e }} ({{ pqc_run_id | e }})</title>
 <style>
 :root { --fg:#1d1d1f; --muted:#5f6368; --line:#dadce0; --bg:#fff; --soft:#f6f7f9;
-  --fail:#b3261e; --error:#8a3ffc; --manual:#b06000; --pass:#1e7e34; --na:#5f6368; --risk:#0b57d0; }
+  --fail:#b3261e; --error:#8a3ffc; --manual:#b06000; --pass:#1e7e34; --na:#5f6368; --risk:#0b57d0; --link:#0b57d0; }
+:root { color-scheme: light dark; }
+a { color:var(--link); }
 @media (prefers-color-scheme: dark) { :root { --fg:#e8eaed; --muted:#9aa0a6; --line:#3c4043; --bg:#1b1c1e; --soft:#26282b;
-  --fail:#f28b82; --error:#c58af9; --manual:#fdd663; --pass:#81c995; --na:#9aa0a6; --risk:#8ab4f8; } }
+  --fail:#f28b82; --error:#c58af9; --manual:#fdd663; --pass:#81c995; --na:#9aa0a6; --risk:#8ab4f8; --link:#8ab4f8; } }
 * { box-sizing: border-box; }
 body { font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--fg); background: var(--bg); margin: 0; }
 main { max-width: 1180px; margin: 0 auto; padding: 32px 24px 64px; }

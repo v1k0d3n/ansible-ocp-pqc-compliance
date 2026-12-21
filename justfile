@@ -120,6 +120,11 @@ check: public-safe test lint
     {{ venv }}/python scripts/gen-controls-doc.py --check
     {{ play }} --syntax-check access_check.yml audit.yml compare.yml
 
+# Regenerate docs/sample/ and the README screenshots from synthetic data
+[group('develop')]
+sample: _venv
+    scripts/gen-sample.sh
+
 # Install dev tools too (lint, tests)
 [group('develop')]
 setup-dev:

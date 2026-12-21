@@ -1,133 +1,101 @@
-# OpenShift PQC compliance (Ansible)
+# OpenShift PQC Compliance
 
-Audit an OpenShift 4.x or 5.x cluster's post-quantum cryptography (PQC)
-posture, report it against NIST and related frameworks, and track fixes.
+Check whether your OpenShift cluster is ready for post-quantum cryptography,
+and get a report your security team can act on.
 
-- **Read-only.** The audit only reads; it changes nothing on the cluster.
-- **Fails closed.** Evidence that cannot be read is reported as ERROR, never as PASS.
-- **Evidence, not verdicts.** Findings map to controls; your assessor decides compliance.
-- **Runs anywhere.** Same playbooks on a workstation or in Ansible Automation Platform (AAP).
+The audit only reads from the cluster. It never changes anything. It works on
+OpenShift 4.x and 5.x, from your workstation or from Ansible Automation Platform.
 
-Remediation is documented in every finding (commands, disruption, rollback).
-Automated, gated remediation is validated in
-[ocp-pqc-upgrades](https://github.com/v1k0d3n/ocp-pqc-upgrades) and will be ported here.
+## Run your first audit
+
+You need Python 3.13 or newer, [`oc`](https://mirror.openshift.com/pub/openshift-v4/clients/ocp/stable/)
+and [`just`](https://github.com/casey/just) (`brew install just`).
+
+```sh
+git clone https://github.com/v1k0d3n/ansible-ocp-pqc-compliance.git
+cd ansible-ocp-pqc-compliance
+
+just setup                                 # installs everything into .venv
+just login https://api.<cluster>:6443      # opens your browser to log in
+just access                                # confirms you can read what the audit needs
+just audit                                 # about a minute
+just open                                  # opens the report
+```
+
+After you fix something, run `just audit` again, then `just compare` to see what
+changed. Run `just` on its own for a menu of everything.
+
+If `just access` reports missing permissions, see
+[docs/AUTHENTICATION.md](docs/AUTHENTICATION.md).
 
 ## What you get
 
-Each run writes `reports/<run>/`:
+An HTML report like this one, built from sample data. To see all of it, read
+the [Markdown version](docs/sample/report.md) here, or download
+[report.html](docs/sample/report.html) and open it in a browser.
 
-| File | For |
-|---|---|
-| `report.html` | Security and compliance review: findings, why they matter, impact, fix, disruption, rollback, references, deadlines |
-| `report.md` | The same, as Markdown (tickets, wikis) |
-| `findings.json` | Automation, SIEM, comparison between runs |
-| `findings.csv` | Spreadsheets |
-| `poam.csv` | Plan of action and milestones: one row per open finding |
-| `evidence.json` | The extracted evidence each finding is based on |
-| `break-glass.txt` | Commands that restore the TLS configuration as it was at audit time |
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/report-summary-dark.png">
+  <img alt="Report summary: pass and fail counts, each control's status, and the deadlines that apply" src="docs/images/report-summary-light.png" width="800">
+</picture>
 
-[docs/CONTROLS.md](docs/CONTROLS.md) lists every control.
-[docs/REPORTS.md](docs/REPORTS.md) explains statuses, risk acceptance and comparisons.
+Every finding says what was checked, why it matters, what is at risk while it
+stays open, and how to fix it and roll the fix back:
 
-## Requirements
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/report-finding-dark.png">
+  <img alt="One finding: TLS 1.0 on ingress, with its impact, known weaknesses, fix and references" src="docs/images/report-finding-light.png" width="800">
+</picture>
 
-- Python 3.13 or newer (only to create `.venv`; nothing is installed outside it)
-- `oc` (login, `just can-i`, break-glass)
-- [`just`](https://github.com/casey/just) (optional; every recipe is a plain command)
-- A login to the cluster with the read permissions in [rbac/auditor.yaml](rbac/auditor.yaml)
+Each run also writes these files to `reports/<run>/`:
 
-## Run it on a workstation
-
-1. Clone and set up the virtualenv:
-
-   ```sh
-   git clone https://github.com/v1k0d3n/ansible-ocp-pqc-compliance.git
-   cd ansible-ocp-pqc-compliance
-   just setup              # or: scripts/setup.sh
-   ```
-
-2. Log in to the cluster:
-
-   ```sh
-   just login https://api.<cluster>:6443     # or: oc login --web https://api.<cluster>:6443
-   ```
-
-   Other login methods: [docs/AUTHENTICATION.md](docs/AUTHENTICATION.md).
-
-3. Check the workstation and your permissions:
-
-   ```sh
-   just doctor
-   just access             # or: just can-i   (plain oc auth can-i)
-   ```
-
-   Fix anything marked FAIL or MISSING before continuing.
-
-4. Run the audit:
-
-   ```sh
-   just audit
-   ```
-
-5. Read the report:
-
-   ```sh
-   just open               # newest report.html
-   ```
-
-6. After you change something, audit again and compare:
-
-   ```sh
-   just audit
-   just compare            # resolved, regressed, new, still open
-   ```
-
-Run `just` with no arguments for an interactive menu.
-
-Without `just`: `.venv/bin/ansible-playbook audit.yml` (and `access_check.yml`, `compare.yml`).
-
-## Options
-
-Edit [config/settings.yml](config/settings.yml) or pass `-e`:
-
-| Variable | Default | Effect |
+| File | Use it for | Sample |
 |---|---|---|
-| `pqc_frameworks` | NIST set | Frameworks referenced. Add `cnsa_2_0` for National Security Systems (`just audit-cnsa`) |
-| `pqc_require_fips` | `false` | Score FIPS mode as required (`just audit-fips`) |
-| `pqc_read_machineconfigs` | `true` | Read rendered MachineConfigs for kubelet and FIPS evidence |
-| `pqc_fail_on_open` | `false` | Fail the run when scored findings are open (scheduled jobs, pipelines) |
-| `pqc_exceptions_file` | `config/exceptions.yml` | Risk acceptances ([example](config/exceptions.example.yml)) |
+| `report.md` | Tickets and wikis | [report.md](docs/sample/report.md) |
+| `poam.csv` | Your plan of action and milestones (POA&M), one row per open finding | [poam.csv](docs/sample/poam.csv) |
+| `findings.json`, `findings.csv` | Automation, SIEM, spreadsheets | [findings.json](docs/sample/findings.json) |
+| `break-glass.txt` | Commands that restore the cluster's TLS settings as they were at audit time | [break-glass.txt](docs/sample/break-glass.txt) |
+| `evidence.json` | The raw evidence behind each finding | |
 
-## Run it in AAP
+## What it checks
 
-See [docs/AAP.md](docs/AAP.md): execution environment, project, credential and job templates.
+- TLS 1.3 on the control plane, ingress and kubelets
+- ML-KEM hybrid (post-quantum) key exchange
+- No TLS 1.0 or 1.1, and no weak cipher suites
+- FIPS mode and etcd encryption at rest
+- Certificate signatures and key strength in the platform CA bundles
 
-## Safety
+Findings map to NIST SP 800-53, SP 800-52, SP 800-131A, NIST IR 8547,
+FIPS 203/204/205 and OMB M-26-15, and optionally CNSA 2.0. The report shows
+the deadlines that apply to each open finding. The full list of checks is in
+[docs/CONTROLS.md](docs/CONTROLS.md).
 
-- Every cluster call is a read (`k8s_info`) or an access review (the API behind `oc auth can-i`).
-- Rendered MachineConfigs contain the cluster pull secret. The audit reads them
-  only to extract kubelet TLS settings and FIPS mode, with `no_log`, and never
-  writes them anywhere. Set `pqc_read_machineconfigs: false` to skip them.
-- Reports contain cluster details. They are written with mode 0600 and are git-ignored.
-- Before changing anything a report recommends, take an etcd backup and keep
-  `break-glass.txt` from the latest run outside the cluster. See [docs/BREAK-GLASS.md](docs/BREAK-GLASS.md).
+## Before you fix anything
 
-## What was verified
+Take an etcd backup and keep `break-glass.txt` from your latest run somewhere
+off the cluster. Some fixes reboot nodes. Each finding lists its disruption
+and rollback; [docs/BREAK-GLASS.md](docs/BREAK-GLASS.md) covers recovery.
 
-| Check | Result |
+This project tells you what to fix. To apply the TLS changes with safety checks
+and rollback, use [ocp-pqc-upgrades](https://github.com/v1k0d3n/ocp-pqc-upgrades).
+
+## Docs
+
+| To | Read |
 |---|---|
-| Unit tests (assessment engine) | 42 pass (`just test`); offline end-to-end render test (`tests/integration/run.sh`) |
-| Live audit, OpenShift 4.22 single-node, after TLS 1.3 hardening | All 24 evidence sources read. TLS, ML-KEM and cipher controls PASS on all 10 surfaces, matching live handshakes (TLS 1.2 rejected, X25519MLKEM768 negotiated). Open: etcd encryption at rest; classical CA signatures (vendor dependency). Two runs compared: no drift. No secret material in reports |
-| OpenShift 5.x | Platform data from openshift/api release-5.0; live run pending |
-| Multi-node | Pending |
+| Change settings, run without `just`, add CNSA 2.0 or FIPS | [docs/USAGE.md](docs/USAGE.md) |
+| Log in with a token or a read-only service account | [docs/AUTHENTICATION.md](docs/AUTHENTICATION.md) |
+| Run it in Ansible Automation Platform | [docs/AAP.md](docs/AAP.md) |
+| Understand statuses, accept a risk, compare runs | [docs/REPORTS.md](docs/REPORTS.md) |
+| See every control and its references | [docs/CONTROLS.md](docs/CONTROLS.md) |
+| Recover from a change that went wrong | [docs/BREAK-GLASS.md](docs/BREAK-GLASS.md) |
+| Confirm a result with `openssl` on a node | [docs/VERIFY.md](docs/VERIFY.md) |
+| Contribute, run the tests | [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) |
 
-## Development
+## Status
 
-```sh
-just setup-dev          # adds lint and test tools to .venv
-just check              # everything CI runs
-git config core.hooksPath .githooks   # blocks commits with secrets or lab details
-```
+Tested on a live OpenShift 4.22 single-node cluster. Not yet tested live on
+OpenShift 5.x or on multi-node clusters. Details: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md#what-has-been-tested).
 
 ## License
 

@@ -19,3 +19,6 @@ break-glass*.txt
 
 # Local-only list of your own lab terms for scripts/check-public-safe.sh.
 .public-safe-denylist
+
+# Synthetic sample report (scripts/gen-sample.sh): no real cluster data.
+!docs/sample/break-glass.txt

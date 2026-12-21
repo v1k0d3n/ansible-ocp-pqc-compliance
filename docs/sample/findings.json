@@ -1,0 +1,1125 @@
+{
+  "assessed_by": "test-user",
+  "catalog_version": "2026.12.1",
+  "cluster": {
+    "channel": "stable-x",
+    "cluster_id": "00000000-0000-0000-0000-000000000000",
+    "control_plane_topology": "HighlyAvailable",
+    "infrastructure_name": "test-abcde",
+    "major": 4,
+    "minor": 22,
+    "platform": "None",
+    "version": "4.22.25"
+  },
+  "collected_at": "2026-12-21T00:00:00Z",
+  "findings": [
+    {
+      "category": "Data in transit",
+      "control_id": "PQC-TLS-04",
+      "evidence": {
+        "basis": "IngressController status.tlsProfile"
+      },
+      "expected": "TLS 1.2 or later",
+      "id": "PQC-TLS-04:ingress/default",
+      "note": null,
+      "observed": "TLS 1.0",
+      "scored": true,
+      "severity": "critical",
+      "status": "FAIL",
+      "subject": "ingress/default",
+      "title": "No legacy protocol versions (TLS 1.0 or 1.1)",
+      "vulnerabilities": [
+        "LEGACY_TLS",
+        "BEAST"
+      ]
+    },
+    {
+      "category": "Post-quantum key establishment",
+      "control_id": "PQC-KEX-01",
+      "evidence": {
+        "basis": "operator observedConfig",
+        "configured_groups": "component default",
+        "release": "4.22"
+      },
+      "expected": "TLS 1.3 only, ML-KEM hybrid group",
+      "id": "PQC-KEX-01:etcd",
+      "note": "TLS 1.2 has no ML-KEM key exchange; any client that negotiates it uses classical ECDHE",
+      "observed": "TLS 1.2 allowed (classical key exchange only)",
+      "scored": true,
+      "severity": "high",
+      "status": "FAIL",
+      "subject": "etcd",
+      "title": "ML-KEM hybrid key exchange is in effect",
+      "vulnerabilities": [
+        "HNDL"
+      ]
+    },
+    {
+      "category": "Post-quantum key establishment",
+      "control_id": "PQC-KEX-01",
+      "evidence": {
+        "basis": "IngressController status.tlsProfile",
+        "configured_groups": "component default",
+        "release": "4.22"
+      },
+      "expected": "TLS 1.3 only, ML-KEM hybrid group",
+      "id": "PQC-KEX-01:ingress/default",
+      "note": "TLS 1.2 has no ML-KEM key exchange; any client that negotiates it uses classical ECDHE",
+      "observed": "TLS 1.0 allowed (classical key exchange only)",
+      "scored": true,
+      "severity": "high",
+      "status": "FAIL",
+      "subject": "ingress/default",
+      "title": "ML-KEM hybrid key exchange is in effect",
+      "vulnerabilities": [
+        "HNDL"
+      ]
+    },
+    {
+      "category": "Post-quantum key establishment",
+      "control_id": "PQC-KEX-01",
+      "evidence": {
+        "basis": "operator observedConfig",
+        "configured_groups": "component default",
+        "release": "4.22"
+      },
+      "expected": "TLS 1.3 only, ML-KEM hybrid group",
+      "id": "PQC-KEX-01:kube-apiserver",
+      "note": "TLS 1.2 has no ML-KEM key exchange; any client that negotiates it uses classical ECDHE",
+      "observed": "TLS 1.2 allowed (classical key exchange only)",
+      "scored": true,
+      "severity": "high",
+      "status": "FAIL",
+      "subject": "kube-apiserver",
+      "title": "ML-KEM hybrid key exchange is in effect",
+      "vulnerabilities": [
+        "HNDL"
+      ]
+    },
+    {
+      "category": "Post-quantum key establishment",
+      "control_id": "PQC-KEX-01",
+      "evidence": {
+        "basis": "operator observedConfig",
+        "configured_groups": "component default",
+        "release": "4.22"
+      },
+      "expected": "TLS 1.3 only, ML-KEM hybrid group",
+      "id": "PQC-KEX-01:kube-controller-manager",
+      "note": "TLS 1.2 has no ML-KEM key exchange; any client that negotiates it uses classical ECDHE",
+      "observed": "TLS 1.2 allowed (classical key exchange only)",
+      "scored": true,
+      "severity": "high",
+      "status": "FAIL",
+      "subject": "kube-controller-manager",
+      "title": "ML-KEM hybrid key exchange is in effect",
+      "vulnerabilities": [
+        "HNDL"
+      ]
+    },
+    {
+      "category": "Post-quantum key establishment",
+      "control_id": "PQC-KEX-01",
+      "evidence": {
+        "basis": "operator observedConfig",
+        "configured_groups": "component default",
+        "release": "4.22"
+      },
+      "expected": "TLS 1.3 only, ML-KEM hybrid group",
+      "id": "PQC-KEX-01:kube-scheduler",
+      "note": "TLS 1.2 has no ML-KEM key exchange; any client that negotiates it uses classical ECDHE",
+      "observed": "TLS 1.2 allowed (classical key exchange only)",
+      "scored": true,
+      "severity": "high",
+      "status": "FAIL",
+      "subject": "kube-scheduler",
+      "title": "ML-KEM hybrid key exchange is in effect",
+      "vulnerabilities": [
+        "HNDL"
+      ]
+    },
+    {
+      "category": "Post-quantum key establishment",
+      "control_id": "PQC-KEX-01",
+      "evidence": {
+        "basis": "rendered MachineConfig rendered-master-1",
+        "configured_groups": "component default",
+        "release": "4.22"
+      },
+      "expected": "TLS 1.3 only, ML-KEM hybrid group",
+      "id": "PQC-KEX-01:kubelet/master",
+      "note": "TLS 1.2 has no ML-KEM key exchange; any client that negotiates it uses classical ECDHE",
+      "observed": "TLS 1.2 allowed (classical key exchange only)",
+      "scored": true,
+      "severity": "high",
+      "status": "FAIL",
+      "subject": "kubelet/master",
+      "title": "ML-KEM hybrid key exchange is in effect",
+      "vulnerabilities": [
+        "HNDL"
+      ]
+    },
+    {
+      "category": "Post-quantum key establishment",
+      "control_id": "PQC-KEX-01",
+      "evidence": {
+        "basis": "rendered MachineConfig rendered-worker-1",
+        "configured_groups": "component default",
+        "release": "4.22"
+      },
+      "expected": "TLS 1.3 only, ML-KEM hybrid group",
+      "id": "PQC-KEX-01:kubelet/worker",
+      "note": "TLS 1.2 has no ML-KEM key exchange; any client that negotiates it uses classical ECDHE",
+      "observed": "TLS 1.2 allowed (classical key exchange only)",
+      "scored": true,
+      "severity": "high",
+      "status": "FAIL",
+      "subject": "kubelet/worker",
+      "title": "ML-KEM hybrid key exchange is in effect",
+      "vulnerabilities": [
+        "HNDL"
+      ]
+    },
+    {
+      "category": "Post-quantum key establishment",
+      "control_id": "PQC-KEX-01",
+      "evidence": {
+        "basis": "operator observedConfig",
+        "configured_groups": "component default",
+        "release": "4.22"
+      },
+      "expected": "TLS 1.3 only, ML-KEM hybrid group",
+      "id": "PQC-KEX-01:oauth-apiserver",
+      "note": "TLS 1.2 has no ML-KEM key exchange; any client that negotiates it uses classical ECDHE",
+      "observed": "TLS 1.2 allowed (classical key exchange only)",
+      "scored": true,
+      "severity": "high",
+      "status": "FAIL",
+      "subject": "oauth-apiserver",
+      "title": "ML-KEM hybrid key exchange is in effect",
+      "vulnerabilities": [
+        "HNDL"
+      ]
+    },
+    {
+      "category": "Post-quantum key establishment",
+      "control_id": "PQC-KEX-01",
+      "evidence": {
+        "basis": "operator observedConfig",
+        "configured_groups": "component default",
+        "release": "4.22"
+      },
+      "expected": "TLS 1.3 only, ML-KEM hybrid group",
+      "id": "PQC-KEX-01:oauth-server",
+      "note": "TLS 1.2 has no ML-KEM key exchange; any client that negotiates it uses classical ECDHE",
+      "observed": "TLS 1.2 allowed (classical key exchange only)",
+      "scored": true,
+      "severity": "high",
+      "status": "FAIL",
+      "subject": "oauth-server",
+      "title": "ML-KEM hybrid key exchange is in effect",
+      "vulnerabilities": [
+        "HNDL"
+      ]
+    },
+    {
+      "category": "Post-quantum key establishment",
+      "control_id": "PQC-KEX-01",
+      "evidence": {
+        "basis": "operator observedConfig",
+        "configured_groups": "component default",
+        "release": "4.22"
+      },
+      "expected": "TLS 1.3 only, ML-KEM hybrid group",
+      "id": "PQC-KEX-01:openshift-apiserver",
+      "note": "TLS 1.2 has no ML-KEM key exchange; any client that negotiates it uses classical ECDHE",
+      "observed": "TLS 1.2 allowed (classical key exchange only)",
+      "scored": true,
+      "severity": "high",
+      "status": "FAIL",
+      "subject": "openshift-apiserver",
+      "title": "ML-KEM hybrid key exchange is in effect",
+      "vulnerabilities": [
+        "HNDL"
+      ]
+    },
+    {
+      "category": "Data in transit",
+      "control_id": "PQC-TLS-01",
+      "evidence": {
+        "basis": "operator observedConfig",
+        "inheritance": "APIServer profile unset; platform default for OpenShift 4 is Intermediate"
+      },
+      "expected": "TLS 1.3",
+      "id": "PQC-TLS-01:etcd",
+      "note": "accepts TLS 1.2 connections",
+      "observed": "TLS 1.2",
+      "scored": true,
+      "severity": "high",
+      "status": "FAIL",
+      "subject": "etcd",
+      "title": "Control plane accepts TLS 1.3 only",
+      "vulnerabilities": [
+        "HNDL"
+      ]
+    },
+    {
+      "category": "Data in transit",
+      "control_id": "PQC-TLS-01",
+      "evidence": {
+        "basis": "operator observedConfig",
+        "inheritance": "APIServer profile unset; platform default for OpenShift 4 is Intermediate"
+      },
+      "expected": "TLS 1.3",
+      "id": "PQC-TLS-01:kube-apiserver",
+      "note": "accepts TLS 1.2 connections",
+      "observed": "TLS 1.2",
+      "scored": true,
+      "severity": "high",
+      "status": "FAIL",
+      "subject": "kube-apiserver",
+      "title": "Control plane accepts TLS 1.3 only",
+      "vulnerabilities": [
+        "HNDL"
+      ]
+    },
+    {
+      "category": "Data in transit",
+      "control_id": "PQC-TLS-01",
+      "evidence": {
+        "basis": "operator observedConfig",
+        "inheritance": "APIServer profile unset; platform default for OpenShift 4 is Intermediate"
+      },
+      "expected": "TLS 1.3",
+      "id": "PQC-TLS-01:kube-controller-manager",
+      "note": "accepts TLS 1.2 connections",
+      "observed": "TLS 1.2",
+      "scored": true,
+      "severity": "high",
+      "status": "FAIL",
+      "subject": "kube-controller-manager",
+      "title": "Control plane accepts TLS 1.3 only",
+      "vulnerabilities": [
+        "HNDL"
+      ]
+    },
+    {
+      "category": "Data in transit",
+      "control_id": "PQC-TLS-01",
+      "evidence": {
+        "basis": "operator observedConfig",
+        "inheritance": "APIServer profile unset; platform default for OpenShift 4 is Intermediate"
+      },
+      "expected": "TLS 1.3",
+      "id": "PQC-TLS-01:kube-scheduler",
+      "note": "accepts TLS 1.2 connections",
+      "observed": "TLS 1.2",
+      "scored": true,
+      "severity": "high",
+      "status": "FAIL",
+      "subject": "kube-scheduler",
+      "title": "Control plane accepts TLS 1.3 only",
+      "vulnerabilities": [
+        "HNDL"
+      ]
+    },
+    {
+      "category": "Data in transit",
+      "control_id": "PQC-TLS-01",
+      "evidence": {
+        "basis": "operator observedConfig",
+        "inheritance": "APIServer profile unset; platform default for OpenShift 4 is Intermediate"
+      },
+      "expected": "TLS 1.3",
+      "id": "PQC-TLS-01:oauth-apiserver",
+      "note": "accepts TLS 1.2 connections",
+      "observed": "TLS 1.2",
+      "scored": true,
+      "severity": "high",
+      "status": "FAIL",
+      "subject": "oauth-apiserver",
+      "title": "Control plane accepts TLS 1.3 only",
+      "vulnerabilities": [
+        "HNDL"
+      ]
+    },
+    {
+      "category": "Data in transit",
+      "control_id": "PQC-TLS-01",
+      "evidence": {
+        "basis": "operator observedConfig",
+        "inheritance": "APIServer profile unset; platform default for OpenShift 4 is Intermediate"
+      },
+      "expected": "TLS 1.3",
+      "id": "PQC-TLS-01:oauth-server",
+      "note": "accepts TLS 1.2 connections",
+      "observed": "TLS 1.2",
+      "scored": true,
+      "severity": "high",
+      "status": "FAIL",
+      "subject": "oauth-server",
+      "title": "Control plane accepts TLS 1.3 only",
+      "vulnerabilities": [
+        "HNDL"
+      ]
+    },
+    {
+      "category": "Data in transit",
+      "control_id": "PQC-TLS-01",
+      "evidence": {
+        "basis": "operator observedConfig",
+        "inheritance": "APIServer profile unset; platform default for OpenShift 4 is Intermediate"
+      },
+      "expected": "TLS 1.3",
+      "id": "PQC-TLS-01:openshift-apiserver",
+      "note": "accepts TLS 1.2 connections",
+      "observed": "TLS 1.2",
+      "scored": true,
+      "severity": "high",
+      "status": "FAIL",
+      "subject": "openshift-apiserver",
+      "title": "Control plane accepts TLS 1.3 only",
+      "vulnerabilities": [
+        "HNDL"
+      ]
+    },
+    {
+      "category": "Data in transit",
+      "control_id": "PQC-TLS-02",
+      "evidence": {
+        "basis": "IngressController status.tlsProfile",
+        "inheritance": "APIServer profile unset; platform default for OpenShift 4 is Intermediate"
+      },
+      "expected": "TLS 1.3",
+      "id": "PQC-TLS-02:ingress/default",
+      "note": "accepts TLS 1.0 connections",
+      "observed": "TLS 1.0",
+      "scored": true,
+      "severity": "high",
+      "status": "FAIL",
+      "subject": "ingress/default",
+      "title": "Ingress (router) accepts TLS 1.3 only",
+      "vulnerabilities": [
+        "HNDL",
+        "LEGACY_TLS"
+      ]
+    },
+    {
+      "category": "Data in transit",
+      "control_id": "PQC-TLS-03",
+      "evidence": {
+        "basis": "rendered MachineConfig rendered-master-1",
+        "inheritance": "APIServer profile unset; platform default for OpenShift 4 is Intermediate",
+        "machines": 3
+      },
+      "expected": "TLS 1.3",
+      "id": "PQC-TLS-03:kubelet/master",
+      "note": "accepts TLS 1.2 connections",
+      "observed": "TLS 1.2",
+      "scored": true,
+      "severity": "high",
+      "status": "FAIL",
+      "subject": "kubelet/master",
+      "title": "Kubelet accepts TLS 1.3 only",
+      "vulnerabilities": [
+        "HNDL"
+      ]
+    },
+    {
+      "category": "Data in transit",
+      "control_id": "PQC-TLS-03",
+      "evidence": {
+        "basis": "rendered MachineConfig rendered-worker-1",
+        "inheritance": "APIServer profile unset; platform default for OpenShift 4 is Intermediate",
+        "machines": 3
+      },
+      "expected": "TLS 1.3",
+      "id": "PQC-TLS-03:kubelet/worker",
+      "note": "accepts TLS 1.2 connections",
+      "observed": "TLS 1.2",
+      "scored": true,
+      "severity": "high",
+      "status": "FAIL",
+      "subject": "kubelet/worker",
+      "title": "Kubelet accepts TLS 1.3 only",
+      "vulnerabilities": [
+        "HNDL"
+      ]
+    },
+    {
+      "category": "Data in transit",
+      "control_id": "PQC-TLS-05",
+      "evidence": {
+        "basis": "IngressController status.tlsProfile",
+        "weak_suites": [
+          {
+            "cipher": "DES-CBC3-SHA",
+            "vulnerabilities": [
+              "SWEET32",
+              "CBC_PADDING_ORACLE",
+              "SHA1_MAC",
+              "STATIC_RSA_KEX"
+            ]
+          },
+          {
+            "cipher": "AES128-SHA",
+            "vulnerabilities": [
+              "CBC_PADDING_ORACLE",
+              "SHA1_MAC",
+              "STATIC_RSA_KEX"
+            ]
+          }
+        ]
+      },
+      "expected": "AEAD suites with forward secrecy",
+      "id": "PQC-TLS-05:ingress/default",
+      "note": null,
+      "observed": "2 weak suite(s)",
+      "scored": true,
+      "severity": "high",
+      "status": "FAIL",
+      "subject": "ingress/default",
+      "title": "No weak TLS 1.2 cipher suites",
+      "vulnerabilities": [
+        "CBC_PADDING_ORACLE",
+        "SHA1_MAC",
+        "STATIC_RSA_KEX",
+        "SWEET32"
+      ]
+    },
+    {
+      "category": "Public key infrastructure",
+      "control_id": "PQC-PKI-01",
+      "evidence": {
+        "algorithms": [
+          "ecdsa-with-SHA256",
+          "sha256WithRSAEncryption"
+        ],
+        "certificates": 2,
+        "classical": 2
+      },
+      "expected": "ML-DSA or SLH-DSA signatures",
+      "id": "PQC-PKI-01:openshift-config-managed/kube-apiserver-server-ca",
+      "note": null,
+      "observed": "2 classical signature(s): ecdsa-with-SHA256, sha256WithRSAEncryption",
+      "scored": true,
+      "severity": "medium",
+      "status": "FAIL",
+      "subject": "openshift-config-managed/kube-apiserver-server-ca",
+      "title": "Certificates use post-quantum signatures",
+      "vulnerabilities": [
+        "QUANTUM_SIGNATURE_FORGERY"
+      ]
+    },
+    {
+      "category": "Public key infrastructure",
+      "control_id": "PQC-PKI-01",
+      "evidence": {
+        "algorithms": [
+          "sha256WithRSAEncryption"
+        ],
+        "certificates": 1,
+        "classical": 1
+      },
+      "expected": "ML-DSA or SLH-DSA signatures",
+      "id": "PQC-PKI-01:openshift-config/etcd-ca-bundle",
+      "note": null,
+      "observed": "1 classical signature(s): sha256WithRSAEncryption",
+      "scored": true,
+      "severity": "medium",
+      "status": "FAIL",
+      "subject": "openshift-config/etcd-ca-bundle",
+      "title": "Certificates use post-quantum signatures",
+      "vulnerabilities": [
+        "QUANTUM_SIGNATURE_FORGERY"
+      ]
+    },
+    {
+      "category": "Configuration management",
+      "control_id": "PQC-CFG-01",
+      "evidence": {
+        "tlsSecurityProfile": null
+      },
+      "expected": "explicit profile",
+      "id": "PQC-CFG-01:apiserver/cluster",
+      "note": "The effective profile changes when the platform default changes on upgrade",
+      "observed": "unset (platform default Intermediate)",
+      "scored": true,
+      "severity": "low",
+      "status": "FAIL",
+      "subject": "apiserver/cluster",
+      "title": "Cluster TLS profile is set explicitly",
+      "vulnerabilities": []
+    },
+    {
+      "category": "Public key infrastructure",
+      "control_id": "PQC-PKI-03",
+      "evidence": {
+        "expired": [
+          "CN=test-expired-ca (expired 2020-01-31T00:00:00Z)"
+        ]
+      },
+      "expected": "no expired certificates",
+      "id": "PQC-PKI-03:openshift-config/etcd-ca-bundle",
+      "note": null,
+      "observed": "1 expired",
+      "scored": true,
+      "severity": "low",
+      "status": "FAIL",
+      "subject": "openshift-config/etcd-ca-bundle",
+      "title": "No expired certificates in trust bundles",
+      "vulnerabilities": []
+    },
+    {
+      "category": "Data at rest",
+      "control_id": "PQC-DAR-01",
+      "evidence": {},
+      "exception": {
+        "approved_by": "Test approver",
+        "control": "PQC-DAR-01",
+        "expires": "2099-12-31",
+        "reason": "Encryption at rest is scheduled for the next change window.",
+        "subject": "apiserver/*",
+        "ticket": "TEST-1"
+      },
+      "expected": "aescbc, aesgcm or KMS",
+      "id": "PQC-DAR-01:apiserver/cluster",
+      "note": null,
+      "observed": "unset (identity: no encryption)",
+      "scored": true,
+      "severity": "medium",
+      "status": "RISK_ACCEPTED",
+      "subject": "apiserver/cluster",
+      "title": "etcd data is encrypted at rest",
+      "vulnerabilities": []
+    },
+    {
+      "category": "Data in transit",
+      "control_id": "PQC-TLS-04",
+      "evidence": {
+        "basis": "operator observedConfig"
+      },
+      "expected": "TLS 1.2 or later",
+      "id": "PQC-TLS-04:etcd",
+      "note": null,
+      "observed": "TLS 1.2",
+      "scored": true,
+      "severity": "critical",
+      "status": "PASS",
+      "subject": "etcd",
+      "title": "No legacy protocol versions (TLS 1.0 or 1.1)",
+      "vulnerabilities": []
+    },
+    {
+      "category": "Data in transit",
+      "control_id": "PQC-TLS-04",
+      "evidence": {
+        "basis": "operator observedConfig"
+      },
+      "expected": "TLS 1.2 or later",
+      "id": "PQC-TLS-04:kube-apiserver",
+      "note": null,
+      "observed": "TLS 1.2",
+      "scored": true,
+      "severity": "critical",
+      "status": "PASS",
+      "subject": "kube-apiserver",
+      "title": "No legacy protocol versions (TLS 1.0 or 1.1)",
+      "vulnerabilities": []
+    },
+    {
+      "category": "Data in transit",
+      "control_id": "PQC-TLS-04",
+      "evidence": {
+        "basis": "operator observedConfig"
+      },
+      "expected": "TLS 1.2 or later",
+      "id": "PQC-TLS-04:kube-controller-manager",
+      "note": null,
+      "observed": "TLS 1.2",
+      "scored": true,
+      "severity": "critical",
+      "status": "PASS",
+      "subject": "kube-controller-manager",
+      "title": "No legacy protocol versions (TLS 1.0 or 1.1)",
+      "vulnerabilities": []
+    },
+    {
+      "category": "Data in transit",
+      "control_id": "PQC-TLS-04",
+      "evidence": {
+        "basis": "operator observedConfig"
+      },
+      "expected": "TLS 1.2 or later",
+      "id": "PQC-TLS-04:kube-scheduler",
+      "note": null,
+      "observed": "TLS 1.2",
+      "scored": true,
+      "severity": "critical",
+      "status": "PASS",
+      "subject": "kube-scheduler",
+      "title": "No legacy protocol versions (TLS 1.0 or 1.1)",
+      "vulnerabilities": []
+    },
+    {
+      "category": "Data in transit",
+      "control_id": "PQC-TLS-04",
+      "evidence": {
+        "basis": "rendered MachineConfig rendered-master-1"
+      },
+      "expected": "TLS 1.2 or later",
+      "id": "PQC-TLS-04:kubelet/master",
+      "note": null,
+      "observed": "TLS 1.2",
+      "scored": true,
+      "severity": "critical",
+      "status": "PASS",
+      "subject": "kubelet/master",
+      "title": "No legacy protocol versions (TLS 1.0 or 1.1)",
+      "vulnerabilities": []
+    },
+    {
+      "category": "Data in transit",
+      "control_id": "PQC-TLS-04",
+      "evidence": {
+        "basis": "rendered MachineConfig rendered-worker-1"
+      },
+      "expected": "TLS 1.2 or later",
+      "id": "PQC-TLS-04:kubelet/worker",
+      "note": null,
+      "observed": "TLS 1.2",
+      "scored": true,
+      "severity": "critical",
+      "status": "PASS",
+      "subject": "kubelet/worker",
+      "title": "No legacy protocol versions (TLS 1.0 or 1.1)",
+      "vulnerabilities": []
+    },
+    {
+      "category": "Data in transit",
+      "control_id": "PQC-TLS-04",
+      "evidence": {
+        "basis": "operator observedConfig"
+      },
+      "expected": "TLS 1.2 or later",
+      "id": "PQC-TLS-04:oauth-apiserver",
+      "note": null,
+      "observed": "TLS 1.2",
+      "scored": true,
+      "severity": "critical",
+      "status": "PASS",
+      "subject": "oauth-apiserver",
+      "title": "No legacy protocol versions (TLS 1.0 or 1.1)",
+      "vulnerabilities": []
+    },
+    {
+      "category": "Data in transit",
+      "control_id": "PQC-TLS-04",
+      "evidence": {
+        "basis": "operator observedConfig"
+      },
+      "expected": "TLS 1.2 or later",
+      "id": "PQC-TLS-04:oauth-server",
+      "note": null,
+      "observed": "TLS 1.2",
+      "scored": true,
+      "severity": "critical",
+      "status": "PASS",
+      "subject": "oauth-server",
+      "title": "No legacy protocol versions (TLS 1.0 or 1.1)",
+      "vulnerabilities": []
+    },
+    {
+      "category": "Data in transit",
+      "control_id": "PQC-TLS-04",
+      "evidence": {
+        "basis": "operator observedConfig"
+      },
+      "expected": "TLS 1.2 or later",
+      "id": "PQC-TLS-04:openshift-apiserver",
+      "note": null,
+      "observed": "TLS 1.2",
+      "scored": true,
+      "severity": "critical",
+      "status": "PASS",
+      "subject": "openshift-apiserver",
+      "title": "No legacy protocol versions (TLS 1.0 or 1.1)",
+      "vulnerabilities": []
+    },
+    {
+      "category": "Public key infrastructure",
+      "control_id": "PQC-PKI-02",
+      "evidence": {},
+      "expected": "RSA >= 2048, EC >= P-256, SHA-2 or better",
+      "id": "PQC-PKI-02:openshift-config-managed/kube-apiserver-server-ca",
+      "note": null,
+      "observed": "2 certificate(s), none weak",
+      "scored": true,
+      "severity": "high",
+      "status": "PASS",
+      "subject": "openshift-config-managed/kube-apiserver-server-ca",
+      "title": "Certificates meet classical minimum strength",
+      "vulnerabilities": []
+    },
+    {
+      "category": "Public key infrastructure",
+      "control_id": "PQC-PKI-02",
+      "evidence": {},
+      "expected": "RSA >= 2048, EC >= P-256, SHA-2 or better",
+      "id": "PQC-PKI-02:openshift-config/etcd-ca-bundle",
+      "note": null,
+      "observed": "1 certificate(s), none weak",
+      "scored": true,
+      "severity": "high",
+      "status": "PASS",
+      "subject": "openshift-config/etcd-ca-bundle",
+      "title": "Certificates meet classical minimum strength",
+      "vulnerabilities": []
+    },
+    {
+      "category": "Data in transit",
+      "control_id": "PQC-TLS-05",
+      "evidence": {
+        "basis": "operator observedConfig"
+      },
+      "expected": "AEAD suites with forward secrecy",
+      "id": "PQC-TLS-05:etcd",
+      "note": null,
+      "observed": "9 suites, none weak",
+      "scored": true,
+      "severity": "high",
+      "status": "PASS",
+      "subject": "etcd",
+      "title": "No weak TLS 1.2 cipher suites",
+      "vulnerabilities": []
+    },
+    {
+      "category": "Data in transit",
+      "control_id": "PQC-TLS-05",
+      "evidence": {
+        "basis": "operator observedConfig"
+      },
+      "expected": "AEAD suites with forward secrecy",
+      "id": "PQC-TLS-05:kube-apiserver",
+      "note": null,
+      "observed": "9 suites, none weak",
+      "scored": true,
+      "severity": "high",
+      "status": "PASS",
+      "subject": "kube-apiserver",
+      "title": "No weak TLS 1.2 cipher suites",
+      "vulnerabilities": []
+    },
+    {
+      "category": "Data in transit",
+      "control_id": "PQC-TLS-05",
+      "evidence": {
+        "basis": "operator observedConfig"
+      },
+      "expected": "AEAD suites with forward secrecy",
+      "id": "PQC-TLS-05:kube-controller-manager",
+      "note": null,
+      "observed": "9 suites, none weak",
+      "scored": true,
+      "severity": "high",
+      "status": "PASS",
+      "subject": "kube-controller-manager",
+      "title": "No weak TLS 1.2 cipher suites",
+      "vulnerabilities": []
+    },
+    {
+      "category": "Data in transit",
+      "control_id": "PQC-TLS-05",
+      "evidence": {
+        "basis": "operator observedConfig"
+      },
+      "expected": "AEAD suites with forward secrecy",
+      "id": "PQC-TLS-05:kube-scheduler",
+      "note": null,
+      "observed": "9 suites, none weak",
+      "scored": true,
+      "severity": "high",
+      "status": "PASS",
+      "subject": "kube-scheduler",
+      "title": "No weak TLS 1.2 cipher suites",
+      "vulnerabilities": []
+    },
+    {
+      "category": "Data in transit",
+      "control_id": "PQC-TLS-05",
+      "evidence": {
+        "basis": "rendered MachineConfig rendered-master-1"
+      },
+      "expected": "AEAD suites with forward secrecy",
+      "id": "PQC-TLS-05:kubelet/master",
+      "note": null,
+      "observed": "9 suites, none weak",
+      "scored": true,
+      "severity": "high",
+      "status": "PASS",
+      "subject": "kubelet/master",
+      "title": "No weak TLS 1.2 cipher suites",
+      "vulnerabilities": []
+    },
+    {
+      "category": "Data in transit",
+      "control_id": "PQC-TLS-05",
+      "evidence": {
+        "basis": "rendered MachineConfig rendered-worker-1"
+      },
+      "expected": "AEAD suites with forward secrecy",
+      "id": "PQC-TLS-05:kubelet/worker",
+      "note": null,
+      "observed": "9 suites, none weak",
+      "scored": true,
+      "severity": "high",
+      "status": "PASS",
+      "subject": "kubelet/worker",
+      "title": "No weak TLS 1.2 cipher suites",
+      "vulnerabilities": []
+    },
+    {
+      "category": "Data in transit",
+      "control_id": "PQC-TLS-05",
+      "evidence": {
+        "basis": "operator observedConfig"
+      },
+      "expected": "AEAD suites with forward secrecy",
+      "id": "PQC-TLS-05:oauth-apiserver",
+      "note": null,
+      "observed": "9 suites, none weak",
+      "scored": true,
+      "severity": "high",
+      "status": "PASS",
+      "subject": "oauth-apiserver",
+      "title": "No weak TLS 1.2 cipher suites",
+      "vulnerabilities": []
+    },
+    {
+      "category": "Data in transit",
+      "control_id": "PQC-TLS-05",
+      "evidence": {
+        "basis": "operator observedConfig"
+      },
+      "expected": "AEAD suites with forward secrecy",
+      "id": "PQC-TLS-05:oauth-server",
+      "note": null,
+      "observed": "9 suites, none weak",
+      "scored": true,
+      "severity": "high",
+      "status": "PASS",
+      "subject": "oauth-server",
+      "title": "No weak TLS 1.2 cipher suites",
+      "vulnerabilities": []
+    },
+    {
+      "category": "Data in transit",
+      "control_id": "PQC-TLS-05",
+      "evidence": {
+        "basis": "operator observedConfig"
+      },
+      "expected": "AEAD suites with forward secrecy",
+      "id": "PQC-TLS-05:openshift-apiserver",
+      "note": null,
+      "observed": "9 suites, none weak",
+      "scored": true,
+      "severity": "high",
+      "status": "PASS",
+      "subject": "openshift-apiserver",
+      "title": "No weak TLS 1.2 cipher suites",
+      "vulnerabilities": []
+    },
+    {
+      "category": "Public key infrastructure",
+      "control_id": "PQC-PKI-03",
+      "evidence": {},
+      "expected": "no expired certificates",
+      "id": "PQC-PKI-03:openshift-config-managed/kube-apiserver-server-ca",
+      "note": null,
+      "observed": "none expired",
+      "scored": true,
+      "severity": "low",
+      "status": "PASS",
+      "subject": "openshift-config-managed/kube-apiserver-server-ca",
+      "title": "No expired certificates in trust bundles",
+      "vulnerabilities": []
+    },
+    {
+      "category": "Readiness",
+      "control_id": "PQC-OPS-01",
+      "evidence": {},
+      "expected": "all Available, not Degraded or Progressing",
+      "id": "PQC-OPS-01:clusteroperators",
+      "note": null,
+      "observed": "2 settled",
+      "scored": false,
+      "severity": "info",
+      "status": "PASS",
+      "subject": "clusteroperators",
+      "title": "Cluster operators are settled",
+      "vulnerabilities": []
+    },
+    {
+      "category": "Readiness",
+      "control_id": "PQC-OPS-02",
+      "evidence": {},
+      "expected": "pools.operator.machineconfiguration.openshift.io/master",
+      "id": "PQC-OPS-02:pool/master",
+      "note": null,
+      "observed": "label present",
+      "scored": false,
+      "severity": "info",
+      "status": "PASS",
+      "subject": "pool/master",
+      "title": "Custom MachineConfigPools carry their selector label",
+      "vulnerabilities": []
+    },
+    {
+      "category": "Readiness",
+      "control_id": "PQC-OPS-02",
+      "evidence": {},
+      "expected": "pools.operator.machineconfiguration.openshift.io/worker",
+      "id": "PQC-OPS-02:pool/worker",
+      "note": null,
+      "observed": "label present",
+      "scored": false,
+      "severity": "info",
+      "status": "PASS",
+      "subject": "pool/worker",
+      "title": "Custom MachineConfigPools carry their selector label",
+      "vulnerabilities": []
+    },
+    {
+      "category": "Cryptographic modules",
+      "control_id": "PQC-FIPS-01",
+      "evidence": {},
+      "expected": "not required (require_fips: false)",
+      "id": "PQC-FIPS-01:pool/master",
+      "note": null,
+      "observed": "disabled",
+      "scored": true,
+      "severity": "high",
+      "status": "NOT_APPLICABLE",
+      "subject": "pool/master",
+      "title": "FIPS mode is enabled consistently",
+      "vulnerabilities": []
+    },
+    {
+      "category": "Cryptographic modules",
+      "control_id": "PQC-FIPS-01",
+      "evidence": {},
+      "expected": "not required (require_fips: false)",
+      "id": "PQC-FIPS-01:pool/worker",
+      "note": null,
+      "observed": "disabled",
+      "scored": true,
+      "severity": "high",
+      "status": "NOT_APPLICABLE",
+      "subject": "pool/worker",
+      "title": "FIPS mode is enabled consistently",
+      "vulnerabilities": []
+    },
+    {
+      "category": "Post-quantum key establishment",
+      "control_id": "PQC-KEX-02",
+      "evidence": {},
+      "expected": null,
+      "id": "PQC-KEX-02:cluster",
+      "note": "only assessed when framework cnsa_2_0 is selected",
+      "observed": null,
+      "scored": true,
+      "severity": "high",
+      "status": "NOT_APPLICABLE",
+      "subject": "cluster",
+      "title": "Key establishment meets CNSA 2.0 (ML-KEM-1024)",
+      "vulnerabilities": []
+    },
+    {
+      "category": "Configuration management",
+      "control_id": "PQC-CFG-02",
+      "evidence": {},
+      "expected": null,
+      "id": "PQC-CFG-02:cluster",
+      "note": "applies to OpenShift 5.x only",
+      "observed": null,
+      "scored": true,
+      "severity": "medium",
+      "status": "NOT_APPLICABLE",
+      "subject": "cluster",
+      "title": "All components adhere to the cluster TLS profile",
+      "vulnerabilities": []
+    }
+  ],
+  "frameworks": [
+    "nist_800_53",
+    "nist_800_52",
+    "nist_800_131a",
+    "nist_ir_8547",
+    "fips_203",
+    "fips_204",
+    "fips_205",
+    "omb_m_26_15",
+    "rfc_8996"
+  ],
+  "run_id": "sample",
+  "schema": "ocp-pqc-findings/v1",
+  "summary": {
+    "by_status": {
+      "ERROR": 0,
+      "FAIL": 26,
+      "MANUAL": 0,
+      "NOT_APPLICABLE": 4,
+      "PASS": 21,
+      "RISK_ACCEPTED": 1
+    },
+    "controls": {
+      "PQC-CFG-01": "OPEN",
+      "PQC-CFG-02": "NOT_APPLICABLE",
+      "PQC-DAR-01": "RISK_ACCEPTED",
+      "PQC-FIPS-01": "NOT_APPLICABLE",
+      "PQC-KEX-01": "OPEN",
+      "PQC-KEX-02": "NOT_APPLICABLE",
+      "PQC-PKI-01": "OPEN",
+      "PQC-PKI-02": "SATISFIED",
+      "PQC-PKI-03": "OPEN",
+      "PQC-TLS-01": "OPEN",
+      "PQC-TLS-02": "OPEN",
+      "PQC-TLS-03": "OPEN",
+      "PQC-TLS-04": "OPEN",
+      "PQC-TLS-05": "OPEN"
+    },
+    "controls_attention": [
+      "PQC-TLS-04",
+      "PQC-KEX-01",
+      "PQC-TLS-01",
+      "PQC-TLS-02",
+      "PQC-TLS-03",
+      "PQC-TLS-05",
+      "PQC-PKI-01",
+      "PQC-CFG-01",
+      "PQC-PKI-03"
+    ],
+    "controls_open": [
+      "PQC-CFG-01",
+      "PQC-KEX-01",
+      "PQC-PKI-01",
+      "PQC-PKI-03",
+      "PQC-TLS-01",
+      "PQC-TLS-02",
+      "PQC-TLS-03",
+      "PQC-TLS-04",
+      "PQC-TLS-05"
+    ],
+    "findings_total": 52,
+    "open_by_severity": {
+      "critical": 1,
+      "high": 21,
+      "info": 0,
+      "low": 2,
+      "medium": 2
+    },
+    "open_total": 26,
+    "unscored_open": []
+  },
+  "tool_version": "0.1.0"
+}

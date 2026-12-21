@@ -1,0 +1,23 @@
+# Break-glass restore point
+# Run sample | OpenShift 4.22.25 | cluster 00000000-0000-0000-0000-000000000000
+# Captured 2026-12-21T00:00:00Z: the TLS configuration as it was when this audit ran.
+# Use these commands to put it back if a later change breaks the cluster.
+# See docs/BREAK-GLASS.md first. Keep this file outside the cluster.
+
+## 1. API reachable (normal path)
+
+# The APIServer profile was unset (platform default).
+oc patch apiserver cluster --type=json -p '[{"op":"remove","path":"/spec/tlsSecurityProfile"}]'
+oc patch ingresscontroller default -n openshift-ingress-operator --type=json -p '[{"op":"remove","path":"/spec/tlsSecurityProfile"}]'
+# KubeletConfigs that existed at audit time: none
+# Delete any KubeletConfig created after this run to undo it (each change reboots the pool's nodes).
+
+## 2. API unreachable from outside: run on a control-plane node
+
+# ssh core@<control-plane-node>   (or the node console)
+# sudo -i
+export KUBECONFIG=/etc/kubernetes/static-pod-resources/kube-apiserver-certs/secrets/node-kubeconfigs/localhost-recovery.kubeconfig
+oc patch apiserver cluster --type=json -p '[{"op":"remove","path":"/spec/tlsSecurityProfile"}]'
+oc get clusteroperator kube-apiserver -w
+# If localhost-recovery.kubeconfig also fails, kube-apiserver is not running on
+# that node. Do not edit static pod manifests: open a Red Hat support case.
