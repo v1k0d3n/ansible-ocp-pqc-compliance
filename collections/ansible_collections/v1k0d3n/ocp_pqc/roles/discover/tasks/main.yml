@@ -1,0 +1,86 @@
+---
+# Read-only. Every read is registered with failed_when: false: a read that
+# fails becomes an ERROR finding (fail closed), never a silent pass.
+# no_log keeps raw objects (rendered MachineConfigs hold the pull secret)
+# out of the output at every verbosity.
+
+- name: Record when the evidence was collected
+  ansible.builtin.set_fact:
+    pqc_collected_at: "{{ now(utc=true).strftime('%Y-%m-%dT%H:%M:%SZ') }}"
+
+- name: Read cluster configuration (read-only)
+  kubernetes.core.k8s_info:
+    api_version: "{{ item.api_version }}"
+    kind: "{{ item.kind }}"
+    name: "{{ item.name | default(omit) }}"
+    namespace: "{{ item.namespace | default(omit) }}"
+  loop: "{{ pqc_discover_queries }}"
+  loop_control:
+    label: "{{ item.id }}"
+  register: pqc_reads
+  failed_when: false
+  no_log: true
+
+- name: Read public CA bundles (ConfigMaps only)
+  kubernetes.core.k8s_info:
+    api_version: v1
+    kind: ConfigMap
+    namespace: "{{ item.source.split('/')[0] }}"
+    name: "{{ item.source.split('/')[1] }}"
+  loop: "{{ pqc_certificate_bundles }}"
+  loop_control:
+    label: "{{ item.source }}"
+  register: pqc_bundle_reads
+  failed_when: false
+  no_log: true
+
+- name: Find the rendered configuration each pool is running
+  ansible.builtin.set_fact:
+    pqc_running_configs: >-
+      {{ (pqc_reads.results | selectattr('item.id', 'equalto', 'machineconfigpools') | first).resources
+         | default([]) | map(attribute='status.configuration.name', default='') | select | unique | list }}
+
+- name: Read rendered MachineConfigs (never printed or stored)
+  kubernetes.core.k8s_info:
+    api_version: machineconfiguration.openshift.io/v1
+    kind: MachineConfig
+    name: "{{ item }}"
+  loop: "{{ pqc_running_configs if pqc_read_machineconfigs | bool else [] }}"
+  register: pqc_mc_reads
+  failed_when: false
+  no_log: true
+
+- name: Build assessment facts (secrets are dropped here)
+  ansible.builtin.set_fact:
+    pqc_facts: >-
+      {{ pqc_raw | v1k0d3n.ocp_pqc.pqc_build_facts(bundles=pqc_certificate_bundles, collected_at=pqc_collected_at) }}
+  vars:
+    pqc_raw: >-
+      {{ dict(pqc_reads.results | map(attribute='item.id') | zip(pqc_reads.results))
+         | combine(dict(pqc_bundle_reads.results | map(attribute='item.source') | map('regex_replace', '^', 'cm:')
+                        | zip(pqc_bundle_reads.results)))
+         | combine(dict((pqc_mc_reads.results | default([])) | map(attribute='item') | map('regex_replace', '^', 'rendered_mc:')
+                        | zip(pqc_mc_reads.results | default([])))) }}
+  no_log: true
+
+- name: Add the purpose of each CA bundle
+  ansible.builtin.set_fact:
+    pqc_facts: "{{ pqc_facts | combine({'bundle_purpose': dict(pqc_certificate_bundles | map(attribute='source')
+      | zip(pqc_certificate_bundles | map(attribute='purpose', default='')))}) }}"
+
+- name: Show what could and could not be read
+  ansible.builtin.debug:
+    msg: >-
+      {{ ['Read ' ~ (pqc_facts.sources | dict2items | selectattr('value.ok') | list | length) ~ ' of '
+          ~ (pqc_facts.sources | length) ~ ' evidence sources.']
+         + (pqc_facts.sources | dict2items | rejectattr('value.ok')
+            | map(attribute='key') | map('regex_replace', '^', '  NOT READ: ') | list)
+         + ([] if pqc_read_machineconfigs | bool else
+            ['  Rendered MachineConfigs skipped (pqc_read_machineconfigs: false).']) }}
+
+- name: Stop when nothing could be read
+  ansible.builtin.fail:
+    msg: >-
+      No cluster evidence could be read. Check the login and permissions:
+      just access   (or: ansible-playbook access_check.yml).
+  when: pqc_facts.sources | dict2items | selectattr('value.ok') | list | length == 0

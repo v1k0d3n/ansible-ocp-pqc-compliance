@@ -1,0 +1,10 @@
+---
+# Ask the cluster which actions the current identity may perform.
+# Read-only: SelfSubjectAccessReview is the API behind `oc auth can-i`.
+#   ansible-playbook access_check.yml                       # audit permissions
+#   ansible-playbook access_check.yml -e pqc_access_profile=remediate
+- name: Check cluster access
+  hosts: localhost
+  gather_facts: false
+  roles:
+    - role: v1k0d3n.ocp_pqc.access_check

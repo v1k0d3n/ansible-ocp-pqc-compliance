@@ -1,0 +1,12 @@
+{% set c = pqc_facts.cluster | default({}, true) %}
+{% set s = pqc_summary %}
+OpenShift {{ c.version | default('unknown') }} | assessed {{ pqc_facts.collected_at }} by {{ pqc_report_ctx.assessed_by }}
+Findings (scored): {{ s.findings_total }}  FAIL {{ s.by_status.FAIL }}  ERROR {{ s.by_status.ERROR }}  MANUAL {{ s.by_status.MANUAL }}  RISK_ACCEPTED {{ s.by_status.RISK_ACCEPTED }}  PASS {{ s.by_status.PASS }}  N/A {{ s.by_status.NOT_APPLICABLE }}
+Open by severity: critical {{ s.open_by_severity.critical }}, high {{ s.open_by_severity.high }}, medium {{ s.open_by_severity.medium }}, low {{ s.open_by_severity.low }}
+{% for cid, st in s.controls.items() %}
+  {{ '%-14s' | format(st) }} {{ cid }}  {{ pqc_report_ctx.controls[cid].title }}
+{% endfor %}
+{% if s.unscored_open %}
+Readiness (not scored): {{ s.unscored_open | join(', ') }}
+{% endif %}
+Reports: {{ pqc_report_dir }}/{{ pqc_run_id }}/  (report.html, report.md, findings.json, findings.csv, poam.csv)

@@ -1,0 +1,57 @@
+# Reading the reports
+
+## Statuses
+
+| Status | Meaning | Counts as open |
+|---|---|---|
+| FAIL | Evidence shows the control is not met | yes |
+| ERROR | Evidence could not be read. Treated as not met: fix access, then re-run | yes |
+| MANUAL | Configuration looks right but needs a measurement or review ([VERIFY.md](VERIFY.md)) | yes |
+| RISK_ACCEPTED | Not met, covered by an approved, unexpired risk acceptance | no |
+| PASS | Evidence shows the control is met | no |
+| NOT_APPLICABLE | Does not apply to this OpenShift version or the selected frameworks | no |
+
+A control is **OPEN** if any finding is FAIL or ERROR, **NEEDS_REVIEW** if
+any is MANUAL, **SATISFIED** when every finding passes or is not applicable.
+
+Readiness checks (cluster operators settled, pool labels) are shown but not
+scored.
+
+## Evidence
+
+Each finding names its evidence basis:
+
+| Basis | Source |
+|---|---|
+| operator observedConfig | The TLS settings each control-plane operator renders for its component |
+| IngressController status.tlsProfile | The profile the ingress operator applied to the router |
+| rendered MachineConfig | `kubelet.conf` and FIPS mode in the configuration a pool runs |
+| resolved from spec | Profile inheritance, used only when the operator publishes no status |
+
+`evidence.json` holds the extracted values for every finding.
+
+## Risk acceptance
+
+1. Copy `config/exceptions.example.yml` to `config/exceptions.yml`.
+2. Add one entry per accepted finding: control, subject, reason, approver,
+   expiry date. Every field is checked; an invalid entry stops the audit.
+3. Re-run the audit. Matching FAIL findings show as RISK_ACCEPTED until the
+   expiry date, then FAIL again with the expiry noted. ERROR findings are never
+   accepted.
+
+## POA&M
+
+`poam.csv` has one row per open scored finding with the weakness, impact,
+NIST SP 800-53 controls, severity, remediation plan, vendor dependency and
+the deadlines that apply. Fill in point of contact, milestones and scheduled
+completion. Rows keep the same `poam_id` (the finding id) across runs.
+
+## Comparing runs
+
+```sh
+just compare                                       # two newest runs
+just compare -e pqc_compare_before=<run> -e pqc_compare_after=<run>
+```
+
+Writes `changes-since-<run>.md` and `.json` into the newer run: resolved,
+regressed, new and still-open findings. Use it as the record that a fix worked.

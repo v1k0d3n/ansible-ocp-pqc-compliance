@@ -1,0 +1,9 @@
+---
+# Reports contain cluster details (version, cluster ID, configuration).
+# They are written with mode 0600 in a 0700 directory and are git-ignored.
+pqc_report_dir: "{{ playbook_dir }}/reports"
+pqc_report_formats: [json, md, html, csv, poam, break-glass]
+
+# Fail the job after writing reports when scored findings are open
+# (FAIL, ERROR or MANUAL). Useful for scheduled AAP jobs and pipelines.
+pqc_fail_on_open: false

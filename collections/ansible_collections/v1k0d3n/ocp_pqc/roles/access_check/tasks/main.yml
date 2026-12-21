@@ -1,0 +1,67 @@
+---
+- name: Validate the access profile
+  ansible.builtin.assert:
+    that: pqc_access_profile in pqc_access_requirements
+    fail_msg: "pqc_access_profile must be one of: {{ pqc_access_requirements.keys() | join(', ') }}"
+    quiet: true
+
+- name: Identify the current user (SelfSubjectReview)
+  kubernetes.core.k8s:
+    state: present
+    definition:
+      apiVersion: authentication.k8s.io/v1
+      kind: SelfSubjectReview
+  register: pqc_whoami
+  changed_when: false
+  failed_when: false
+
+- name: Stop when the cluster cannot be reached or the login is not valid
+  ansible.builtin.fail:
+    msg: >-
+      Cannot reach the cluster API as an authenticated user:
+      {{ (pqc_whoami.msg | default('no response'))[:400] }}.
+      Workstation: run `oc login` (docs/AUTHENTICATION.md). AAP: attach an
+      "OpenShift or Kubernetes API Bearer Token" credential.
+  when: pqc_whoami.failed | default(false) or pqc_whoami.result is not defined
+
+- name: Ask the API which required actions are allowed (SelfSubjectAccessReview)
+  kubernetes.core.k8s:
+    state: present
+    definition:
+      apiVersion: authorization.k8s.io/v1
+      kind: SelfSubjectAccessReview
+      spec:
+        resourceAttributes: "{{ {'verb': item.verb, 'group': item.group, 'resource': item.resource}
+          | combine({'namespace': item.namespace} if item.namespace is defined else {})
+          | combine({'name': item.name} if item.name is defined else {}) }}"
+  loop: "{{ pqc_access_requirements[pqc_access_profile] }}"
+  loop_control:
+    label: >-
+      {{ item.verb }} {{ item.resource }}{{ '.' ~ item.group if item.group else '' }}{{ '/' ~ item.name if item.name is defined else '' }}
+      {{- ' -n ' ~ item.namespace if item.namespace is defined else '' }}
+  register: pqc_access_reviews
+  changed_when: false
+
+- name: Summarize access
+  ansible.builtin.set_fact:
+    pqc_access:
+      user: "{{ pqc_whoami.result.status.userInfo.username | default('unknown') }}"
+      groups: "{{ pqc_whoami.result.status.userInfo.groups | default([]) }}"
+      profile: "{{ pqc_access_profile }}"
+      missing: "{{ pqc_access_reviews.results | rejectattr('result.status.allowed', 'true') | map(attribute='item') | list }}"
+      total: "{{ pqc_access_reviews.results | length }}"
+
+- name: Show access
+  ansible.builtin.debug:
+    msg: "{{ ['Identity: ' ~ pqc_access.user, 'Profile:  ' ~ pqc_access.profile ~ ' (' ~ pqc_access.total ~ ' checks)']
+      + (['All required permissions are granted.'] if not pqc_access.missing else
+         ['MISSING ' ~ (pqc_access.missing | length) ~ ':']
+         + pqc_access.missing | map('v1k0d3n.ocp_pqc.pqc_access_line') | list) }}"
+
+- name: Stop when required permissions are missing
+  ansible.builtin.fail:
+    msg: >-
+      {{ pqc_access.missing | length }} required permission(s) missing for the
+      {{ pqc_access_profile }} profile. {{ 'rbac/auditor.yaml grants exactly the audit permissions' if pqc_access_profile == 'audit' else 'Grant them to the identity that will remediate' }}
+      (docs/AUTHENTICATION.md). Confirm each with the `oc auth can-i` command shown above.
+  when: pqc_access.missing | length > 0 and pqc_access_fail_on_missing | bool

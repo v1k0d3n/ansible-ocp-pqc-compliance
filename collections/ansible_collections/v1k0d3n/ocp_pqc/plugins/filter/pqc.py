@@ -1,0 +1,87 @@
+# -*- coding: utf-8 -*-
+# Copyright: contributors to ansible-ocp-pqc-compliance
+# Apache License 2.0 (see LICENSE)
+"""Filters that expose the assessment engine (plugins/plugin_utils/pqc.py)."""
+from __future__ import annotations
+
+DOCUMENTATION = r"""
+name: pqc_build_facts
+short_description: Build PQC assessment facts from raw k8s_info results
+description:
+  - See the module docstring of plugins/plugin_utils/pqc.py.
+  - Also provides pqc_evaluate, pqc_summarize, pqc_compare, pqc_surfaces and pqc_classify_cipher.
+positional: _input
+options:
+  _input:
+    description: Mapping of source id to registered k8s_info result.
+    type: dict
+    required: true
+"""
+
+from ansible.errors import AnsibleFilterError
+
+from ansible_collections.v1k0d3n.ocp_pqc.plugins.plugin_utils import pqc
+
+
+def _wrap(fn):
+    def inner(*args, **kwargs):
+        try:
+            return fn(*args, **kwargs)
+        except Exception as exc:
+            raise AnsibleFilterError("%s: %s" % (fn.__name__, exc))
+    inner.__name__ = fn.__name__
+    return inner
+
+
+def pqc_build_facts(raw, bundles=None, collected_at=None):
+    return pqc.build_facts(raw, bundles=bundles, collected_at=collected_at)
+
+
+def pqc_evaluate(facts, catalog, platform, settings=None, exceptions=None, now=None):
+    return pqc.evaluate(facts, catalog, platform, settings=settings, exceptions=exceptions, now=now)
+
+
+def pqc_summarize(findings):
+    return pqc.summarize(findings)
+
+
+def pqc_compare(before, after):
+    return pqc.compare(before, after)
+
+
+def pqc_surfaces(facts, platform):
+    return pqc.surfaces(facts, platform)
+
+
+def pqc_classify_cipher(name):
+    return pqc.classify_cipher(name)
+
+
+def pqc_deadlines(catalog, control_ids):
+    return pqc.deadlines(catalog, control_ids)
+
+
+def pqc_access_line(item):
+    """One missing permission, with the oc command that checks it by hand."""
+    res = item["resource"] + ("." + item["group"] if item.get("group") else "")
+    res += ("/" + item["name"]) if item.get("name") else ""
+    ns = (" -n " + item["namespace"]) if item.get("namespace") else ""
+    return "  %s %s%s  (%s)   check: oc auth can-i %s %s%s" % (
+        item["verb"], res, ns, item.get("why", ""), item["verb"], res, ns)
+
+
+def pqc_csv_row(values):
+    """Quote a list of values as one CSV line (RFC 4180)."""
+    import csv
+    import io
+    buf = io.StringIO()
+    csv.writer(buf, lineterminator="").writerow(
+        ["" if v is None else (", ".join(map(str, v)) if isinstance(v, (list, tuple)) else str(v)) for v in values])
+    return buf.getvalue()
+
+
+class FilterModule(object):
+    def filters(self):
+        return {f.__name__: _wrap(f) for f in (
+            pqc_build_facts, pqc_evaluate, pqc_summarize, pqc_compare, pqc_surfaces, pqc_classify_cipher,
+            pqc_access_line, pqc_csv_row, pqc_deadlines)}

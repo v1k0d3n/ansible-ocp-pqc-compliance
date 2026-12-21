@@ -1,0 +1,51 @@
+# Break-glass recovery
+
+Use this when a TLS change made from a report's remediation breaks access to
+the cluster. The audit itself changes nothing.
+
+## Before you change anything
+
+1. Run the audit: `just audit`. Keep `reports/<run>/break-glass.txt` outside
+   the cluster. It holds the exact commands that restore the APIServer,
+   IngressController and KubeletConfig TLS settings as they were at audit time.
+2. Take an etcd backup and copy it off the node:
+
+   ```sh
+   oc debug node/<control-plane-node> -- chroot /host /usr/local/bin/cluster-backup.sh /home/core/assets/backup
+   ```
+
+   The backup contains every cluster secret. Store it securely, never in a repository.
+
+3. Keep the installer's `auth/kubeconfig` (certificate login, no OAuth needed).
+4. Confirm SSH or console access to a control-plane node.
+
+## Symptom: `oc` cannot reach the API after an APIServer change
+
+1. **Wait 10 minutes.** The API server restarts during the rollout. On a
+   single-node cluster it is unavailable for minutes at a time.
+2. Try the installer kubeconfig: `oc --kubeconfig <install-dir>/auth/kubeconfig get co`.
+   If it works, run section 1 of `break-glass.txt`.
+3. If your client cannot do TLS 1.3 (very old `oc` or `kubectl`, RHEL 7
+   host), use a current `oc` from a current host.
+4. If nothing outside the cluster reaches the API, run section 2 of
+   `break-glass.txt` on a control-plane node (it uses the node's
+   `localhost-recovery.kubeconfig`).
+5. If `localhost-recovery.kubeconfig` also fails, the kube-apiserver is not
+   running on that node. Do not edit static pod manifests. Open a Red Hat
+   support case (severity 1 for production) and reference your etcd backup.
+
+## Symptom: a node does not return after a kubelet change
+
+1. `oc get mcp` and `oc get nodes`. The Machine Config Operator updates one
+   node at a time and stops at a failed node; the others keep running.
+2. Restore or delete the KubeletConfig (section 1 of `break-glass.txt`).
+3. If the node stays `NotReady`, open a Red Hat support case.
+
+## Symptom: routes fail after an IngressController change
+
+The API is not affected. Run the IngressController line from section 1 of
+`break-glass.txt`.
+
+## After recovery
+
+Run `just audit` and `just compare` to record the state you returned to.

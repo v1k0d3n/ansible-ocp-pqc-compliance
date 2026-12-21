@@ -1,0 +1,204 @@
+{% macro cell(v) %}{{ (v if v is not none else '') | string | replace('|', '\\|') | replace('\n', ' ') }}{% endmacro %}
+{% set c = pqc_facts.cluster | default({}, true) %}
+{% set s = pqc_summary %}
+{% set ctls = pqc_report_ctx.controls %}
+{% set fw = pqc_data_frameworks.frameworks %}
+{% set vulns = pqc_data_vulnerabilities.vulnerabilities %}
+# OpenShift post-quantum cryptography posture assessment
+
+| | |
+|---|---|
+| Cluster version | {{ c.version | default('unknown') }} (channel {{ c.channel | default('unknown') }}) |
+| Cluster ID | {{ c.cluster_id | default('unknown') }} |
+| Platform / topology | {{ c.platform | default('unknown') }} / {{ c.control_plane_topology | default('unknown') }} |
+| Evidence collected | {{ pqc_facts.collected_at }} |
+| Assessed by | {{ pqc_report_ctx.assessed_by }} |
+| Tool / catalog | ocp_pqc {{ pqc_report_ctx.tool_version }} / catalog {{ pqc_report_ctx.catalog_version }} |
+| Frameworks | {{ pqc_assessment.frameworks | map('extract', fw) | map(attribute='name') | join(', ') }} |
+| Run | {{ pqc_run_id }} |
+
+This report presents evidence mapped to controls. It is not a compliance
+determination: the assessor decides. Every check is read-only.
+
+## Summary
+
+| Status | Findings | Meaning |
+|---|---:|---|
+| FAIL | {{ s.by_status.FAIL }} | Evidence shows the control is not met |
+| ERROR | {{ s.by_status.ERROR }} | Evidence could not be read; treated as not met |
+| MANUAL | {{ s.by_status.MANUAL }} | Configuration looks right but needs a measurement or human review |
+| RISK_ACCEPTED | {{ s.by_status.RISK_ACCEPTED }} | Not met; covered by an approved, unexpired risk acceptance |
+| PASS | {{ s.by_status.PASS }} | Evidence shows the control is met |
+| NOT_APPLICABLE | {{ s.by_status.NOT_APPLICABLE }} | Does not apply to this cluster or selected frameworks |
+
+Open findings by severity: critical **{{ s.open_by_severity.critical }}**, high **{{ s.open_by_severity.high }}**, medium **{{ s.open_by_severity.medium }}**, low **{{ s.open_by_severity.low }}**.
+
+| Control | Title | Severity | Status | Open findings |
+|---|---|---|---|---:|
+{% for cid, st in s.controls.items() %}
+| {{ cid }} | {{ cell(ctls[cid].title) }} | {{ ctls[cid].severity }} | **{{ st }}** | {{ pqc_findings | selectattr('control_id', 'equalto', cid) | selectattr('status', 'in', ['FAIL', 'ERROR', 'MANUAL']) | list | length }} |
+{% endfor %}
+{% set open_ids = s.controls_attention %}
+{% set dated = pqc_data_catalog | v1k0d3n.ocp_pqc.pqc_deadlines(open_ids) %}
+{% if dated %}
+
+## Deadlines that apply to open controls
+
+| Date | Source | Requirement | Controls |
+|---|---|---|---|
+{% for d in dated %}
+| {{ d.date }} | {{ d.source }} | {{ cell(d.applies) }} | {{ d.controls | join(', ') }} |
+{% endfor %}
+{% endif %}
+
+## Findings that need action
+{% for cid in open_ids %}
+{% set ctl = ctls[cid] %}
+{% set fs = pqc_findings | selectattr('control_id', 'equalto', cid) | list %}
+
+### {{ cid }}: {{ ctl.title }}
+
+Severity **{{ ctl.severity }}** · Category {{ ctl.category }}
+
+- **What is checked:** {{ ctl.checks }}
+- **Why it matters:** {{ ctl.rationale }}
+- **Impact while open:** {{ ctl.impact }}
+
+| Subject | Status | Observed | Expected | Evidence | Note |
+|---|---|---|---|---|---|
+{% for f in fs %}
+| {{ cell(f.subject) }} | **{{ f.status }}** | {{ cell(f.observed) }} | {{ cell(f.expected) }} | {{ cell(f.evidence.basis | default('')) }} | {{ cell(f.note) }} |
+{% endfor %}
+{% set fvulns = fs | selectattr('status', 'in', ['FAIL', 'ERROR', 'MANUAL']) | map(attribute='vulnerabilities') | flatten | unique | list %}
+{% if fvulns %}
+
+**Known weaknesses**
+
+{% for v in fvulns %}
+- **{{ vulns[v].name }}**{% if vulns[v].cve %} ({{ vulns[v].cve | join(', ') }}){% endif %}: {{ vulns[v].summary }}
+{% endfor %}
+{% endif %}
+{% set weak = fs | map(attribute='evidence') | selectattr('weak_suites', 'defined') | map(attribute='weak_suites') | flatten | list %}
+{% if weak %}
+
+**Weak suites accepted**
+
+{% for w in weak %}
+- `{{ w.cipher }}`: {{ w.vulnerabilities | join(', ') }}
+{% endfor %}
+{% endif %}
+
+**How to fix:** {{ ctl.remediation.summary }}
+{% if ctl.remediation.step %}
+Implementation: {{ ctl.remediation.step }}.
+{% endif %}
+{% if ctl.remediation.commands %}
+
+```sh
+{% for cmd in ctl.remediation.commands %}
+{{ cmd }}
+{% endfor %}
+```
+{% endif %}
+
+- **Disruption:** {{ ctl.remediation.disruption }}
+- **Rollback:** {{ ctl.remediation.rollback }}
+{% if ctl.remediation.vendor_dependency | default(false) or (c.major | default(0)) in (ctl.remediation.vendor_dependency_on | default([])) %}
+- **Vendor dependency:** no fix is available in this OpenShift release. Track it as a POA&M item.
+{% endif %}
+{% set refs = ctl.references | selectattr('framework', 'in', pqc_assessment.frameworks) | list %}
+{% if refs %}
+- **References:** {% for r in refs %}{{ fw[r.framework].name }} {{ r.ref }} ({{ r.note }}){{ '; ' if not loop.last }}{% endfor %}
+
+{% endif %}
+{% if ctl.deadlines | default([]) %}
+- **Deadlines:** {% for d in ctl.deadlines %}{{ d.date }}: {{ d.applies }} ({{ d.source }}){{ '; ' if not loop.last }}{% endfor %}
+
+{% endif %}
+{% else %}
+
+None.
+{% endfor %}
+{% set accepted = pqc_findings | selectattr('status', 'equalto', 'RISK_ACCEPTED') | list %}
+{% if accepted %}
+
+## Risk accepted
+
+| Finding | Reason | Approved by | Ticket | Expires |
+|---|---|---|---|---|
+{% for f in accepted %}
+| {{ cell(f.id) }} | {{ cell(f.exception.reason) }} | {{ cell(f.exception.approved_by) }} | {{ cell(f.exception.ticket | default('')) }} | {{ f.exception.expires }} |
+{% endfor %}
+{% endif %}
+{% set expired = pqc_findings | selectattr('exception_expired', 'defined') | list %}
+{% if expired %}
+
+## Expired risk acceptances (findings are open again)
+
+{% for f in expired %}
+- {{ f.id }}: expired {{ f.exception_expired.expires }} (approved by {{ f.exception_expired.approved_by }})
+{% endfor %}
+{% endif %}
+
+## Controls met
+
+| Control | Subject | Observed |
+|---|---|---|
+{% for f in pqc_findings | selectattr('status', 'equalto', 'PASS') %}
+| {{ f.control_id }} | {{ cell(f.subject) }} | {{ cell(f.observed) }} |
+{% endfor %}
+
+## Not applicable
+
+| Control | Reason |
+|---|---|
+{% for f in pqc_findings | selectattr('status', 'equalto', 'NOT_APPLICABLE') %}
+| {{ f.control_id }} {{ cell(f.subject) }} | {{ cell(f.note or f.expected) }} |
+{% endfor %}
+
+## Readiness (not scored)
+
+| Check | Subject | Status | Observed | Note |
+|---|---|---|---|---|
+{% for f in pqc_findings | rejectattr('scored') %}
+| {{ f.control_id }} {{ cell(f.title) }} | {{ cell(f.subject) }} | {{ f.status }} | {{ cell(f.observed) }} | {{ cell(f.note) }} |
+{% endfor %}
+
+## Cryptographic inventory
+
+### TLS surfaces
+
+| Surface | Minimum TLS | Suites | TLS groups | Evidence | Inheritance |
+|---|---|---:|---|---|---|
+{% for x in pqc_report_ctx.surfaces %}
+| {{ x.surface }} | {{ x.min | default('unknown', true) }} | {{ (x.ciphers | default([], true)) | length }} | {{ (x.groups | join(', ')) if x.groups else 'component default' }} | {{ cell(x.basis or x.error) }} | {{ cell(x.note) }} |
+{% endfor %}
+
+### Certificates in platform CA bundles
+
+| Bundle | Purpose | Subject | Signature | Key | Expires | Post-quantum |
+|---|---|---|---|---|---|---|
+{% for b in pqc_facts.certificates | default([]) %}
+{% for crt in b.certs %}
+| {{ b.source }} | {{ cell(pqc_facts.bundle_purpose[b.source] | default('')) }} | {{ cell(crt.subject) }} | {{ crt.signature_algorithm }} | {{ crt.key_type }}{{ ('-' ~ crt.key_size) if crt.key_type == 'RSA' else '' }} | {{ crt.not_after[:10] }} | {{ 'yes' if crt.post_quantum else 'no' }} |
+{% endfor %}
+{% if b.error %}
+| {{ b.source }} | | **{{ cell(b.error) }}** | | | | |
+{% endif %}
+{% endfor %}
+
+## Evidence sources
+
+| Source | Read | Detail |
+|---|---|---|
+{% for k, v in pqc_facts.sources.items() %}
+| {{ k }} | {{ 'yes' if v.ok else '**no**' }} | {{ cell(v.error) }} |
+{% endfor %}
+
+## Frameworks referenced
+
+| Framework | Title | Status | Source |
+|---|---|---|---|
+{% for k in pqc_assessment.frameworks %}
+| {{ fw[k].name }} | {{ cell(fw[k].title) }} | {{ cell(fw[k].status) }} | {{ fw[k].url }} |
+{% endfor %}

@@ -1,0 +1,59 @@
+---
+# OpenShift platform facts by major version. Supporting a new release is a
+# data change here, not a code change.
+#
+# tls_profiles: copied from openshift/api config/v1/types_tlssecurityprofile.go
+#   "4": branch release-4.22   "5": branch release-5.0
+# Named-profile groups exist only on 5.x; components honor them where the
+# TLSGroupPreferences feature gate is enabled.
+
+default_profile:
+  "4": Intermediate
+  "5": Modern
+
+# Releases where a handshake proved that TLS 1.3 surfaces negotiate
+# X25519MLKEM768 (API server, ingress, kubelet, etcd). Other releases at a
+# TLS 1.3 minimum are reported MANUAL until verified.
+mlkem_verified_releases:
+  - "4.22"
+  - "5.0"
+
+tls_profiles:
+  "4":
+    Old:
+      min: VersionTLS10
+      ciphers: [TLS_AES_128_GCM_SHA256, TLS_AES_256_GCM_SHA384, TLS_CHACHA20_POLY1305_SHA256,
+                ECDHE-ECDSA-AES128-GCM-SHA256, ECDHE-RSA-AES128-GCM-SHA256, ECDHE-ECDSA-AES256-GCM-SHA384,
+                ECDHE-RSA-AES256-GCM-SHA384, ECDHE-ECDSA-CHACHA20-POLY1305, ECDHE-RSA-CHACHA20-POLY1305,
+                ECDHE-ECDSA-AES128-SHA256, ECDHE-RSA-AES128-SHA256, ECDHE-ECDSA-AES128-SHA, ECDHE-RSA-AES128-SHA,
+                ECDHE-ECDSA-AES256-SHA, ECDHE-RSA-AES256-SHA, AES128-GCM-SHA256, AES256-GCM-SHA384,
+                AES128-SHA256, AES128-SHA, AES256-SHA, DES-CBC3-SHA]
+    Intermediate:
+      min: VersionTLS12
+      ciphers: [TLS_AES_128_GCM_SHA256, TLS_AES_256_GCM_SHA384, TLS_CHACHA20_POLY1305_SHA256,
+                ECDHE-ECDSA-AES128-GCM-SHA256, ECDHE-RSA-AES128-GCM-SHA256, ECDHE-ECDSA-AES256-GCM-SHA384,
+                ECDHE-RSA-AES256-GCM-SHA384, ECDHE-ECDSA-CHACHA20-POLY1305, ECDHE-RSA-CHACHA20-POLY1305]
+    Modern:
+      min: VersionTLS13
+      ciphers: [TLS_AES_128_GCM_SHA256, TLS_AES_256_GCM_SHA384, TLS_CHACHA20_POLY1305_SHA256]
+  "5":
+    Old:
+      min: VersionTLS10
+      ciphers: [TLS_AES_128_GCM_SHA256, TLS_AES_256_GCM_SHA384, TLS_CHACHA20_POLY1305_SHA256,
+                ECDHE-ECDSA-AES128-GCM-SHA256, ECDHE-RSA-AES128-GCM-SHA256, ECDHE-ECDSA-AES256-GCM-SHA384,
+                ECDHE-RSA-AES256-GCM-SHA384, ECDHE-ECDSA-CHACHA20-POLY1305, ECDHE-RSA-CHACHA20-POLY1305,
+                ECDHE-ECDSA-AES128-SHA256, ECDHE-RSA-AES128-SHA256, ECDHE-ECDSA-AES128-SHA, ECDHE-RSA-AES128-SHA,
+                ECDHE-ECDSA-AES256-SHA384, ECDHE-RSA-AES256-SHA384, ECDHE-ECDSA-AES256-SHA, ECDHE-RSA-AES256-SHA,
+                AES128-GCM-SHA256, AES256-GCM-SHA384, AES128-SHA256, AES256-SHA256, AES128-SHA, AES256-SHA,
+                DES-CBC3-SHA]
+      groups: [X25519MLKEM768, X25519, secp256r1, secp384r1]
+    Intermediate:
+      min: VersionTLS12
+      ciphers: [TLS_AES_128_GCM_SHA256, TLS_AES_256_GCM_SHA384, TLS_CHACHA20_POLY1305_SHA256,
+                ECDHE-ECDSA-AES128-GCM-SHA256, ECDHE-RSA-AES128-GCM-SHA256, ECDHE-ECDSA-AES256-GCM-SHA384,
+                ECDHE-RSA-AES256-GCM-SHA384, ECDHE-ECDSA-CHACHA20-POLY1305, ECDHE-RSA-CHACHA20-POLY1305]
+      groups: [X25519MLKEM768, X25519, secp256r1, secp384r1]
+    Modern:
+      min: VersionTLS13
+      ciphers: [TLS_AES_128_GCM_SHA256, TLS_AES_256_GCM_SHA384, TLS_CHACHA20_POLY1305_SHA256]
+      groups: [X25519MLKEM768, X25519, secp256r1, secp384r1]

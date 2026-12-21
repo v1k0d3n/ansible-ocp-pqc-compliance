@@ -1,0 +1,79 @@
+---
+# Known weaknesses a finding can call out. Referenced by id from findings.
+vulnerabilities:
+  HNDL:
+    name: Harvest now, decrypt later
+    cve: []
+    summary: >-
+      An adversary records encrypted traffic today and decrypts it once a
+      cryptanalytically relevant quantum computer can break the classical key
+      exchange (ECDHE, finite-field DH, RSA). Exposure lasts as long as the
+      recorded data stays sensitive.
+    references:
+      - "NIST IR 8547 (final, October 2026), Section 1"
+      - "https://csrc.nist.gov/pubs/ir/8547/final"
+  LEGACY_TLS:
+    name: Deprecated TLS 1.0 / 1.1
+    cve: []
+    summary: >-
+      TLS 1.0 and 1.1 depend on MD5 and SHA-1 in the handshake and lack modern
+      AEAD cipher suites. Deprecated by RFC 8996; discouraged by NIST SP
+      800-52 Rev. 2.
+    references:
+      - "https://www.rfc-editor.org/rfc/rfc8996"
+  BEAST:
+    name: BEAST
+    cve: [CVE-2011-3389]
+    summary: Chosen-plaintext attack on CBC-mode ciphers in TLS 1.0 that can recover encrypted cookies.
+    references:
+      - "https://nvd.nist.gov/vuln/detail/CVE-2011-3389"
+  SWEET32:
+    name: SWEET32
+    cve: [CVE-2016-2183]
+    summary: Birthday attack on 64-bit block ciphers (3DES) that recovers plaintext from long-lived connections.
+    references:
+      - "https://nvd.nist.gov/vuln/detail/CVE-2016-2183"
+  CBC_PADDING_ORACLE:
+    name: CBC padding oracle (Lucky Thirteen family)
+    cve: [CVE-2013-0169]
+    summary: >-
+      Timing side channels in TLS CBC mode (MAC-then-encrypt) that allow
+      plaintext recovery; repeatedly re-found in implementations.
+    references:
+      - "https://nvd.nist.gov/vuln/detail/CVE-2013-0169"
+  SHA1_MAC:
+    name: HMAC-SHA1 cipher suites
+    cve: []
+    summary: >-
+      Legacy suites that authenticate records with HMAC-SHA1. Not directly
+      exploitable today, but NIST SP 800-52 Rev. 2 prefers AEAD suites.
+    references:
+      - "https://csrc.nist.gov/pubs/sp/800/52/r2/final"
+  STATIC_RSA_KEX:
+    name: Static RSA key exchange (no forward secrecy)
+    cve: []
+    summary: >-
+      The session key is encrypted to the server's long-term RSA key. Anyone
+      who later obtains that key decrypts every recorded session. Implementations
+      have repeatedly been exposed to Bleichenbacher-style oracles (ROBOT, 2017).
+    references:
+      - "https://robotattack.org/"
+  QUANTUM_SIGNATURE_FORGERY:
+    name: Quantum-vulnerable signatures
+    cve: []
+    summary: >-
+      Shor's algorithm breaks RSA, ECDSA and EdDSA. With a cryptanalytically
+      relevant quantum computer an adversary could forge certificates and
+      impersonate services. NIST IR 8547 deprecates these signatures after 2030
+      and disallows them after 2035.
+    references:
+      - "NIST IR 8547 (final, October 2026), Section 4.1.1, Table 2"
+  WEAK_CLASSICAL_KEY:
+    name: Weak classical key or hash
+    cve: []
+    summary: >-
+      RSA or DSA keys under 2048 bits, curves under 256 bits, or SHA-1 / MD5
+      signatures. Breakable or forgeable without a quantum computer (SHA-1
+      collisions were demonstrated in 2017).
+    references:
+      - "https://csrc.nist.gov/pubs/sp/800/131/a/r2/final"

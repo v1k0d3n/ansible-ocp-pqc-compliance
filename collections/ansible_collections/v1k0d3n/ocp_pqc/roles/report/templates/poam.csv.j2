@@ -1,0 +1,14 @@
+{# Plan of action and milestones: one row per open scored finding. Owners fill
+   in the point of contact, milestones and scheduled completion dates. #}
+{{ ['poam_id','weakness','weakness_description','controls','severity','status','detected','source','remediation_plan','vendor_dependency','point_of_contact','milestones','scheduled_completion','deadline_reference','comments'] | v1k0d3n.ocp_pqc.pqc_csv_row }}
+{% for f in pqc_findings if f.scored and f.status in ['FAIL', 'ERROR', 'MANUAL'] %}
+{% set ctl = pqc_report_ctx.controls[f.control_id] %}
+{% set vendor = (ctl.remediation.vendor_dependency | default(false)) or (pqc_facts.cluster.major | default(0) in (ctl.remediation.vendor_dependency_on | default([]))) %}
+{{ [f.id, f.title ~ ' (' ~ f.subject ~ ')', ctl.impact,
+    ctl.references | selectattr('framework','equalto','nist_800_53') | map(attribute='ref') | list,
+    f.severity, {'FAIL': 'Open', 'ERROR': 'Open: evidence missing', 'MANUAL': 'Open: needs verification'}[f.status],
+    pqc_facts.collected_at[:10], 'ocp_pqc ' ~ pqc_report_ctx.tool_version ~ ' run ' ~ pqc_run_id,
+    ctl.remediation.summary ~ ' (' ~ ctl.remediation.step ~ ')', 'Yes' if vendor else 'No', '', '', '',
+    ctl.deadlines | default([]) | map(attribute='date') | zip(ctl.deadlines | default([]) | map(attribute='source')) | map('join', ' ') | list,
+    f.note] | v1k0d3n.ocp_pqc.pqc_csv_row }}
+{% endfor %}

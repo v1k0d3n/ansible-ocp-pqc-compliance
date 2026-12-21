@@ -1,0 +1,111 @@
+# Read-only identity for the audit (workstation or AAP).
+#
+#   oc apply -f rbac/auditor.yaml
+#   oc create token pqc-auditor -n pqc-audit --duration=8h   # short-lived token for AAP or oc login --token
+#
+# It grants exactly what roles/access_check (audit profile) checks. Note:
+# get on machineconfigs exposes the cluster pull secret (rendered configs
+# contain it). The audit never prints or stores it. If that is not
+# acceptable, remove the machineconfigs rule and run with
+# pqc_read_machineconfigs: false (kubelet and FIPS controls then report ERROR).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: pqc-audit
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: pqc-auditor
+  namespace: pqc-audit
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: pqc-auditor
+rules:
+  - apiGroups: [config.openshift.io]
+    resources: [clusterversions, infrastructures, apiservers, featuregates, clusteroperators]
+    verbs: [get, list]
+  - apiGroups: [operator.openshift.io]
+    resources: [kubeapiservers, openshiftapiservers, etcds, kubecontrollermanagers, kubeschedulers, authentications]
+    verbs: [get]
+  - apiGroups: [machineconfiguration.openshift.io]
+    resources: [machineconfigpools, kubeletconfigs]
+    verbs: [get, list]
+  - apiGroups: [machineconfiguration.openshift.io]
+    resources: [machineconfigs]
+    verbs: [get]
+  - apiGroups: [""]
+    resources: [nodes]
+    verbs: [get, list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: pqc-auditor
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: pqc-auditor
+subjects:
+  - kind: ServiceAccount
+    name: pqc-auditor
+    namespace: pqc-audit
+---
+# Namespaced reads: ingress controllers and the public CA bundle ConfigMaps.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: pqc-auditor
+  namespace: openshift-ingress-operator
+rules:
+  - apiGroups: [operator.openshift.io]
+    resources: [ingresscontrollers]
+    verbs: [get, list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: pqc-auditor
+  namespace: openshift-ingress-operator
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: pqc-auditor}
+subjects: [{kind: ServiceAccount, name: pqc-auditor, namespace: pqc-audit}]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: pqc-auditor
+  namespace: openshift-config-managed
+rules:
+  - apiGroups: [""]
+    resources: [configmaps]
+    verbs: [get]
+    resourceNames: [kube-apiserver-server-ca, default-ingress-cert, kubelet-serving-ca, kube-apiserver-client-ca, service-ca]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: pqc-auditor
+  namespace: openshift-config-managed
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: pqc-auditor}
+subjects: [{kind: ServiceAccount, name: pqc-auditor, namespace: pqc-audit}]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: pqc-auditor
+  namespace: openshift-config
+rules:
+  - apiGroups: [""]
+    resources: [configmaps]
+    verbs: [get]
+    resourceNames: [etcd-ca-bundle, admin-kubeconfig-client-ca]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: pqc-auditor
+  namespace: openshift-config
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: pqc-auditor}
+subjects: [{kind: ServiceAccount, name: pqc-auditor, namespace: pqc-audit}]

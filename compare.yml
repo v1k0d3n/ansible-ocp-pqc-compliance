@@ -1,0 +1,11 @@
+---
+# Compare two audit runs: what was fixed, what regressed, what is still open.
+#   ansible-playbook compare.yml                                   # two newest runs
+#   ansible-playbook compare.yml -e pqc_compare_before=<run> -e pqc_compare_after=<run>
+- name: Compare PQC audit runs
+  hosts: localhost
+  gather_facts: false
+  vars_files:
+    - config/settings.yml
+  roles:
+    - role: v1k0d3n.ocp_pqc.compare

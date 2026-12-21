@@ -1,0 +1,62 @@
+---
+- name: Read the tool version
+  ansible.builtin.include_vars:
+    file: "{{ role_path }}/../../galaxy.yml"
+    name: pqc_galaxy
+
+- name: Prepare report context
+  ansible.builtin.set_fact:
+    pqc_run_id: "{{ pqc_run_id | default(pqc_facts.collected_at | regex_replace('[-:]', '')) }}"
+    pqc_report_ctx:
+      tool_version: "{{ pqc_galaxy.version }}"
+      catalog_version: "{{ pqc_data_catalog.catalog_version }}"
+      assessed_by: "{{ pqc_access.user | default('not recorded (access check skipped)') }}"
+      frameworks: "{{ pqc_assessment.frameworks }}"
+      controls: "{{ dict(pqc_data_catalog.controls | map(attribute='id') | zip(pqc_data_catalog.controls)) }}"
+      surfaces: "{{ pqc_facts | v1k0d3n.ocp_pqc.pqc_surfaces(pqc_data_platform) }}"
+
+- name: Create the run directory
+  ansible.builtin.file:
+    path: "{{ pqc_report_dir }}/{{ pqc_run_id }}"
+    state: directory
+    mode: "0700"
+
+- name: Write reports
+  ansible.builtin.template:
+    src: "{{ item.src }}"
+    dest: "{{ pqc_report_dir }}/{{ pqc_run_id }}/{{ item.dest }}"
+    mode: "0600"
+    lstrip_blocks: true
+  loop:
+    - {format: json, src: findings.json.j2, dest: findings.json}
+    - {format: json, src: evidence.json.j2, dest: evidence.json}
+    - {format: md, src: report.md.j2, dest: report.md}
+    - {format: html, src: report.html.j2, dest: report.html}
+    - {format: csv, src: findings.csv.j2, dest: findings.csv}
+    - {format: poam, src: poam.csv.j2, dest: poam.csv}
+    - {format: break-glass, src: break-glass.txt.j2, dest: break-glass.txt}
+  loop_control:
+    label: "{{ item.dest }}"
+  when: item.format in pqc_report_formats
+
+- name: Mark this run as the latest
+  ansible.builtin.copy:
+    content: "{{ pqc_run_id }}\n"
+    dest: "{{ pqc_report_dir }}/LATEST"
+    mode: "0600"
+
+- name: Publish the summary to AAP (set_stats)
+  ansible.builtin.set_stats:
+    data:
+      pqc_run_id: "{{ pqc_run_id }}"
+      pqc_cluster_version: "{{ (pqc_facts.cluster | default({}, true)).version | default('unknown') }}"
+      pqc_summary: "{{ pqc_summary }}"
+
+- name: Show the result
+  ansible.builtin.debug:
+    msg: "{{ lookup('ansible.builtin.template', 'summary.txt.j2', template_vars={}) | split('\n') }}"
+
+- name: Fail when scored findings are open (pqc_fail_on_open)
+  ansible.builtin.fail:
+    msg: "{{ pqc_summary.open_total }} scored finding(s) open. Reports: {{ pqc_report_dir }}/{{ pqc_run_id }}/"
+  when: pqc_fail_on_open | bool and pqc_summary.open_total | int > 0

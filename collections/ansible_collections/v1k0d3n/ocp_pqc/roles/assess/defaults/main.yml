@@ -1,0 +1,26 @@
+---
+# Frameworks whose references appear in reports. Controls tied to a
+# framework (applies_to.frameworks) are only assessed when it is listed.
+# Add cnsa_2_0 for National Security Systems.
+pqc_frameworks:
+  - nist_800_53
+  - nist_800_52
+  - nist_800_131a
+  - nist_ir_8547
+  - fips_203
+  - fips_204
+  - fips_205
+  - omb_m_26_15
+  - rfc_8996
+
+# Score FIPS mode as required (systems that must use FIPS 140-validated
+# cryptography).
+pqc_require_fips: false
+
+# Risk acceptances. Missing file = no exceptions. See
+# config/exceptions.example.yml for the format.
+pqc_exceptions_file: "{{ playbook_dir }}/config/exceptions.yml"
+
+# Evaluate as of this time (UTC ISO 8601). Empty = now. Used to test
+# exception expiry and certificate validity at a chosen date.
+pqc_assess_at: ""

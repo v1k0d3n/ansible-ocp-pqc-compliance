@@ -1,0 +1,21 @@
+# Local environment (scripts/setup.sh)
+.venv/
+.ansible/
+__pycache__/
+.pytest_cache/
+.DS_Store
+
+# Reports and risk acceptances contain cluster and organization details.
+reports/
+config/exceptions.yml
+
+# Never commit cluster credentials.
+kubeconfig*
+*.kubeconfig
+pull-secret*
+*.pem
+*.key
+break-glass*.txt
+
+# Local-only list of your own lab terms for scripts/check-public-safe.sh.
+.public-safe-denylist

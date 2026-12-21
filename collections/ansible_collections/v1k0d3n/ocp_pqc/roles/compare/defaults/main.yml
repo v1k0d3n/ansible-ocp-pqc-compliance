@@ -1,0 +1,5 @@
+---
+pqc_report_dir: "{{ playbook_dir }}/reports"
+# Run ids (directory names under pqc_report_dir). Empty = the two newest runs.
+pqc_compare_before: ""
+pqc_compare_after: ""

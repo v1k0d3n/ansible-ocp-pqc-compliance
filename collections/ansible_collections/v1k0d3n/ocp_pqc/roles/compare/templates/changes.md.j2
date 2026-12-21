@@ -1,0 +1,51 @@
+{% macro cell(v) %}{{ (v if v is not none else '') | string | replace('|', '\\|') | replace('\n', ' ') }}{% endmacro %}
+# PQC posture changes
+
+| | Before | After |
+|---|---|---|
+| Run | {{ pqc_before.run_id }} | {{ pqc_after.run_id }} |
+| Cluster version | {{ (pqc_before.cluster | default({}, true)).version | default('?') }} | {{ (pqc_after.cluster | default({}, true)).version | default('?') }} |
+| Assessed by | {{ pqc_before.assessed_by }} | {{ pqc_after.assessed_by }} |
+| Open scored findings | {{ pqc_before.summary.open_total }} | {{ pqc_after.summary.open_total }} |
+
+## Resolved ({{ pqc_diff.resolved | length }})
+
+| Finding | Before | After |
+|---|---|---|
+{% for r in pqc_diff.resolved %}
+| {{ cell(r.id) }}: {{ cell(r.title) }} | {{ r.before }} | {{ r.after }} |
+{% endfor %}
+
+## Regressed ({{ pqc_diff.regressed | length }})
+
+| Finding | Before | After |
+|---|---|---|
+{% for r in pqc_diff.regressed %}
+| {{ cell(r.id) }}: {{ cell(r.title) }} | {{ r.before }} | {{ r.after }} |
+{% endfor %}
+
+## New open findings ({{ pqc_diff.new | length }})
+
+| Finding | Status | Observed | Note |
+|---|---|---|---|
+{% for f in pqc_diff.new %}
+| {{ cell(f.id) }}: {{ cell(f.title) }} | {{ f.status }} | {{ cell(f.observed) }} | {{ cell(f.note) }} |
+{% endfor %}
+
+## Still open ({{ pqc_diff.still_open | length }})
+
+| Finding | Severity | Status | Observed |
+|---|---|---|---|
+{% for f in pqc_diff.still_open %}
+| {{ cell(f.id) }}: {{ cell(f.title) }} | {{ f.severity }} | {{ f.status }} | {{ cell(f.observed) }} |
+{% endfor %}
+{% if pqc_diff.changed %}
+
+## Other status changes
+
+| Finding | Before | After |
+|---|---|---|
+{% for r in pqc_diff.changed %}
+| {{ cell(r.id) }} | {{ r.before }} | {{ r.after }} |
+{% endfor %}
+{% endif %}

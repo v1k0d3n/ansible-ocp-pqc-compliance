@@ -1,0 +1,53 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Newest supported toolchain (pinned in requirements*.txt).
+          - {name: latest, python: "3.13", constraints: ""}
+          # Oldest ansible-core this collection supports (AAP 2.5 EEs ship 2.16).
+          - {name: ansible-core-2.16, python: "3.12", constraints: "ansible-core==2.16.*"}
+    name: checks (${{ matrix.name }})
+    env:
+      PYTHONWARNINGS: "ignore:DSA is deprecated"
+      ANSIBLE_CONFIG: ${{ github.workspace }}/ansible.cfg
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Public-safety scan
+        run: scripts/check-public-safe.sh
+      - name: Create .venv
+        run: |
+          if [ -n "${{ matrix.constraints }}" ]; then
+            python -m venv .venv
+            .venv/bin/pip install --quiet "${{ matrix.constraints }}" kubernetes cryptography PyYAML jsonpatch pytest
+            .venv/bin/ansible-galaxy collection install -r collections/requirements.yml -p .ansible/collections
+          else
+            PYTHON=python scripts/setup.sh --dev
+          fi
+      - name: Unit tests
+        run: .venv/bin/pytest
+      - name: Syntax check
+        run: .venv/bin/ansible-playbook --syntax-check access_check.yml audit.yml compare.yml
+      - name: Render test (offline end to end)
+        run: tests/integration/run.sh
+      - name: Lint
+        if: matrix.name == 'latest'
+        run: |
+          .venv/bin/yamllint -s .
+          .venv/bin/ansible-lint --offline
+          shellcheck scripts/*.sh tests/integration/run.sh .githooks/pre-commit
+      - name: Controls doc is current
+        if: matrix.name == 'latest'
+        run: .venv/bin/python scripts/gen-controls-doc.py --check

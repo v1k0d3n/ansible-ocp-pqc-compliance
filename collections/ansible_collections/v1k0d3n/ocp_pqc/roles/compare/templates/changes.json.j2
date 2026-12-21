@@ -1,0 +1,3 @@
+{{ {'schema': 'ocp-pqc-changes/v1', 'before': pqc_before.run_id, 'after': pqc_after.run_id,
+    'open_before': pqc_before.summary.open_total, 'open_after': pqc_after.summary.open_total,
+    'changes': pqc_diff} | to_nice_json(indent=2) }}

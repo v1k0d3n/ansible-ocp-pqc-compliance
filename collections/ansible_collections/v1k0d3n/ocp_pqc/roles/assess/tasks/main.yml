@@ -1,0 +1,62 @@
+---
+- name: Load the control catalog and reference data
+  ansible.builtin.include_vars:
+    file: "{{ role_path }}/files/{{ item }}.yml"
+    name: "pqc_data_{{ item }}"
+  loop: [catalog, platform, vulnerabilities, frameworks]
+
+- name: Check the selected frameworks exist
+  ansible.builtin.assert:
+    that: pqc_frameworks | difference(pqc_data_frameworks.frameworks.keys() | list) | length == 0
+    fail_msg: >-
+      Unknown framework(s): {{ pqc_frameworks | difference(pqc_data_frameworks.frameworks.keys() | list) | join(', ') }}.
+      Valid: {{ pqc_data_frameworks.frameworks.keys() | join(', ') }}
+    quiet: true
+
+- name: Look for risk acceptances
+  ansible.builtin.stat:
+    path: "{{ pqc_exceptions_file }}"
+  register: pqc_exceptions_stat
+
+- name: Load risk acceptances
+  ansible.builtin.include_vars:
+    file: "{{ pqc_exceptions_file }}"
+    name: pqc_exceptions_doc
+  when: pqc_exceptions_stat.stat.exists
+
+- name: Validate risk acceptances (every field is required)
+  ansible.builtin.assert:
+    that:
+      - item.control is defined and item.control in (pqc_data_catalog.controls | map(attribute='id') | list)
+      - item.subject is defined
+      - item.reason is defined and item.reason | length > 10
+      - item.approved_by is defined
+      - item.expires is defined and (item.expires | string) is match('^\d{4}-\d{2}-\d{2}$')
+    fail_msg: >-
+      Invalid entry in {{ pqc_exceptions_file }}: {{ item }}. Each needs control
+      (a catalog id), subject, reason, approved_by and expires (YYYY-MM-DD).
+    quiet: true
+  loop: "{{ (pqc_exceptions_doc | default({})).exceptions | default([]) }}"
+  loop_control:
+    label: "{{ item.control | default('?') }} {{ item.subject | default('?') }}"
+
+- name: Evaluate every control
+  ansible.builtin.set_fact:
+    pqc_findings: >-
+      {{ pqc_facts | v1k0d3n.ocp_pqc.pqc_evaluate(
+           pqc_data_catalog, pqc_data_platform,
+           settings={'frameworks': pqc_frameworks, 'require_fips': pqc_require_fips | bool},
+           exceptions=(pqc_exceptions_doc | default({})).exceptions | default([]),
+           now=pqc_assess_at or None) }}
+
+- name: Record the settings this assessment used (read by the report role)
+  ansible.builtin.set_fact:
+    pqc_assessment:
+      frameworks: "{{ pqc_frameworks }}"
+      require_fips: "{{ pqc_require_fips | bool }}"
+      exceptions_file: "{{ pqc_exceptions_file if pqc_exceptions_stat.stat.exists else '' }}"
+      exceptions: "{{ (pqc_exceptions_doc | default({})).exceptions | default([]) | length }}"
+
+- name: Summarize findings
+  ansible.builtin.set_fact:
+    pqc_summary: "{{ pqc_findings | v1k0d3n.ocp_pqc.pqc_summarize }}"

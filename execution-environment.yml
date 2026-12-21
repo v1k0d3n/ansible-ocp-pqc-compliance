@@ -1,0 +1,18 @@
+---
+# Execution environment for AAP. Build: ansible-builder build -f execution-environment.yml -t <image>
+version: 3
+images:
+  base_image:
+    # Needs a Red Hat registry login. Replace with your own base if required.
+    name: registry.redhat.io/ansible-automation-platform-25/ee-minimal-rhel9:latest
+dependencies:
+  galaxy: collections/requirements.yml
+  python:
+    - kubernetes>=29.0.0
+    - cryptography>=42.0.0
+    - PyYAML>=6.0
+    - jsonpatch
+  system:
+    - openssl [platform:rpm]
+options:
+  package_manager_path: /usr/bin/microdnf

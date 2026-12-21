@@ -1,0 +1,130 @@
+# OpenShift PQC compliance: run `just` for the menu, `just --list` for all recipes.
+# Every Python and Ansible command runs from .venv (created by `just setup`).
+
+set shell := ["bash", "-uc"]
+set positional-arguments := true
+
+export ANSIBLE_CONFIG := justfile_directory() / "ansible.cfg"
+# ansible-core imports a deprecated DSA helper; hide that noise only.
+export PYTHONWARNINGS := "ignore:DSA is deprecated"
+
+venv := justfile_directory() / ".venv/bin"
+play := venv / "ansible-playbook"
+
+# Interactive menu (plain list when not on a terminal)
+[private]
+default:
+    @if [[ -t 0 && -t 1 ]]; then scripts/menu.sh; else just --list; fi
+
+# Interactive menu
+[group('start here')]
+menu:
+    @scripts/menu.sh
+
+# Create or update .venv and install pinned dependencies (never touches system Python)
+[group('start here')]
+setup:
+    scripts/setup.sh
+
+# Check workstation, virtualenv, login and cluster reachability (read-only)
+[group('start here')]
+doctor:
+    scripts/doctor.sh
+
+# Log in to a cluster in the browser: just login https://api.<cluster>:6443
+[group('cluster access')]
+login server:
+    oc login --web "$1"
+
+# Show who you are logged in as, and where
+[group('cluster access')]
+whoami:
+    @oc whoami && oc whoami --show-server
+
+# Check the permissions the audit needs (SelfSubjectAccessReview, read-only)
+[group('cluster access')]
+access: _venv
+    {{ play }} access_check.yml
+
+# Check the permissions remediation will need (read-only check)
+[group('cluster access')]
+access-remediate: _venv
+    {{ play }} access_check.yml -e pqc_access_profile=remediate
+
+# Same audit checks with plain `oc auth can-i` (no Ansible needed)
+[group('cluster access')]
+can-i profile="audit": _venv
+    scripts/can-i.sh "$1"
+
+# Assess PQC posture and write reports (read-only)
+[group('audit')]
+audit *args: _venv
+    {{ play }} audit.yml "$@"
+
+# Audit including CNSA 2.0 (National Security Systems)
+[group('audit')]
+audit-cnsa: _venv
+    {{ play }} audit.yml -e '{"pqc_frameworks": ["nist_800_53", "nist_800_52", "nist_800_131a", "nist_ir_8547", "fips_203", "fips_204", "fips_205", "omb_m_26_15", "rfc_8996", "cnsa_2_0"]}'
+
+# Audit with FIPS mode scored as required
+[group('audit')]
+audit-fips: _venv
+    {{ play }} audit.yml -e pqc_require_fips=true
+
+# Compare the two newest runs (what was fixed, what regressed)
+[group('audit')]
+compare *args: _venv
+    {{ play }} compare.yml "$@"
+
+# List audit runs
+[group('reports')]
+reports:
+    @ls -1 reports 2>/dev/null | grep -v LATEST || echo "No runs yet: just audit"
+
+# Open the newest HTML report
+[group('reports')]
+open:
+    @f="reports/$(cat reports/LATEST 2>/dev/null)/report.html"; [[ -f $f ]] || { echo "No report yet: just audit"; exit 1; }; \
+      if command -v open >/dev/null; then open "$f"; elif command -v xdg-open >/dev/null; then xdg-open "$f"; else echo "$f"; fi
+
+# Print the newest Markdown report
+[group('reports')]
+show:
+    @f="reports/$(cat reports/LATEST 2>/dev/null)/report.md"; [[ -f $f ]] && cat "$f" || echo "No report yet: just audit"
+
+# Regenerate docs/CONTROLS.md from the control catalog
+[group('develop')]
+controls: _venv
+    {{ venv }}/python scripts/gen-controls-doc.py
+
+# Unit tests
+[group('develop')]
+test: _venv
+    {{ venv }}/pytest
+
+# Lint YAML, Ansible and shell
+[group('develop')]
+lint: _venv
+    {{ venv }}/yamllint -s .
+    {{ venv }}/ansible-lint --offline -q
+    @if command -v shellcheck >/dev/null; then shellcheck scripts/*.sh .githooks/pre-commit; else echo "shellcheck not installed: skipped (CI runs it)"; fi
+
+# Scan tracked files for secrets and lab details
+[group('develop')]
+public-safe:
+    scripts/check-public-safe.sh
+
+# Everything CI runs
+[group('develop')]
+check: public-safe test lint
+    {{ venv }}/python scripts/gen-controls-doc.py --check
+    {{ play }} --syntax-check access_check.yml audit.yml compare.yml
+
+# Install dev tools too (lint, tests)
+[group('develop')]
+setup-dev:
+    scripts/setup.sh --dev
+
+[private]
+_venv:
+    @[[ -x {{ play }} ]] || { echo "No .venv yet. Run: just setup"; exit 1; }

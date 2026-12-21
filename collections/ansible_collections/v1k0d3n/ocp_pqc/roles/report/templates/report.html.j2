@@ -1,0 +1,168 @@
+{% set c = pqc_facts.cluster | default({}, true) %}
+{% set s = pqc_summary %}
+{% set ctls = pqc_report_ctx.controls %}
+{% set fw = pqc_data_frameworks.frameworks %}
+{% set vulns = pqc_data_vulnerabilities.vulnerabilities %}
+{% set open_ids = s.controls_attention %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PQC posture: OpenShift {{ c.version | default('unknown') | e }} ({{ pqc_run_id | e }})</title>
+<style>
+:root { --fg:#1d1d1f; --muted:#5f6368; --line:#dadce0; --bg:#fff; --soft:#f6f7f9;
+  --fail:#b3261e; --error:#8a3ffc; --manual:#b06000; --pass:#1e7e34; --na:#5f6368; --risk:#0b57d0; }
+@media (prefers-color-scheme: dark) { :root { --fg:#e8eaed; --muted:#9aa0a6; --line:#3c4043; --bg:#1b1c1e; --soft:#26282b;
+  --fail:#f28b82; --error:#c58af9; --manual:#fdd663; --pass:#81c995; --na:#9aa0a6; --risk:#8ab4f8; } }
+* { box-sizing: border-box; }
+body { font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--fg); background: var(--bg); margin: 0; }
+main { max-width: 1180px; margin: 0 auto; padding: 32px 24px 64px; }
+h1 { font-size: 26px; margin: 0 0 4px; } h2 { font-size: 20px; margin: 40px 0 12px; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+h3 { font-size: 16px; margin: 0; }
+.muted { color: var(--muted); } .small { font-size: 13px; }
+table { border-collapse: collapse; width: 100%; margin: 8px 0 16px; font-size: 13.5px; }
+th, td { text-align: left; vertical-align: top; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+th { background: var(--soft); font-weight: 600; } td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+code, pre { font: 12.5px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; }
+pre { background: var(--soft); padding: 10px 12px; border-radius: 6px; overflow-x: auto; white-space: pre-wrap; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 16px 0; }
+.tile { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+.tile b { display: block; font-size: 24px; font-variant-numeric: tabular-nums; }
+.st { font-weight: 700; font-size: 12px; letter-spacing: .02em; }
+.FAIL, .OPEN { color: var(--fail); } .ERROR { color: var(--error); } .MANUAL, .NEEDS_REVIEW { color: var(--manual); }
+.PASS, .SATISFIED { color: var(--pass); } .NOT_APPLICABLE { color: var(--na); } .RISK_ACCEPTED { color: var(--risk); }
+details.control { border: 1px solid var(--line); border-radius: 8px; margin: 10px 0; padding: 0 14px; }
+details.control > summary { cursor: pointer; padding: 12px 0; list-style: none; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+details.control > summary::before { content: "▸"; color: var(--muted); } details.control[open] > summary::before { content: "▾"; }
+dl { display: grid; grid-template-columns: 170px 1fr; gap: 4px 16px; margin: 8px 0 12px; }
+dt { color: var(--muted); } dd { margin: 0; }
+.note { border-left: 3px solid var(--line); padding: 2px 10px; color: var(--muted); }
+@media print { details.control { break-inside: avoid; } details.control:not([open]) > *:not(summary) { display: block; } }
+</style>
+</head>
+<body><main>
+<h1>OpenShift post-quantum cryptography posture</h1>
+<p class="muted">OpenShift {{ c.version | default('unknown') | e }} · cluster {{ c.cluster_id | default('unknown') | e }} · evidence collected {{ pqc_facts.collected_at | e }} by {{ pqc_report_ctx.assessed_by | e }} · run {{ pqc_run_id | e }}</p>
+<p class="note">Evidence mapped to controls, not a compliance determination: the assessor decides. Every check is read-only.
+Tool ocp_pqc {{ pqc_report_ctx.tool_version | e }}, catalog {{ pqc_report_ctx.catalog_version | e }}.</p>
+
+<div class="tiles">
+{% for st in ['FAIL', 'ERROR', 'MANUAL', 'RISK_ACCEPTED', 'PASS', 'NOT_APPLICABLE'] %}
+  <div class="tile"><span class="st {{ st }}">{{ st | replace('_', ' ') }}</span><b>{{ s.by_status[st] }}</b></div>
+{% endfor %}
+</div>
+<p>Open findings by severity: critical <b>{{ s.open_by_severity.critical }}</b>, high <b>{{ s.open_by_severity.high }}</b>,
+medium <b>{{ s.open_by_severity.medium }}</b>, low <b>{{ s.open_by_severity.low }}</b>.</p>
+
+<h2>Controls</h2>
+<table><thead><tr><th>Control</th><th>Title</th><th>Severity</th><th>Status</th><th class="num">Open</th></tr></thead><tbody>
+{% for cid, st in s.controls.items() %}
+<tr><td><a href="#{{ cid }}">{{ cid }}</a></td><td>{{ ctls[cid].title | e }}</td><td>{{ ctls[cid].severity }}</td><td class="st {{ st }}">{{ st | replace('_', ' ') }}</td>
+<td class="num">{{ pqc_findings | selectattr('control_id', 'equalto', cid) | selectattr('status', 'in', ['FAIL', 'ERROR', 'MANUAL']) | list | length }}</td></tr>
+{% endfor %}
+</tbody></table>
+
+{% set dated = pqc_data_catalog | v1k0d3n.ocp_pqc.pqc_deadlines(open_ids) %}
+{% if dated %}
+<h2>Deadlines that apply to open controls</h2>
+<table><thead><tr><th>Date</th><th>Source</th><th>Requirement</th><th>Controls</th></tr></thead><tbody>
+{% for d in dated %}
+<tr><td>{{ d.date }}</td><td>{{ d.source | e }}</td><td>{{ d.applies | e }}</td><td>{{ d.controls | join(', ') }}</td></tr>
+{% endfor %}
+</tbody></table>
+{% endif %}
+
+<h2>Findings that need action</h2>
+{% for cid in open_ids %}
+{% set ctl = ctls[cid] %}
+{% set fs = pqc_findings | selectattr('control_id', 'equalto', cid) | list %}
+<details class="control" id="{{ cid }}" open>
+<summary><h3>{{ cid }}: {{ ctl.title | e }}</h3><span class="st {{ s.controls[cid] }}">{{ s.controls[cid] | replace('_', ' ') }}</span><span class="muted small">severity {{ ctl.severity }} · {{ ctl.category | e }}</span></summary>
+<dl>
+<dt>What is checked</dt><dd>{{ ctl.checks | e }}</dd>
+<dt>Why it matters</dt><dd>{{ ctl.rationale | e }}</dd>
+<dt>Impact while open</dt><dd>{{ ctl.impact | e }}</dd>
+</dl>
+<table><thead><tr><th>Subject</th><th>Status</th><th>Observed</th><th>Expected</th><th>Evidence</th><th>Note</th></tr></thead><tbody>
+{% for f in fs %}
+<tr><td>{{ f.subject | e }}</td><td class="st {{ f.status }}">{{ f.status | replace('_', ' ') }}</td><td>{{ (f.observed or '') | e }}</td><td>{{ (f.expected or '') | e }}</td>
+<td class="small">{{ (f.evidence.basis | default('')) | e }}</td><td class="small">{{ (f.note or '') | e }}</td></tr>
+{% endfor %}
+</tbody></table>
+{% set fvulns = fs | selectattr('status', 'in', ['FAIL', 'ERROR', 'MANUAL']) | map(attribute='vulnerabilities') | flatten | unique | list %}
+{% if fvulns %}
+<p><b>Known weaknesses</b></p><ul>
+{% for v in fvulns %}<li><b>{{ vulns[v].name | e }}</b>{% if vulns[v].cve %} ({{ vulns[v].cve | join(', ') }}){% endif %}: {{ vulns[v].summary | e }}</li>
+{% endfor %}</ul>
+{% endif %}
+{% set weak = fs | map(attribute='evidence') | selectattr('weak_suites', 'defined') | map(attribute='weak_suites') | flatten | list %}
+{% if weak %}
+<p><b>Weak suites accepted</b></p><ul>
+{% for w in weak %}<li><code>{{ w.cipher | e }}</code>: {{ w.vulnerabilities | join(', ') }}</li>{% endfor %}
+</ul>
+{% endif %}
+<dl>
+<dt>How to fix</dt><dd>{{ ctl.remediation.summary | e }}{% if ctl.remediation.step %} <span class="muted">({{ ctl.remediation.step | e }})</span>{% endif %}</dd>
+{% if ctl.remediation.commands %}<dt>Commands</dt><dd><pre>{% for cmd in ctl.remediation.commands %}{{ cmd | e }}
+{% endfor %}</pre></dd>{% endif %}
+<dt>Disruption</dt><dd>{{ ctl.remediation.disruption | e }}</dd>
+<dt>Rollback</dt><dd>{{ ctl.remediation.rollback | e }}</dd>
+{% if ctl.remediation.vendor_dependency | default(false) or (c.major | default(0)) in (ctl.remediation.vendor_dependency_on | default([])) %}
+<dt>Vendor dependency</dt><dd>No fix is available in this OpenShift release. Track it as a POA&amp;M item.</dd>
+{% endif %}
+{% set refs = ctl.references | selectattr('framework', 'in', pqc_assessment.frameworks) | list %}
+{% if refs %}<dt>References</dt><dd><ul>{% for r in refs %}<li><a href="{{ fw[r.framework].url }}">{{ fw[r.framework].name | e }}</a> {{ r.ref | e }}: {{ r.note | e }}</li>{% endfor %}</ul></dd>{% endif %}
+{% if ctl.deadlines | default([]) %}<dt>Deadlines</dt><dd><ul>{% for d in ctl.deadlines %}<li><b>{{ d.date }}</b> {{ d.applies | e }} <span class="muted">({{ d.source | e }})</span></li>{% endfor %}</ul></dd>{% endif %}
+</dl>
+</details>
+{% else %}
+<p>None.</p>
+{% endfor %}
+
+{% set accepted = pqc_findings | selectattr('status', 'equalto', 'RISK_ACCEPTED') | list %}
+{% if accepted %}
+<h2>Risk accepted</h2>
+<table><thead><tr><th>Finding</th><th>Reason</th><th>Approved by</th><th>Ticket</th><th>Expires</th></tr></thead><tbody>
+{% for f in accepted %}<tr><td>{{ f.id | e }}</td><td>{{ f.exception.reason | e }}</td><td>{{ f.exception.approved_by | e }}</td><td>{{ (f.exception.ticket | default('')) | e }}</td><td>{{ f.exception.expires }}</td></tr>{% endfor %}
+</tbody></table>
+{% endif %}
+
+<h2>Controls met</h2>
+<table><thead><tr><th>Control</th><th>Subject</th><th>Observed</th></tr></thead><tbody>
+{% for f in pqc_findings | selectattr('status', 'equalto', 'PASS') %}<tr><td>{{ f.control_id }}</td><td>{{ f.subject | e }}</td><td>{{ (f.observed or '') | e }}</td></tr>
+{% endfor %}</tbody></table>
+
+<h2>Not applicable</h2>
+<table><thead><tr><th>Control</th><th>Reason</th></tr></thead><tbody>
+{% for f in pqc_findings | selectattr('status', 'equalto', 'NOT_APPLICABLE') %}<tr><td>{{ f.control_id }} {{ f.subject | e }}</td><td>{{ (f.note or f.expected or '') | e }}</td></tr>
+{% endfor %}</tbody></table>
+
+<h2>Readiness (not scored)</h2>
+<table><thead><tr><th>Check</th><th>Subject</th><th>Status</th><th>Observed</th><th>Note</th></tr></thead><tbody>
+{% for f in pqc_findings | rejectattr('scored') %}<tr><td>{{ f.control_id }} {{ f.title | e }}</td><td>{{ f.subject | e }}</td><td class="st {{ f.status }}">{{ f.status }}</td><td>{{ (f.observed or '') | e }}</td><td class="small">{{ (f.note or '') | e }}</td></tr>
+{% endfor %}</tbody></table>
+
+<h2>Cryptographic inventory</h2>
+<h3>TLS surfaces</h3>
+<table><thead><tr><th>Surface</th><th>Minimum TLS</th><th class="num">Suites</th><th>TLS groups</th><th>Evidence</th><th>Inheritance</th></tr></thead><tbody>
+{% for x in pqc_report_ctx.surfaces %}<tr><td>{{ x.surface | e }}</td><td>{{ x.min | default('unknown', true) }}</td><td class="num">{{ (x.ciphers | default([], true)) | length }}</td>
+<td class="small">{{ (x.groups | join(', ')) if x.groups else 'component default' }}</td><td class="small">{{ (x.basis or x.error or '') | e }}</td><td class="small">{{ (x.note or '') | e }}</td></tr>
+{% endfor %}</tbody></table>
+<h3>Certificates in platform CA bundles</h3>
+<table><thead><tr><th>Bundle</th><th>Subject</th><th>Signature</th><th>Key</th><th>Expires</th><th>PQ</th></tr></thead><tbody>
+{% for b in pqc_facts.certificates | default([]) %}{% for crt in b.certs %}<tr><td class="small">{{ b.source | e }}<br><span class="muted">{{ (pqc_facts.bundle_purpose[b.source] | default('')) | e }}</span></td><td class="small">{{ crt.subject | e }}</td><td>{{ crt.signature_algorithm | e }}</td>
+<td>{{ crt.key_type }}{{ ('-' ~ crt.key_size) if crt.key_type == 'RSA' else '' }}</td><td>{{ crt.not_after[:10] }}</td><td>{{ 'yes' if crt.post_quantum else 'no' }}</td></tr>
+{% endfor %}{% if b.error %}<tr><td>{{ b.source | e }}</td><td colspan="5" class="st ERROR">{{ b.error | e }}</td></tr>{% endif %}{% endfor %}
+</tbody></table>
+
+<h2>Evidence sources</h2>
+<table><thead><tr><th>Source</th><th>Read</th><th>Detail</th></tr></thead><tbody>
+{% for k, v in pqc_facts.sources.items() %}<tr><td>{{ k | e }}</td><td class="st {{ 'PASS' if v.ok else 'ERROR' }}">{{ 'yes' if v.ok else 'no' }}</td><td class="small">{{ (v.error or '') | e }}</td></tr>
+{% endfor %}</tbody></table>
+
+<h2>Frameworks referenced</h2>
+<table><thead><tr><th>Framework</th><th>Title</th><th>Status</th></tr></thead><tbody>
+{% for k in pqc_assessment.frameworks %}<tr><td><a href="{{ fw[k].url }}">{{ fw[k].name | e }}</a></td><td>{{ fw[k].title | e }}</td><td class="small">{{ fw[k].status | e }}</td></tr>
+{% endfor %}</tbody></table>
+</main></body></html>

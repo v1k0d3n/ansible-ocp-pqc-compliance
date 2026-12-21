@@ -1,0 +1,50 @@
+---
+- name: Find assessment runs
+  ansible.builtin.find:
+    paths: "{{ pqc_report_dir }}"
+    patterns: findings.json
+    recurse: true
+    depth: 2
+  register: pqc_runs
+
+- name: Pick the runs to compare
+  ansible.builtin.set_fact:
+    pqc_run_ids: "{{ pqc_runs.files | map(attribute='path') | map('dirname') | map('basename') | sort | list }}"
+
+- name: Need two runs
+  ansible.builtin.assert:
+    that: (pqc_compare_before | length > 0 and pqc_compare_after | length > 0) or pqc_run_ids | length >= 2
+    fail_msg: "Found {{ pqc_run_ids | length }} run(s) in {{ pqc_report_dir }}. Run the audit again after a change, then compare."
+    quiet: true
+
+- name: Load both runs
+  ansible.builtin.set_fact:
+    pqc_before: "{{ lookup('ansible.builtin.file', pqc_report_dir ~ '/' ~ (pqc_compare_before or pqc_run_ids[-2]) ~ '/findings.json') | from_json }}"
+    pqc_after: "{{ lookup('ansible.builtin.file', pqc_report_dir ~ '/' ~ (pqc_compare_after or pqc_run_ids[-1]) ~ '/findings.json') | from_json }}"
+
+- name: Warn when the runs are from different clusters
+  ansible.builtin.debug:
+    msg: "WARNING: the runs are from different clusters ({{ pqc_before.cluster.cluster_id | default('?') }} vs {{ pqc_after.cluster.cluster_id | default('?') }})."
+  when: (pqc_before.cluster | default({}, true)).cluster_id | default('') != (pqc_after.cluster | default({}, true)).cluster_id | default('')
+
+- name: Compare findings
+  ansible.builtin.set_fact:
+    pqc_diff: "{{ pqc_before.findings | v1k0d3n.ocp_pqc.pqc_compare(pqc_after.findings) }}"
+
+- name: Write the change report into the newer run
+  ansible.builtin.template:
+    src: "{{ item.src }}"
+    dest: "{{ pqc_report_dir }}/{{ pqc_after.run_id }}/{{ item.dest }}"
+    mode: "0600"
+    lstrip_blocks: true
+  loop:
+    - {src: changes.md.j2, dest: "changes-since-{{ pqc_before.run_id }}.md"}
+    - {src: changes.json.j2, dest: "changes-since-{{ pqc_before.run_id }}.json"}
+
+- name: Show the changes
+  ansible.builtin.debug:
+    msg:
+      - "{{ pqc_before.run_id }} -> {{ pqc_after.run_id }}"
+      - "Resolved {{ pqc_diff.resolved | length }}, new {{ pqc_diff.new | length }}, regressed {{ pqc_diff.regressed | length }}, still open {{ pqc_diff.still_open | length }}"
+      - "Open (scored): {{ pqc_before.summary.open_total }} -> {{ pqc_after.summary.open_total }}"
+      - "Report: {{ pqc_report_dir }}/{{ pqc_after.run_id }}/changes-since-{{ pqc_before.run_id }}.md"

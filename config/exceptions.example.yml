@@ -1,0 +1,21 @@
+---
+# Risk acceptances. Copy to config/exceptions.yml (git-ignored) and edit.
+# A matching FAIL finding is reported as RISK_ACCEPTED until it expires; then
+# it is reported FAIL again with the expiry noted. ERROR findings (evidence
+# not readable) can never be accepted.
+#
+#   control      catalog id (see docs/CONTROLS.md)
+#   subject      finding subject; shell wildcards allowed (*, ?)
+#   reason       why the risk is accepted (shown in reports)
+#   approved_by  role or name of the approver (authorizing official, ISSO)
+#   ticket       optional change or risk record
+#   expires      YYYY-MM-DD; required
+exceptions:
+  - control: PQC-PKI-01
+    subject: "*"
+    reason: >-
+      OpenShift does not yet issue ML-DSA certificates. Tracked as a vendor
+      dependency in the POA&M; revisit at each minor upgrade.
+    approved_by: Information System Security Officer
+    ticket: RISK-0000
+    expires: "2027-06-30"

@@ -1,0 +1,34 @@
+---
+# Read rendered MachineConfigs for kubelet TLS and FIPS evidence. They also
+# contain the cluster pull secret: the role never prints or stores them, but
+# the identity running the audit can read them. Set false to skip; the
+# kubelet and FIPS controls then report ERROR (evidence not collected).
+pqc_read_machineconfigs: true
+
+# Public CA bundles to inventory. ConfigMaps only: no Secret is read.
+pqc_certificate_bundles:
+  - {source: openshift-config-managed/kube-apiserver-server-ca, key: ca-bundle.crt, purpose: Signs the API server serving certificates}
+  - {source: openshift-config-managed/default-ingress-cert, key: ca-bundle.crt, purpose: Signs the default router certificate}
+  - {source: openshift-config-managed/kubelet-serving-ca, key: ca-bundle.crt, purpose: Signs kubelet serving certificates}
+  - {source: openshift-config-managed/kube-apiserver-client-ca, key: ca-bundle.crt, purpose: Trusted for client-certificate login to the API}
+  - {source: openshift-config-managed/service-ca, key: ca-bundle.crt, purpose: Signs service serving certificates}
+  - {source: openshift-config/etcd-ca-bundle, key: ca-bundle.crt, purpose: Trusted by etcd peers and clients}
+  - {source: openshift-config/admin-kubeconfig-client-ca, key: ca-bundle.crt, purpose: Trusted for the installer admin kubeconfig}
+
+# Cluster objects read for the assessment. Read-only (k8s_info).
+pqc_discover_queries:
+  - {id: clusterversion, api_version: config.openshift.io/v1, kind: ClusterVersion, name: version}
+  - {id: infrastructure, api_version: config.openshift.io/v1, kind: Infrastructure, name: cluster}
+  - {id: apiserver, api_version: config.openshift.io/v1, kind: APIServer, name: cluster}
+  - {id: featuregate, api_version: config.openshift.io/v1, kind: FeatureGate, name: cluster}
+  - {id: clusteroperators, api_version: config.openshift.io/v1, kind: ClusterOperator}
+  - {id: ingresscontrollers, api_version: operator.openshift.io/v1, kind: IngressController, namespace: openshift-ingress-operator}
+  - {id: op_kubeapiserver, api_version: operator.openshift.io/v1, kind: KubeAPIServer, name: cluster}
+  - {id: op_openshiftapiserver, api_version: operator.openshift.io/v1, kind: OpenShiftAPIServer, name: cluster}
+  - {id: op_etcd, api_version: operator.openshift.io/v1, kind: Etcd, name: cluster}
+  - {id: op_kubecontrollermanager, api_version: operator.openshift.io/v1, kind: KubeControllerManager, name: cluster}
+  - {id: op_kubescheduler, api_version: operator.openshift.io/v1, kind: KubeScheduler, name: cluster}
+  - {id: op_authentication, api_version: operator.openshift.io/v1, kind: Authentication, name: cluster}
+  - {id: machineconfigpools, api_version: machineconfiguration.openshift.io/v1, kind: MachineConfigPool}
+  - {id: kubeletconfigs, api_version: machineconfiguration.openshift.io/v1, kind: KubeletConfig}
+  - {id: nodes, api_version: v1, kind: Node}

@@ -1,0 +1,12 @@
+{{ {
+  'schema': 'ocp-pqc-findings/v1',
+  'run_id': pqc_run_id,
+  'tool_version': pqc_report_ctx.tool_version,
+  'catalog_version': pqc_report_ctx.catalog_version,
+  'assessed_by': pqc_report_ctx.assessed_by,
+  'collected_at': pqc_facts.collected_at,
+  'cluster': pqc_facts.cluster,
+  'frameworks': pqc_assessment.frameworks,
+  'summary': pqc_summary,
+  'findings': pqc_findings
+} | to_nice_json(indent=2) }}

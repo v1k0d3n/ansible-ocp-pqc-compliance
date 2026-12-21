@@ -1,0 +1,7 @@
+{{ {
+  'schema': 'ocp-pqc-evidence/v1',
+  'run_id': pqc_run_id,
+  'note': 'Extracted fields only. Raw objects (including rendered MachineConfigs, which hold the pull secret) are never stored.',
+  'facts': pqc_facts,
+  'surfaces': pqc_report_ctx.surfaces
+} | to_nice_json(indent=2) }}

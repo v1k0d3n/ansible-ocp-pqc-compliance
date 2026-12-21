@@ -1,0 +1,40 @@
+# Verify a handshake by hand
+
+A finding is MANUAL when the configuration is right (TLS 1.3 only) but this
+OpenShift release has not been verified to offer ML-KEM. Measure it, record
+the result with the finding, and add the release to
+`mlkem_verified_releases` in `roles/assess/files/platform.yml` once confirmed.
+
+These checks need OpenSSL 3.5 or newer. Red Hat CoreOS nodes on 4.22 and 5.x
+ship it, so run them from a node.
+
+## 1. Open a shell on a node
+
+```sh
+oc debug node/<node>
+chroot /host
+```
+
+## 2. Check each surface
+
+Replace `<host>:<port>`:
+
+| Surface | Target |
+|---|---|
+| API server | `localhost:6443` (from a control-plane node) |
+| etcd | `<control-plane-node-ip>:2379` |
+| Kubelet | `<node-ip>:10250` |
+| Ingress | `<router-host>:443` (a route the router terminates: edge or reencrypt, not passthrough) |
+
+```sh
+# Must fail: TLS 1.2 refused
+openssl s_client -connect <host>:<port> -tls1_2 </dev/null 2>&1 | grep -E 'alert|Protocol'
+
+# Must succeed with the ML-KEM hybrid group
+openssl s_client -connect <host>:<port> -tls1_3 -groups X25519MLKEM768 </dev/null 2>&1 | grep 'Negotiated TLS1.3 group'
+```
+
+Expected: the first prints an alert (`alert number 70`, protocol version);
+the second prints `Negotiated TLS1.3 group: X25519MLKEM768`.
+
+On FIPS clusters use `-groups SecP256r1MLKEM768`.

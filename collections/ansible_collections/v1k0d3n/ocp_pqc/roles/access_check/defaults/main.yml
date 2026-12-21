@@ -1,0 +1,44 @@
+---
+# Which permission set to check: audit (read-only) or remediate.
+pqc_access_profile: audit
+
+# Fail the play when a required permission is missing.
+pqc_access_fail_on_missing: true
+
+# Each entry is one SelfSubjectAccessReview (the API behind `oc auth can-i`).
+# why: shown to the operator when the permission is missing. name: limits the
+# check to one object (RBAC rules with resourceNames). Keep the configmap
+# entries in step with pqc_certificate_bundles (discover role).
+pqc_access_requirements:
+  audit:
+    - {verb: get, group: config.openshift.io, resource: clusterversions, why: OpenShift version and cluster ID}
+    - {verb: get, group: config.openshift.io, resource: infrastructures, why: Platform and control-plane topology}
+    - {verb: get, group: config.openshift.io, resource: apiservers, why: Cluster TLS profile, adherence, etcd encryption}
+    - {verb: get, group: config.openshift.io, resource: featuregates, why: Feature gates that change TLS behavior}
+    - {verb: list, group: config.openshift.io, resource: clusteroperators, why: Platform health}
+    - {verb: list, group: operator.openshift.io, resource: ingresscontrollers, namespace: openshift-ingress-operator, why: Router TLS profile}
+    - {verb: get, group: operator.openshift.io, resource: kubeapiservers, why: Effective kube-apiserver TLS}
+    - {verb: get, group: operator.openshift.io, resource: openshiftapiservers, why: Effective openshift-apiserver TLS}
+    - {verb: get, group: operator.openshift.io, resource: etcds, why: Effective etcd TLS}
+    - {verb: get, group: operator.openshift.io, resource: kubecontrollermanagers, why: Effective kube-controller-manager TLS}
+    - {verb: get, group: operator.openshift.io, resource: kubeschedulers, why: Effective kube-scheduler TLS}
+    - {verb: get, group: operator.openshift.io, resource: authentications, why: Effective OAuth server and OAuth API server TLS}
+    - {verb: list, group: machineconfiguration.openshift.io, resource: machineconfigpools, why: Pools, their running configuration and labels}
+    - {verb: list, group: machineconfiguration.openshift.io, resource: kubeletconfigs, why: Kubelet TLS profiles}
+    - {verb: get, group: machineconfiguration.openshift.io, resource: machineconfigs, why: Kubelet TLS and FIPS from rendered configs (also exposes the pull secret)}
+    - {verb: list, group: "", resource: nodes, why: Node roles and running configuration}
+    - {verb: get, group: "", resource: configmaps, namespace: openshift-config-managed, name: kube-apiserver-server-ca, why: CA bundle (public certificates only)}
+    - {verb: get, group: "", resource: configmaps, namespace: openshift-config-managed, name: default-ingress-cert, why: CA bundle (public certificates only)}
+    - {verb: get, group: "", resource: configmaps, namespace: openshift-config-managed, name: kubelet-serving-ca, why: CA bundle (public certificates only)}
+    - {verb: get, group: "", resource: configmaps, namespace: openshift-config-managed, name: kube-apiserver-client-ca, why: CA bundle (public certificates only)}
+    - {verb: get, group: "", resource: configmaps, namespace: openshift-config-managed, name: service-ca, why: CA bundle (public certificates only)}
+    - {verb: get, group: "", resource: configmaps, namespace: openshift-config, name: etcd-ca-bundle, why: CA bundle (public certificates only)}
+    - {verb: get, group: "", resource: configmaps, namespace: openshift-config, name: admin-kubeconfig-client-ca, why: CA bundle (public certificates only)}
+  # Preliminary: remediation playbooks are not part of this release yet.
+  remediate:
+    - {verb: patch, group: config.openshift.io, resource: apiservers, why: Set the cluster TLS profile}
+    - {verb: patch, group: operator.openshift.io, resource: ingresscontrollers, namespace: openshift-ingress-operator, why: Set the router TLS profile}
+    - {verb: create, group: machineconfiguration.openshift.io, resource: kubeletconfigs, why: Create kubelet TLS profiles}
+    - {verb: patch, group: machineconfiguration.openshift.io, resource: kubeletconfigs, why: Change existing kubelet TLS profiles}
+    - {verb: delete, group: machineconfiguration.openshift.io, resource: kubeletconfigs, why: Roll back kubelet TLS profiles}
+    - {verb: patch, group: machineconfiguration.openshift.io, resource: machineconfigpools, why: Add missing pool selector labels}

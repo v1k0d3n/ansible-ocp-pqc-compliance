@@ -1,0 +1,20 @@
+---
+# Offline end-to-end test: synthetic facts -> assess -> report -> compare.
+# No cluster needed. Run: just check  (CI runs it too).
+#   ansible-playbook tests/integration/render.yml -e facts_file=<json> -e pqc_report_dir=<dir> -e pqc_run_id=<id>
+- name: Render reports from synthetic facts
+  hosts: localhost
+  gather_facts: false
+  vars:
+    pqc_exceptions_file: "{{ playbook_dir }}/exceptions.yml"
+    pqc_access: {user: test-user}
+  tasks:
+    - name: Load facts
+      ansible.builtin.set_fact:
+        pqc_facts: "{{ lookup('ansible.builtin.file', facts_file) | from_json }}"
+    - name: Assess
+      ansible.builtin.include_role:
+        name: v1k0d3n.ocp_pqc.assess
+    - name: Report
+      ansible.builtin.include_role:
+        name: v1k0d3n.ocp_pqc.report

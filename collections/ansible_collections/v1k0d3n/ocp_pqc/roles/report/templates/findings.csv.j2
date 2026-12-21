@@ -1,0 +1,9 @@
+{{ ['finding_id','control_id','title','category','severity','scored','status','subject','observed','expected','note','vulnerabilities','nist_800_53','remediation','vendor_dependency','exception_approved_by','exception_expires'] | v1k0d3n.ocp_pqc.pqc_csv_row }}
+{% for f in pqc_findings %}
+{% set ctl = pqc_report_ctx.controls[f.control_id] %}
+{% set exc = f.exception | default({}) %}
+{{ [f.id, f.control_id, f.title, f.category, f.severity, f.scored, f.status, f.subject, f.observed, f.expected, f.note,
+    f.vulnerabilities, ctl.references | selectattr('framework','equalto','nist_800_53') | map(attribute='ref') | list,
+    ctl.remediation.summary, ctl.remediation.vendor_dependency | default(false), exc.approved_by | default(''), exc.expires | default('')]
+   | v1k0d3n.ocp_pqc.pqc_csv_row }}
+{% endfor %}

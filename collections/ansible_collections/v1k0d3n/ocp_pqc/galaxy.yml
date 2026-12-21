@@ -1,0 +1,17 @@
+---
+namespace: v1k0d3n
+name: ocp_pqc
+version: 0.1.0
+readme: README.md
+authors:
+  - ansible-ocp-pqc-compliance contributors
+description: >-
+  Audit, report and track OpenShift (4.x and 5.x) post-quantum cryptography
+  posture against NIST and related frameworks.
+license:
+  - Apache-2.0
+tags: [openshift, kubernetes, security, compliance, pqc, tls, nist]
+dependencies:
+  kubernetes.core: ">=5.0.0"
+repository: https://github.com/v1k0d3n/ansible-ocp-pqc-compliance
+build_ignore: []

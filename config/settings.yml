@@ -1,0 +1,32 @@
+---
+# Settings for audit.yml. Values here can be overridden with -e or, in AAP,
+# with extra variables or a survey.
+
+# Frameworks whose references appear in reports (see
+# collections/ansible_collections/v1k0d3n/ocp_pqc/roles/assess/files/frameworks.yml).
+# Add cnsa_2_0 for National Security Systems.
+pqc_frameworks:
+  - nist_800_53
+  - nist_800_52
+  - nist_800_131a
+  - nist_ir_8547
+  - fips_203
+  - fips_204
+  - fips_205
+  - omb_m_26_15
+  - rfc_8996
+
+# Score FIPS mode as required.
+pqc_require_fips: false
+
+# Read rendered MachineConfigs for kubelet TLS and FIPS evidence. They hold
+# the cluster pull secret; nothing from them is printed or stored.
+pqc_read_machineconfigs: true
+
+# Where reports go (git-ignored). Formats: json, md, html, csv, poam,
+# break-glass (restore commands for the configuration at audit time).
+pqc_report_dir: "{{ playbook_dir }}/reports"
+pqc_report_formats: [json, md, html, csv, poam, break-glass]
+
+# Fail the run after writing reports when scored findings are open.
+pqc_fail_on_open: false

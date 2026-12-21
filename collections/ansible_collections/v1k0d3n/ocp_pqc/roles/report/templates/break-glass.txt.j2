@@ -1,0 +1,53 @@
+{% set api = pqc_facts.apiserver %}
+# Break-glass restore point
+# Run {{ pqc_run_id }} | OpenShift {{ (pqc_facts.cluster | default({}, true)).version | default('unknown') }} | cluster {{ (pqc_facts.cluster | default({}, true)).cluster_id | default('unknown') }}
+# Captured {{ pqc_facts.collected_at }}: the TLS configuration as it was when this audit ran.
+# Use these commands to put it back if a later change breaks the cluster.
+# See docs/BREAK-GLASS.md first. Keep this file outside the cluster.
+
+## 1. API reachable (normal path)
+
+{% if api is none %}
+# APIServer could not be read in this run: no restore command recorded.
+{% elif api.tls_profile %}
+oc patch apiserver cluster --type=json -p '{{ [{"op": "add", "path": "/spec/tlsSecurityProfile", "value": api.tls_profile}] | to_json }}'
+{% else %}
+# The APIServer profile was unset (platform default).
+oc patch apiserver cluster --type=json -p '[{"op":"remove","path":"/spec/tlsSecurityProfile"}]'
+{% endif %}
+{% for ic in pqc_facts.ingresscontrollers | default([], true) %}
+{% if ic.spec_profile %}
+oc patch ingresscontroller {{ ic.name }} -n openshift-ingress-operator --type=json -p '{{ [{"op": "add", "path": "/spec/tlsSecurityProfile", "value": ic.spec_profile}] | to_json }}'
+{% else %}
+oc patch ingresscontroller {{ ic.name }} -n openshift-ingress-operator --type=json -p '[{"op":"remove","path":"/spec/tlsSecurityProfile"}]'
+{% endif %}
+{% endfor %}
+{% for kc in pqc_facts.kubeletconfigs | default([], true) %}
+{% if kc.profile %}
+oc patch kubeletconfig {{ kc.name }} --type=json -p '{{ [{"op": "add", "path": "/spec/tlsSecurityProfile", "value": kc.profile}] | to_json }}'
+{% else %}
+# kubeletconfig {{ kc.name }} had no TLS profile:
+oc patch kubeletconfig {{ kc.name }} --type=json -p '[{"op":"remove","path":"/spec/tlsSecurityProfile"}]'
+{% endif %}
+{% endfor %}
+# KubeletConfigs that existed at audit time: {{ (pqc_facts.kubeletconfigs | default([], true) | map(attribute='name') | join(', ')) or 'none' }}
+# Delete any KubeletConfig created after this run to undo it (each change reboots the pool's nodes).
+{% if pqc_facts.kubeletconfigs is none %}
+# KubeletConfigs could not be read in this run.
+{% endif %}
+
+## 2. API unreachable from outside: run on a control-plane node
+
+# ssh core@<control-plane-node>   (or the node console)
+# sudo -i
+export KUBECONFIG=/etc/kubernetes/static-pod-resources/kube-apiserver-certs/secrets/node-kubeconfigs/localhost-recovery.kubeconfig
+{% if api is not none %}
+{% if api.tls_profile %}
+oc patch apiserver cluster --type=json -p '{{ [{"op": "add", "path": "/spec/tlsSecurityProfile", "value": api.tls_profile}] | to_json }}'
+{% else %}
+oc patch apiserver cluster --type=json -p '[{"op":"remove","path":"/spec/tlsSecurityProfile"}]'
+{% endif %}
+{% endif %}
+oc get clusteroperator kube-apiserver -w
+# If localhost-recovery.kubeconfig also fails, kube-apiserver is not running on
+# that node. Do not edit static pod manifests: open a Red Hat support case.

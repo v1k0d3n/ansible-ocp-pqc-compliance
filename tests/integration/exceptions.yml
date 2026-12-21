@@ -1,0 +1,8 @@
+---
+exceptions:
+  - control: PQC-DAR-01
+    subject: "apiserver/*"
+    reason: Encryption at rest is scheduled for the next change window.
+    approved_by: Test approver
+    ticket: TEST-1
+    expires: "2099-12-31"

@@ -1,0 +1,15 @@
+---
+profile: production
+exclude_paths:
+  - .venv/
+  - .ansible/
+  - reports/
+  - .github/
+  - rbac/
+  - execution-environment.yml
+  - tests/
+offline: true
+skip_list:
+  # The roles share one collection-wide prefix (pqc_) on purpose: facts flow
+  # from discover to assess to report, and users set one family of variables.
+  - var-naming[no-role-prefix]

@@ -1,0 +1,18 @@
+---
+# Assess PQC cryptographic posture and write reports. Read-only.
+#   ansible-playbook audit.yml
+#   ansible-playbook audit.yml -e '{"pqc_frameworks": ["nist_800_53", "cnsa_2_0"]}'
+# Settings: config/settings.yml. Risk acceptances: config/exceptions.yml.
+- name: Audit OpenShift PQC posture
+  hosts: localhost
+  gather_facts: false
+  vars_files:
+    - config/settings.yml
+  roles:
+    - role: v1k0d3n.ocp_pqc.access_check
+      vars:
+        pqc_access_profile: audit
+        pqc_access_fail_on_missing: false
+    - role: v1k0d3n.ocp_pqc.discover
+    - role: v1k0d3n.ocp_pqc.assess
+    - role: v1k0d3n.ocp_pqc.report
