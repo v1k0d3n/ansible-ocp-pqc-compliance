@@ -10,7 +10,8 @@ DEFAULTS=collections/ansible_collections/v1k0d3n/ocp_pqc/roles/access_check/defa
 command -v oc >/dev/null || { echo "oc not found" >&2; exit 2; }
 [[ -x .venv/bin/python ]] || { echo "No .venv yet. Run: just setup" >&2; exit 2; }
 
-echo "Identity: $(oc whoami 2>&1)"
+WHO=$(oc whoami 2>&1) || { echo "Not logged in: $WHO" >&2; echo "Run: just login https://api.<cluster>:6443" >&2; exit 2; }
+echo "Identity: $WHO"
 LINES=$(.venv/bin/python - "$DEFAULTS" "$PROFILE" <<'EOF'
 import sys, yaml
 reqs = yaml.safe_load(open(sys.argv[1]))["pqc_access_requirements"]
@@ -19,12 +20,12 @@ if sys.argv[2] not in reqs:
 for r in reqs[sys.argv[2]]:
     res = r["resource"] + ("." + r["group"] if r["group"] else "")
     res += ("/" + r["name"]) if r.get("name") else ""
-    print("\t".join([r["verb"], res, r.get("namespace", ""), r["why"]]))
+    print("|".join([r["verb"], res, r.get("namespace", ""), r["why"]]))  # | is not IFS whitespace: empty fields survive
 EOF
 ) || exit 2
 
 MISSING=0
-while IFS=$'\t' read -r verb res ns why; do
+while IFS='|' read -r verb res ns why; do
   args=("$verb" "$res"); [[ -n $ns ]] && args+=(-n "$ns")
   if ans=$(oc auth can-i "${args[@]}" 2>&1) && [[ $ans == yes* ]]; then
     printf '  yes  oc auth can-i %s\n' "${args[*]}"
