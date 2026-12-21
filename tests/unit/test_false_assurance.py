@@ -309,6 +309,16 @@ def test_date_only_expiry_lasts_through_that_day(catalog, platform):
 
 # ------------------------------------------------------------- output safety
 
+def test_manifest_entry_lookup():
+    from ansible_collections.v1k0d3n.ocp_pqc.plugins.filter.pqc import pqc_manifest_entry
+    h = "a" * 64
+    text = f"{'b' * 64}  findings.json.bak\n{h}  findings.json\n"
+    assert pqc_manifest_entry(text, "findings.json") == h
+    assert pqc_manifest_entry(text, "evidence.json") == ""
+    assert pqc_manifest_entry(None, "findings.json") == ""
+    assert pqc_manifest_entry("zz  findings.json", "findings.json") == ""
+
+
 def test_csv_cells_cannot_be_formulas():
     from ansible_collections.v1k0d3n.ocp_pqc.plugins.filter.pqc import pqc_csv_row
     row = pqc_csv_row(['=HYPERLINK("http://x")', "+1", "-2", "@a", "safe"])

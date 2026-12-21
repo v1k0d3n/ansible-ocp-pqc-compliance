@@ -17,10 +17,52 @@
     fail_msg: "Found {{ pqc_run_ids | length }} run(s) in {{ pqc_report_dir }}. Run the audit again after a change, then compare."
     quiet: true
 
+- name: Name the run folders
+  ansible.builtin.set_fact:
+    pqc_cmp_dirs:
+      - "{{ pqc_report_dir }}/{{ pqc_compare_before or pqc_run_ids[-2] }}"
+      - "{{ pqc_report_dir }}/{{ pqc_compare_after or pqc_run_ids[-1] }}"
+
+- name: Hash findings.json in both runs
+  ansible.builtin.stat:
+    path: "{{ item }}/findings.json"
+    checksum_algorithm: sha256
+  loop: "{{ pqc_cmp_dirs }}"
+  register: pqc_cmp_hash
+
+- name: Read each run's SHA256SUMS.txt
+  ansible.builtin.set_fact:
+    pqc_cmp_recorded: >-
+      {{ pqc_cmp_recorded | default([]) + [
+           lookup('ansible.builtin.file', item ~ '/SHA256SUMS.txt', errors='ignore')
+           | v1k0d3n.ocp_pqc.pqc_manifest_entry('findings.json') ] }}
+  loop: "{{ pqc_cmp_dirs }}"
+
+- name: Stop when findings.json does not match its recorded checksum
+  ansible.builtin.assert:
+    that: pqc_cmp_recorded[idx] == '' or pqc_cmp_recorded[idx] == item.stat.checksum
+    fail_msg: >-
+      {{ item.item }}/findings.json does not match SHA256SUMS.txt: it was changed
+      after the audit wrote it. Not comparing.
+    quiet: true
+  loop: "{{ pqc_cmp_hash.results }}"
+  loop_control:
+    index_var: idx
+    label: "{{ item.item | basename }}"
+
+- name: Warn when a run has no checksum manifest
+  ansible.builtin.debug:
+    msg: "WARNING: {{ item.item | basename }} has no SHA256SUMS.txt entry for findings.json (older run); its integrity is not verified."
+  loop: "{{ pqc_cmp_hash.results }}"
+  loop_control:
+    index_var: idx
+    label: "{{ item.item | basename }}"
+  when: pqc_cmp_recorded[idx] == ''
+
 - name: Load both runs
   ansible.builtin.set_fact:
-    pqc_before: "{{ lookup('ansible.builtin.file', pqc_report_dir ~ '/' ~ (pqc_compare_before or pqc_run_ids[-2]) ~ '/findings.json') | from_json }}"
-    pqc_after: "{{ lookup('ansible.builtin.file', pqc_report_dir ~ '/' ~ (pqc_compare_after or pqc_run_ids[-1]) ~ '/findings.json') | from_json }}"
+    pqc_before: "{{ lookup('ansible.builtin.file', pqc_cmp_dirs[0] ~ '/findings.json') | from_json }}"
+    pqc_after: "{{ lookup('ansible.builtin.file', pqc_cmp_dirs[1] ~ '/findings.json') | from_json }}"
 
 - name: Warn when the runs are from different clusters
   ansible.builtin.debug:
@@ -52,6 +94,17 @@
     - {src: changes.md.j2, dest: "changes-since-{{ pqc_before.run_id }}.md"}
     - {src: changes.json.j2, dest: "changes-since-{{ pqc_before.run_id }}.json"}
 
+- name: Write the checksum manifest for the change report
+  ansible.builtin.include_role:
+    name: v1k0d3n.ocp_pqc.report
+    tasks_from: checksums.yml
+  vars:
+    pqc_sum_dir: "{{ pqc_report_dir }}/{{ pqc_after.run_id }}"
+    pqc_sum_files:
+      - "changes-since-{{ pqc_before.run_id }}.md"
+      - "changes-since-{{ pqc_before.run_id }}.json"
+    pqc_sum_name: "SHA256SUMS-changes-since-{{ pqc_before.run_id }}.txt"
+
 - name: Show the changes
   ansible.builtin.debug:
     msg:
@@ -60,3 +113,4 @@
       - "Risk-accepted {{ pqc_diff.accepted | length }}, no longer assessed {{ pqc_diff.no_longer_assessed | length }} (not fixes)"
       - "Open (scored): {{ pqc_before.summary.open_total }} -> {{ pqc_after.summary.open_total }}"
       - "Report: {{ pqc_report_dir }}/{{ pqc_after.run_id }}/changes-since-{{ pqc_before.run_id }}.md"
+      - "SHA-256 of {{ pqc_sum_result.file }}: {{ pqc_sum_result.sha256 }}"

@@ -87,8 +87,17 @@ def pqc_csv_row(values):
     return buf.getvalue()
 
 
+def pqc_manifest_entry(text, name):
+    """SHA-256 recorded for `name` in a sha256sum-format manifest, or '' if absent."""
+    for line in str(text or "").splitlines():
+        digest, sep, fname = line.partition("  ")
+        if sep and fname.lstrip("*") == name and len(digest) == 64 and all(c in "0123456789abcdef" for c in digest):
+            return digest
+    return ""
+
+
 class FilterModule(object):
     def filters(self):
         return {f.__name__: _wrap(f) for f in (
             pqc_build_facts, pqc_evaluate, pqc_summarize, pqc_compare, pqc_surfaces, pqc_classify_cipher,
-            pqc_access_line, pqc_csv_row, pqc_deadlines)}
+            pqc_access_line, pqc_csv_row, pqc_deadlines, pqc_manifest_entry)}

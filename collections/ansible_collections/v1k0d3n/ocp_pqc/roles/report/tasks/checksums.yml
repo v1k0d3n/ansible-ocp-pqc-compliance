@@ -1,0 +1,42 @@
+---
+# Write a SHA-256 manifest for files this run created, in the standard format
+# ("<hash>  <file>"), so auditors can check them later with:
+#   sha256sum -c <manifest>          (Linux)
+#   shasum -a 256 -c <manifest>      (macOS)
+# Inputs: pqc_sum_dir (folder), pqc_sum_files (names in it), pqc_sum_name.
+- name: Hash the files written for {{ pqc_sum_name }}
+  ansible.builtin.stat:
+    path: "{{ pqc_sum_dir }}/{{ item }}"
+    checksum_algorithm: sha256
+    get_checksum: true
+  loop: "{{ pqc_sum_files | sort }}"
+  register: pqc_sum_stat
+
+- name: Stop if a file to hash is missing
+  ansible.builtin.assert:
+    that: pqc_sum_stat.results | rejectattr('stat.exists') | list | length == 0
+    fail_msg: "Missing: {{ pqc_sum_stat.results | rejectattr('stat.exists') | map(attribute='item') | join(', ') }}"
+    quiet: true
+
+- name: Write {{ pqc_sum_name }}
+  ansible.builtin.copy:
+    content: |
+      {% for r in pqc_sum_stat.results %}
+      {{ r.stat.checksum }}  {{ r.item }}
+      {% endfor %}
+    dest: "{{ pqc_sum_dir }}/{{ pqc_sum_name }}"
+    mode: "0400"
+  register: pqc_sum_written
+
+- name: Hash the manifest itself, {{ pqc_sum_name }}
+  ansible.builtin.stat:
+    path: "{{ pqc_sum_dir }}/{{ pqc_sum_name }}"
+    checksum_algorithm: sha256
+  register: pqc_sum_self
+
+- name: Record the manifest hash
+  ansible.builtin.set_fact:
+    pqc_sum_result:
+      file: "{{ pqc_sum_name }}"
+      sha256: "{{ pqc_sum_self.stat.checksum }}"
+      files: "{{ pqc_sum_stat.results | length }}"

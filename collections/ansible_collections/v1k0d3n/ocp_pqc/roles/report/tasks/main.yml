@@ -38,6 +38,14 @@
   loop_control:
     label: "{{ item.dest }}"
   when: item.format in pqc_report_formats
+  register: pqc_written
+
+- name: Write the checksum manifest (SHA256SUMS.txt)
+  ansible.builtin.include_tasks: checksums.yml
+  vars:
+    pqc_sum_dir: "{{ pqc_report_dir }}/{{ pqc_run_id }}"
+    pqc_sum_files: "{{ pqc_written.results | rejectattr('skipped', 'defined') | map(attribute='item.dest') | list }}"
+    pqc_sum_name: SHA256SUMS.txt
 
 - name: Mark this run as the latest
   ansible.builtin.copy:
@@ -51,10 +59,18 @@
       pqc_run_id: "{{ pqc_run_id }}"
       pqc_cluster_version: "{{ (pqc_facts.cluster | default({}, true)).version | default('unknown') }}"
       pqc_summary: "{{ pqc_summary }}"
+      pqc_manifest_sha256: "{{ pqc_sum_result.sha256 }}"
 
 - name: Show the result
   ansible.builtin.debug:
     msg: "{{ lookup('ansible.builtin.template', 'summary.txt.j2', template_vars={}) | split('\n') }}"
+
+- name: Show the checksum manifest hash (record it outside this folder)
+  ansible.builtin.debug:
+    msg:
+      - "{{ pqc_sum_result.files }} files hashed: {{ pqc_report_dir }}/{{ pqc_run_id }}/SHA256SUMS.txt"
+      - "SHA-256 of SHA256SUMS.txt: {{ pqc_sum_result.sha256 }}"
+      - "Verify later: cd {{ pqc_report_dir }}/{{ pqc_run_id }} && sha256sum -c SHA256SUMS.txt   (macOS: shasum -a 256 -c SHA256SUMS.txt)"
 
 - name: Fail when scored findings are open (pqc_fail_on_open)
   ansible.builtin.fail:

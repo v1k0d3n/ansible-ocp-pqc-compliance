@@ -38,4 +38,17 @@ grep -q -i 'auths\|PULL-SECRET' -r "$R" && fail "pull secret material in reports
 .venv/bin/ansible-playbook compare.yml -e pqc_report_dir="$R" -e pqc_compare_before="$B" -e pqc_compare_after="$M" >"$OUT/cmp.log" 2>&1 \
   || { cat "$OUT/cmp.log"; fail "compare"; }
 grep -q 'PQC-TLS-01:kube-apiserver' "$R/$M/changes-since-$B.md" || fail "compare lacks resolved TLS-01"
-echo "render test: ok (3 scenarios, 7 formats, compare)"
+
+# Checksum manifests: every written file listed, verifiable with the system tool.
+sumcheck() { if command -v sha256sum >/dev/null; then sha256sum -c "$1"; else shasum -a 256 -c "$1"; fi; }
+[[ $(wc -l < "$R/$B/SHA256SUMS.txt") -eq 7 ]] || fail "SHA256SUMS.txt does not list 7 files"
+(cd "$R/$B" && sumcheck SHA256SUMS.txt >/dev/null) || fail "SHA256SUMS.txt does not verify"
+(cd "$R/$M" && sumcheck "SHA256SUMS-changes-since-$B.txt" >/dev/null) || fail "change manifest does not verify"
+grep -q 'SHA-256 of SHA256SUMS.txt: [0-9a-f]\{64\}' "$OUT/modern.log" || fail "manifest hash not shown"
+# An edited findings.json is detected, and compare refuses to use it.
+chmod u+w "$R/$O/findings.json"; echo ' ' >> "$R/$O/findings.json"
+(cd "$R/$O" && sumcheck SHA256SUMS.txt >/dev/null 2>&1) && fail "edited file still verifies"
+.venv/bin/ansible-playbook compare.yml -e pqc_report_dir="$R" -e pqc_compare_before="$O" -e pqc_compare_after="$M" >"$OUT/cmp2.log" 2>&1 \
+  && fail "compare accepted an edited findings.json"
+grep -q 'does not match SHA256SUMS.txt' "$OUT/cmp2.log" || { cat "$OUT/cmp2.log"; fail "compare gave the wrong reason"; }
+echo "render test: ok (3 scenarios, 7 formats, compare, checksums)"

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Every run writes SHA256SUMS.txt (sha256sum format) for the files it
+  created and prints the manifest's own hash. compare writes one for the
+  change report and refuses runs whose findings.json no longer matches.
+  New recipe: just verify-report.
 - No PASS without evidence. Failed reads (such as 403), empty lists,
   unparseable certificate bundles, ingress status not yet published, pools
   mid-update and unsupportedConfigOverrides now give ERROR or MANUAL instead

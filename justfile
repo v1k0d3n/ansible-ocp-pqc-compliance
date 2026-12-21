@@ -76,6 +76,16 @@ audit-fips: _venv
 compare *args: _venv
     {{ play }} compare.yml "$@"
 
+# Check a run's files against its SHA256SUMS*.txt manifests (default: newest run)
+[group('audit')]
+verify-report run="":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    run="{{ run }}"; [[ -n $run ]] || run=$(cat reports/LATEST)
+    cd "reports/$run"
+    if command -v sha256sum >/dev/null; then sum=(sha256sum -c); else sum=(shasum -a 256 -c); fi
+    for m in SHA256SUMS*.txt; do echo "== $m (SHA-256 $("${sum[0]}" $([[ ${sum[0]} == shasum ]] && echo "-a 256") "$m" | cut -d' ' -f1))"; "${sum[@]}" "$m"; done
+
 # List audit runs
 [group('reports')]
 reports:

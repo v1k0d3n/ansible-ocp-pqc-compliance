@@ -56,6 +56,7 @@ Each run also writes these files to `reports/<run>/`:
 | `findings.json`, `findings.csv` | Automation, SIEM, spreadsheets | [findings.json](docs/sample/findings.json) |
 | `break-glass.txt` | Commands that restore the cluster's TLS settings as they were at audit time | [break-glass.txt](docs/sample/break-glass.txt) |
 | `evidence.json` | The raw evidence behind each finding | |
+| `SHA256SUMS.txt` | Proving the files weren't changed later: `just verify-report` ([how](docs/REPORTS.md#checksums-integrity)) | |
 
 ## What it checks, and what it doesn't
 
