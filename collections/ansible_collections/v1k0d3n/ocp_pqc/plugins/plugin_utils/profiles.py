@@ -213,7 +213,7 @@ def extract_uses(bom):
             detail = "not applicable"  # trust roots, not a protocol endpoint
         else:
             detail = "no"
-        uses.add(subject, "inventory", subject, has_purpose=bool(p.get("purpose") or svc.get("description")),
+        uses.add(subject, "inventory", "inventory entry", has_purpose=bool(p.get("purpose") or svc.get("description")),
                  has_where_used=bool(p.get("where-used") or svc.get("endpoints")),
                  protocol_detail=detail, not_assessed=p.get("not-assessed"))
 

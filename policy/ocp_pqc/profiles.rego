@@ -440,7 +440,7 @@ candidates contains c if {
 	some si, svc in svcs
 	subject := svc_subject(svc)
 	c := cand(
-		subject, "inventory", subject, {
+		subject, "inventory", "inventory entry", {
 			"has_purpose": either(prop(svc, "purpose"), get(svc, "description")),
 			"has_where_used": either(prop(svc, "where-used"), get(svc, "endpoints")),
 			"protocol_detail": protocol_detail(si, svc),

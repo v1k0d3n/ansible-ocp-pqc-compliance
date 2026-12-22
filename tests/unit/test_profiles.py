@@ -139,11 +139,14 @@ def test_pci_inventory(platform):
     raw = make_raw()
     raw["op_etcd"] = {"failed": False, "failed_when_result": False, "changed": False}
     res = judge(bom_for(raw, platform), "pci-dss-12.3.3", "2026-12-22")
-    assert verdict(res, "inventory", "etcd") == "unknown"  # not read
-    assert verdict(res, "inventory", "sshd/master") == "unknown"  # key exchange not measured
-    assert verdict(res, "inventory", "kube-apiserver") == "allowed"
+    assert verdict(res, "inventory", "inventory entry", "etcd") == "unknown"  # not read
+    assert verdict(res, "inventory", "inventory entry", "sshd/master") == "unknown"  # key exchange not measured
+    assert verdict(res, "inventory", "inventory entry", "kube-apiserver") == "allowed"
     assert {m["id"] for m in res["manual"]} == {"monitoring", "plan", "annual-review"}
     assert {r["kind"] for r in res["results"]} == {"inventory"}  # algorithms are out of scope
+    # One row per result, listing its services: the item is not repeated as the place.
+    assert all(g["name"] == "inventory entry" for g in res["groups"])
+    assert len(res["groups"]) == len({(g["verdict"], g["rule"]) for g in res["groups"]})
 
 
 def test_unmatched_use_is_not_judged_never_allowed():

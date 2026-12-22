@@ -8,7 +8,7 @@
 | Evidence collected | 2026-12-21T00:00:00Z |
 | Handshake measurement | not run (opt-in: just audit-measure) |
 | Assessed by | test-user |
-| Tool / catalog | ocp_pqc 0.1.0 / catalog 2026.12.1 |
+| Tool / catalog | ocp_pqc 0.2.0 / catalog 2026.12.1 |
 | Frameworks | NIST SP 800-53 Rev. 5, NIST SP 800-52 Rev. 2, NIST SP 800-131A Rev. 2, NIST IR 8547, FIPS 203, FIPS 204, FIPS 205, OMB M-26-15, RFC 8996 |
 | Run | sample |
 
