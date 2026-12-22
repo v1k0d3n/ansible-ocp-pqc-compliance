@@ -1,0 +1,40 @@
+---
+# Profile report for score_cbom.yml: any CBOM, judged by the dated profiles.
+- name: Name this scoring run
+  ansible.builtin.set_fact:
+    pqc_score_dir: "{{ pqc_report_dir }}/cbom-score-{{ now(utc=true).strftime('%Y%m%dT%H%M%SZ') }}"
+
+- name: Create the run directory
+  ansible.builtin.file:
+    path: "{{ pqc_score_dir }}"
+    state: directory
+    mode: "0700"
+
+- name: Write the profile reports
+  ansible.builtin.template:
+    src: "{{ item.src }}"
+    dest: "{{ pqc_score_dir }}/{{ item.dest }}"
+    mode: "0600"
+    lstrip_blocks: true
+  loop:
+    - {src: score.md.j2, dest: profiles.md}
+    - {src: score.json.j2, dest: profiles.json}
+  loop_control:
+    label: "{{ item.dest }}"
+  register: pqc_written
+
+- name: Write the checksum manifest (SHA256SUMS.txt)
+  ansible.builtin.include_tasks: checksums.yml
+  vars:
+    pqc_sum_dir: "{{ pqc_score_dir }}"
+    pqc_sum_files: "{{ pqc_written.results | map(attribute='item.dest') | list }}"
+    pqc_sum_name: SHA256SUMS.txt
+
+- name: Show the result
+  ansible.builtin.debug:
+    msg: |-
+      Scored {{ pqc_cbom_file }} ({{ pqc_cbom.components | default([]) | length }} components)
+      {% for p in pqc_profile_results %}
+      {{ p.title }}: worst result "{{ p.labels[p.worst] }}"
+      {% endfor %}
+      Report: {{ pqc_score_dir }}/profiles.md

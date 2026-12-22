@@ -111,6 +111,11 @@ FIPS 203/204/205 and OMB M-26-15, and optionally CNSA 2.0. The report shows
 the deadlines that apply to each open finding. Every check is described in
 [docs/CONTROLS.md](docs/CONTROLS.md).
 
+The report also judges the CBOM against dated framework profiles: NIST IR
+8547, U.S. federal (OMB M-26-15), BSI TR-02102 and the EU PQC roadmap, plus
+PCI DSS 12.3.3 if you turn it on. Each shows what is allowed today and what
+changes on which date. See [docs/PROFILES.md](docs/PROFILES.md).
+
 ## Before you fix anything
 
 Take an etcd backup and keep `break-glass.txt` from your latest run somewhere
@@ -129,6 +134,7 @@ and rollback, use [ocp-pqc-upgrades](https://github.com/v1k0d3n/ocp-pqc-upgrades
 | Run it in Ansible Automation Platform | [docs/AAP.md](docs/AAP.md) |
 | Understand statuses, accept a risk, compare runs | [docs/REPORTS.md](docs/REPORTS.md) |
 | See every control and its references | [docs/CONTROLS.md](docs/CONTROLS.md) |
+| Choose framework profiles, score a vendor's CBOM | [docs/PROFILES.md](docs/PROFILES.md) |
 | Recover from a change that went wrong | [docs/BREAK-GLASS.md](docs/BREAK-GLASS.md) |
 | Confirm a result with `openssl` on a node | [docs/VERIFY.md](docs/VERIFY.md) |
 | Contribute, run the tests | [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) |

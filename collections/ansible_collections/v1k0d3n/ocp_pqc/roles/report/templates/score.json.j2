@@ -1,0 +1,7 @@
+{{ {
+  'schema': 'ocp-pqc-profiles/v1',
+  'cbom_file': pqc_cbom_file | basename,
+  'cbom_serial': pqc_cbom.serialNumber | default(none),
+  'cbom_timestamp': (pqc_cbom.metadata | default({})).timestamp | default(none),
+  'profiles': pqc_profile_results
+} | to_nice_json(indent=2) }}

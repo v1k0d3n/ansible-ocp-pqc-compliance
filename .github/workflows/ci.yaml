@@ -46,7 +46,7 @@ jobs:
       - name: Unit tests
         run: .venv/bin/pytest
       - name: Syntax check
-        run: .venv/bin/ansible-playbook --syntax-check access_check.yml audit.yml compare.yml
+        run: .venv/bin/ansible-playbook --syntax-check access_check.yml audit.yml compare.yml score_cbom.yml
       - name: ansible-test sanity
         working-directory: collections/ansible_collections/v1k0d3n/ocp_pqc
         run: ../../../../.venv/bin/ansible-test sanity --venv --python ${{ matrix.python }}

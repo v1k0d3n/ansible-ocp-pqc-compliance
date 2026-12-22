@@ -580,6 +580,203 @@ oc apply -f kubeletconfig-&lt;pool&gt;.yaml   # spec.tlsSecurityProfile: {type: 
 <table><thead><tr><th>Finding</th><th>Reason</th><th>Approved by</th><th>Ticket</th><th>Expires</th></tr></thead><tbody>
 <tr><td>PQC-DAR-01:apiserver/cluster</td><td>Encryption at rest is scheduled for the next change window.</td><td>Test approver</td><td>TEST-1</td><td>2099-12-31</td></tr></tbody></table>
 
+<h2>Framework profiles (dated)</h2>
+<p class="small">Each profile judges the cryptography in <code>cbom.json</code> against one framework's dates, as of 2026-12-21. Wording is this tool's summary of the source; check the cited section before relying on it. "Needs evidence" means the inventory does not show the algorithm in use: it is never counted as meeting the framework.</p>
+<table><thead><tr><th>Profile</th><th>Worst result</th><th>Counts</th><th>Next change</th></tr></thead><tbody>
+<tr><td><a href="#profile-nist-ir-8547">NIST IR 8547 transition to post-quantum cryptography</a></td><td class="st MANUAL">needs evidence</td>
+<td class="small">needs evidence: 9; approved: 20</td>
+<td class="small">2031-01-01: 20 → deprecated</td></tr>
+<tr><td><a href="#profile-us-federal">U.S. federal PQC migration (OMB M-26-15, EO 14412)</a></td><td class="st MANUAL">needs evidence</td>
+<td class="small">needs evidence: 9; migrate by the deadline: 21; meets: 9</td>
+<td class="small">2030-01-03: 1 → past the deadline</td></tr>
+<tr><td><a href="#profile-bsi-tr-02102">BSI TR-02102 (Germany) cryptographic recommendations</a></td><td class="st FAIL">not recommended</td>
+<td class="small">not recommended: 37; needs review: 19; recommended: 77</td>
+<td class="small">2032-01-01: 47 → not recommended</td></tr>
+<tr><td><a href="#profile-eu-pqc-high-risk">EU PQC roadmap, high-risk use cases</a></td><td class="st MANUAL">needs evidence</td>
+<td class="small">needs evidence: 9; transition due: 20</td>
+<td class="small">2031-01-01: 20 → not to be used alone</td></tr>
+</tbody></table>
+<details class="control" id="profile-nist-ir-8547"><summary><span class="st MANUAL">needs evidence</span> <b>NIST IR 8547 transition to post-quantum cryptography</b></summary>
+<p class="small">Source: <a href="https://csrc.nist.gov/pubs/ir/8547/final">NIST IR 8547</a> (Final, October 2026, checked 2026-12-22)<br>
+Binding: NIST guidance for NIST standards. &#34;Deprecated&#34; means usable with accepted risk; &#34;disallowed&#34; means no longer allowed under NIST standards and guidelines.<br>Applies to: Systems that follow NIST standards, including U.S. federal systems. Earlier federal deadlines apply to high value assets and high-impact systems (see the us-federal profile).<br>Coming changes: 2031-01-01: 20 → deprecated</p>
+<table><thead><tr><th>Result</th><th>Kind</th><th>Algorithm or item</th><th>Where</th><th>Next change</th><th>Source</th><th>Note</th></tr></thead><tbody>
+<tr><td class="st MANUAL">needs evidence</td><td>key-exchange</td><td>TLS 1.3 groups (not in the evidence)</td>
+<td class="small">etcd, kube-apiserver, kube-controller-manager, kube-scheduler, kubelet/master, kubelet/worker and 3 more</td>
+<td class="small"></td><td class="small">no rule: evidence missing</td><td class="small">The endpoint uses its built-in TLS groups, which the inventory does not record.</td></tr>
+<tr><td class="st PASS">approved</td><td>certificate-signature</td><td>ecdsa-with-SHA256</td>
+<td class="small">certificate CN=test-ec-ca</td>
+<td class="small">2031-01-01: deprecated</td><td class="small">Section 4.1.1, Table 2</td><td class="small">Quantum-vulnerable signature: deprecated after 2030, disallowed after 2035. The signing key&#39;s size is judged on the issuer&#39;s own certificate.</td></tr>
+<tr><td class="st PASS">approved</td><td>certificate-signature</td><td>sha256WithRSAEncryption</td>
+<td class="small">certificate CN=test-expired-ca, certificate CN=test-rsa-ca</td>
+<td class="small">2031-01-01: deprecated</td><td class="small">Section 4.1.1, Table 2</td><td class="small">Quantum-vulnerable signature: deprecated after 2030, disallowed after 2035. The signing key&#39;s size is judged on the issuer&#39;s own certificate.</td></tr>
+<tr><td class="st PASS">approved</td><td>key-exchange</td><td>ECDHE (curve not recorded)</td>
+<td class="small">etcd, ingress/default, kube-apiserver, kube-controller-manager, kube-scheduler, kubelet/master and 4 more</td>
+<td class="small">2031-01-01: deprecated</td><td class="small">Section 4.1.2, Table 4</td><td class="small">Quantum-vulnerable key establishment: deprecated after 2030, disallowed after 2035. The TLS 1.2 groups are not in the evidence.</td></tr>
+<tr><td class="st PASS">approved</td><td>key-exchange</td><td>RSA key transport</td>
+<td class="small">ingress/default</td>
+<td class="small">2031-01-01: deprecated</td><td class="small">Section 4.1.2, Table 4</td><td class="small">Quantum-vulnerable key establishment: deprecated after 2030, disallowed after 2035.</td></tr>
+<tr><td class="st PASS">approved</td><td>public-key</td><td>EC secp256r1</td>
+<td class="small">certificate CN=test-ec-ca</td>
+<td class="small">2031-01-01: deprecated</td><td class="small">Section 4.1.1, Table 2</td><td class="small">ECDSA or RSA with at least 112-bit classical strength: deprecated after 2030, disallowed after 2035. Weaker keys are outside this table; see PQC-PKI-02.</td></tr>
+<tr><td class="st PASS">approved</td><td>public-key</td><td>Ed25519</td>
+<td class="small">sshd/master, sshd/worker</td>
+<td class="small">2031-01-01: deprecated</td><td class="small">Section 4.1.1, Table 2</td><td class="small">EdDSA with at least 128-bit classical strength: deprecated after 2030, disallowed after 2035.</td></tr>
+<tr><td class="st PASS">approved</td><td>public-key</td><td>RSA-2048</td>
+<td class="small">certificate CN=test-expired-ca, certificate CN=test-rsa-ca</td>
+<td class="small">2031-01-01: deprecated</td><td class="small">Section 4.1.1, Table 2</td><td class="small">ECDSA or RSA with at least 112-bit classical strength: deprecated after 2030, disallowed after 2035. Weaker keys are outside this table; see PQC-PKI-02.</td></tr>
+<tr><td class="st PASS">approved</td><td>public-key</td><td>RSA-4096</td>
+<td class="small">image-policy/openshift</td>
+<td class="small">2031-01-01: deprecated</td><td class="small">Section 4.1.1, Table 2</td><td class="small">ECDSA or RSA with at least 112-bit classical strength: deprecated after 2030, disallowed after 2035. Weaker keys are outside this table; see PQC-PKI-02.</td></tr>
+</tbody></table>
+</details>
+<details class="control" id="profile-us-federal"><summary><span class="st MANUAL">needs evidence</span> <b>U.S. federal PQC migration (OMB M-26-15, EO 14412)</b></summary>
+<p class="small">Source: <a href="https://www.whitehouse.gov/wp-content/uploads/2026/06/M-26-15-Execution-of-the-Migration-to-Post-Quantum-Cryptography.pdf">OMB M-26-15</a> (June 24, 2026, checked 2026-12-22); <a href="https://www.whitehouse.gov/presidential-actions/2026/06/securing-the-nation-against-advanced-cryptographic-attacks/">Executive Order 14412</a> (June 2026, checked 2026-12-22)<br>
+Binding: Mandatory for U.S. federal agencies. The key-establishment and signature deadlines apply to high value assets (HVAs), high-impact systems and other systems an agency prioritizes. Other systems complete migration by 2035. Does not apply to national security systems.<br>Applies to: U.S. federal HVAs and high-impact systems. Not national security systems.<br>Coming changes: 2030-01-03: 1 → past the deadline; 2031-01-01: 11 → past the deadline; 2032-01-01: 9 → past the deadline</p>
+<table><thead><tr><th>Result</th><th>Kind</th><th>Algorithm or item</th><th>Where</th><th>Next change</th><th>Source</th><th>Note</th></tr></thead><tbody>
+<tr><td class="st MANUAL">needs evidence</td><td>key-exchange</td><td>TLS 1.3 groups (not in the evidence)</td>
+<td class="small">etcd, kube-apiserver, kube-controller-manager, kube-scheduler, kubelet/master, kubelet/worker and 3 more</td>
+<td class="small"></td><td class="small">no rule: evidence missing</td><td class="small">The endpoint uses its built-in TLS groups, which the inventory does not record.</td></tr>
+<tr><td class="st RISK_ACCEPTED">migrate by the deadline</td><td>certificate-signature</td><td>ecdsa-with-SHA256</td>
+<td class="small">certificate CN=test-ec-ca</td>
+<td class="small">2032-01-01: past the deadline</td><td class="small">M-26-15 Phase 4 (2031); EO 14412 Sec. 4(b)(iii)</td><td class="small">Migrate digital signatures to PQC by December 31, 2031.</td></tr>
+<tr><td class="st RISK_ACCEPTED">migrate by the deadline</td><td>certificate-signature</td><td>sha256WithRSAEncryption</td>
+<td class="small">certificate CN=test-expired-ca, certificate CN=test-rsa-ca</td>
+<td class="small">2032-01-01: past the deadline</td><td class="small">M-26-15 Phase 4 (2031); EO 14412 Sec. 4(b)(iii)</td><td class="small">Migrate digital signatures to PQC by December 31, 2031.</td></tr>
+<tr><td class="st RISK_ACCEPTED">migrate by the deadline</td><td>key-exchange</td><td>ECDHE (curve not recorded)</td>
+<td class="small">etcd, ingress/default, kube-apiserver, kube-controller-manager, kube-scheduler, kubelet/master and 4 more</td>
+<td class="small">2031-01-01: past the deadline</td><td class="small">M-26-15 Phase 3 (2028-2030); EO 14412 Sec. 4(b)(ii)</td><td class="small">Migrate key establishment to PQC by December 31, 2030. The TLS 1.2 groups are not in the evidence.</td></tr>
+<tr><td class="st RISK_ACCEPTED">migrate by the deadline</td><td>key-exchange</td><td>RSA key transport</td>
+<td class="small">ingress/default</td>
+<td class="small">2031-01-01: past the deadline</td><td class="small">M-26-15 Phase 3 (2028-2030); EO 14412 Sec. 4(b)(ii)</td><td class="small">Migrate key establishment to PQC by December 31, 2030.</td></tr>
+<tr><td class="st RISK_ACCEPTED">migrate by the deadline</td><td>public-key</td><td>EC secp256r1</td>
+<td class="small">certificate CN=test-ec-ca</td>
+<td class="small">2032-01-01: past the deadline</td><td class="small">M-26-15 Phase 4 (2031); EO 14412 Sec. 4(b)(iii)</td><td class="small">Migrate digital signatures to PQC by December 31, 2031.</td></tr>
+<tr><td class="st RISK_ACCEPTED">migrate by the deadline</td><td>public-key</td><td>Ed25519</td>
+<td class="small">sshd/master, sshd/worker</td>
+<td class="small">2032-01-01: past the deadline</td><td class="small">M-26-15 Phase 4 (2031); EO 14412 Sec. 4(b)(iii)</td><td class="small">Migrate digital signatures to PQC by December 31, 2031.</td></tr>
+<tr><td class="st RISK_ACCEPTED">migrate by the deadline</td><td>public-key</td><td>RSA-2048</td>
+<td class="small">certificate CN=test-expired-ca, certificate CN=test-rsa-ca</td>
+<td class="small">2032-01-01: past the deadline</td><td class="small">M-26-15 Phase 4 (2031); EO 14412 Sec. 4(b)(iii)</td><td class="small">Migrate digital signatures to PQC by December 31, 2031.</td></tr>
+<tr><td class="st RISK_ACCEPTED">migrate by the deadline</td><td>public-key</td><td>RSA-4096</td>
+<td class="small">image-policy/openshift</td>
+<td class="small">2032-01-01: past the deadline</td><td class="small">M-26-15 Phase 4 (2031); EO 14412 Sec. 4(b)(iii)</td><td class="small">Migrate digital signatures to PQC by December 31, 2031.</td></tr>
+<tr><td class="st RISK_ACCEPTED">migrate by the deadline</td><td>tls-support</td><td>TLS 1.3 support</td>
+<td class="small">ingress/default</td>
+<td class="small">2030-01-03: past the deadline</td><td class="small">M-26-15 Section 4 (EO 14306)</td><td class="small">Agencies must support TLS 1.3 no later than January 2, 2030.</td></tr>
+<tr><td class="st PASS">meets</td><td>tls-support</td><td>TLS 1.3 support</td>
+<td class="small">etcd, kube-apiserver, kube-controller-manager, kube-scheduler, kubelet/master, kubelet/worker and 3 more</td>
+<td class="small"></td><td class="small">M-26-15 Section 4 (EO 14306)</td><td class="small">TLS 1.3 is supported.</td></tr>
+</tbody></table>
+</details>
+<details class="control" id="profile-bsi-tr-02102"><summary><span class="st FAIL">not recommended</span> <b>BSI TR-02102 (Germany) cryptographic recommendations</b></summary>
+<p class="small">Source: <a href="https://www.bsi.bund.de/EN/Themen/Unternehmen-und-Organisationen/Standards-und-Zertifizierung/Technische-Richtlinien/TR-nach-Thema-sortiert/tr02102/tr02102_node.html">BSI TR-02102-1 (Cryptographic Mechanisms, Recommendations and Key Lengths)</a> (2026-01 (January 23, 2026), checked 2026-12-22); <a href="https://www.bsi.bund.de/EN/Themen/Unternehmen-und-Organisationen/Standards-und-Zertifizierung/Technische-Richtlinien/TR-nach-Thema-sortiert/tr02102/tr02102_node.html">BSI TR-02102-2 (Use of TLS)</a> (2026-01, checked 2026-12-22)<br>
+Binding: Technical guideline from Germany&#39;s Federal Office for Information Security (BSI). Recommendations, not law; often required by German federal and regulated-sector contracts.<br>Applies to: Systems that follow BSI recommendations.<br>Coming changes: 2032-01-01: 47 → not recommended; 2036-01-01: 3 → not recommended</p>
+<table><thead><tr><th>Result</th><th>Kind</th><th>Algorithm or item</th><th>Where</th><th>Next change</th><th>Source</th><th>Note</th></tr></thead><tbody>
+<tr><td class="st FAIL">not recommended</td><td>certificate-signature</td><td>sha256WithRSAEncryption</td>
+<td class="small">certificate CN=test-expired-ca, certificate CN=test-rsa-ca</td>
+<td class="small"></td><td class="small">TR-02102-2 Table 12 and note; TR-02102-1 Table 5.4</td><td class="small">RSA with PKCS#1 v1.5 padding (sha256WithRSAEncryption and similar) was recommended only up to 2025.</td></tr>
+<tr><td class="st FAIL">not recommended</td><td>key-exchange</td><td>RSA key transport</td>
+<td class="small">ingress/default</td>
+<td class="small"></td><td class="small">TR-02102-2 Tables 6 and 10</td><td class="small">Not in BSI&#39;s list. X25519 and X25519MLKEM768 are not listed; neither is RSA key transport or DHE with an unlisted group.</td></tr>
+<tr><td class="st FAIL">not recommended</td><td>public-key</td><td>Ed25519</td>
+<td class="small">sshd/master, sshd/worker</td>
+<td class="small"></td><td class="small">TR-02102-2 Section 3.6; TR-02102-1 Section 5.3</td><td class="small">Not in BSI&#39;s lists (for example Ed25519, DSA, or an unlisted curve).</td></tr>
+<tr><td class="st FAIL">not recommended</td><td>public-key</td><td>RSA-2048</td>
+<td class="small">certificate CN=test-expired-ca, certificate CN=test-rsa-ca</td>
+<td class="small"></td><td class="small">TR-02102-1 Section 5.3.1; TR-02102-2 Table 14</td><td class="small">RSA keys must be at least 3000 bits (required since 2023).</td></tr>
+<tr><td class="st FAIL">not recommended</td><td>tls-suite</td><td>TLS_CHACHA20_POLY1305_SHA256</td>
+<td class="small">etcd, kube-apiserver, kube-controller-manager, kube-scheduler, kubelet/master, kubelet/worker and 3 more</td>
+<td class="small"></td><td class="small">TR-02102-2 Section 3.4.4, Table 13</td><td class="small">Not in BSI&#39;s list (TLS_CHACHA20_POLY1305_SHA256 is not listed).</td></tr>
+<tr><td class="st FAIL">not recommended</td><td>tls-suite</td><td>TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256</td>
+<td class="small">etcd, kube-apiserver, kube-controller-manager, kube-scheduler, kubelet/master, kubelet/worker and 3 more</td>
+<td class="small"></td><td class="small">TR-02102-2 Section 3.3.1, Tables 3 to 5</td><td class="small">Not in BSI&#39;s lists (for example ChaCha20, SHA-1 MAC, RSA key transport or 3DES suites).</td></tr>
+<tr><td class="st FAIL">not recommended</td><td>tls-suite</td><td>TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256</td>
+<td class="small">etcd, kube-apiserver, kube-controller-manager, kube-scheduler, kubelet/master, kubelet/worker and 3 more</td>
+<td class="small"></td><td class="small">TR-02102-2 Section 3.3.1, Tables 3 to 5</td><td class="small">Not in BSI&#39;s lists (for example ChaCha20, SHA-1 MAC, RSA key transport or 3DES suites).</td></tr>
+<tr><td class="st FAIL">not recommended</td><td>tls-suite</td><td>TLS_RSA_WITH_3DES_EDE_CBC_SHA</td>
+<td class="small">ingress/default</td>
+<td class="small"></td><td class="small">TR-02102-2 Section 3.3.1, Tables 3 to 5</td><td class="small">Not in BSI&#39;s lists (for example ChaCha20, SHA-1 MAC, RSA key transport or 3DES suites).</td></tr>
+<tr><td class="st FAIL">not recommended</td><td>tls-suite</td><td>TLS_RSA_WITH_AES_128_CBC_SHA</td>
+<td class="small">ingress/default</td>
+<td class="small"></td><td class="small">TR-02102-2 Section 3.3.1, Tables 3 to 5</td><td class="small">Not in BSI&#39;s lists (for example ChaCha20, SHA-1 MAC, RSA key transport or 3DES suites).</td></tr>
+<tr><td class="st FAIL">not recommended</td><td>tls-version</td><td>TLS 1.1</td>
+<td class="small">ingress/default</td>
+<td class="small"></td><td class="small">TR-02102-2 Section 3.2</td><td class="small">TLS 1.0 and 1.1 are not recommended.</td></tr>
+<tr><td class="st MANUAL">needs review</td><td>key-exchange</td><td>ECDHE (curve not recorded)</td>
+<td class="small">etcd, ingress/default, kube-apiserver, kube-controller-manager, kube-scheduler, kubelet/master and 4 more</td>
+<td class="small"></td><td class="small">TR-02102-2 Table 6</td><td class="small">BSI lists some curves and not others; the curve is not in the evidence. The TLS 1.2 groups are not in the evidence.</td></tr>
+<tr><td class="st MANUAL">needs review</td><td>key-exchange</td><td>TLS 1.3 groups (not in the evidence)</td>
+<td class="small">etcd, kube-apiserver, kube-controller-manager, kube-scheduler, kubelet/master, kubelet/worker and 3 more</td>
+<td class="small"></td><td class="small">no rule: evidence missing</td><td class="small">The endpoint uses its built-in TLS groups, which the inventory does not record.</td></tr>
+<tr><td class="st PASS">recommended</td><td>certificate-signature</td><td>ecdsa-with-SHA256</td>
+<td class="small">certificate CN=test-ec-ca</td>
+<td class="small">2036-01-01: not recommended</td><td class="small">TR-02102-2 Table 12; TR-02102-1 Section 2.1</td><td class="small">Classical signatures are recommended until the end of 2035. ECDSA with SHA-1 is not listed.</td></tr>
+<tr><td class="st PASS">recommended</td><td>public-key</td><td>EC secp256r1</td>
+<td class="small">certificate CN=test-ec-ca</td>
+<td class="small">2036-01-01: not recommended</td><td class="small">TR-02102-2 Section 3.6.2 and Table 14; TR-02102-1 Table B.3</td><td class="small">Brainpool curves are preferred; the NIST P curves may be used when they are not available.</td></tr>
+<tr><td class="st PASS">recommended</td><td>public-key</td><td>RSA-4096</td>
+<td class="small">image-policy/openshift</td>
+<td class="small">2036-01-01: not recommended</td><td class="small">TR-02102-1 Section 5.3.1; TR-02102-2 Table 14</td><td class="small">RSA modulus of at least 3000 bits; signatures recommended until the end of 2035.</td></tr>
+<tr><td class="st PASS">recommended</td><td>tls-suite</td><td>TLS_AES_128_GCM_SHA256</td>
+<td class="small">etcd, kube-apiserver, kube-controller-manager, kube-scheduler, kubelet/master, kubelet/worker and 3 more</td>
+<td class="small"></td><td class="small">TR-02102-2 Section 3.4.4, Table 13</td><td class="small"></td></tr>
+<tr><td class="st PASS">recommended</td><td>tls-suite</td><td>TLS_AES_256_GCM_SHA384</td>
+<td class="small">etcd, kube-apiserver, kube-controller-manager, kube-scheduler, kubelet/master, kubelet/worker and 3 more</td>
+<td class="small"></td><td class="small">TR-02102-2 Section 3.4.4, Table 13</td><td class="small"></td></tr>
+<tr><td class="st PASS">recommended</td><td>tls-suite</td><td>TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256</td>
+<td class="small">etcd, kube-apiserver, kube-controller-manager, kube-scheduler, kubelet/master, kubelet/worker and 3 more</td>
+<td class="small">2032-01-01: not recommended</td><td class="small">TR-02102-2 Section 3.3.1.1, Table 3</td><td class="small">CBC suites only with the Encrypt-then-MAC extension (not checked here).</td></tr>
+<tr><td class="st PASS">recommended</td><td>tls-suite</td><td>TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384</td>
+<td class="small">etcd, kube-apiserver, kube-controller-manager, kube-scheduler, kubelet/master, kubelet/worker and 3 more</td>
+<td class="small">2032-01-01: not recommended</td><td class="small">TR-02102-2 Section 3.3.1.1, Table 3</td><td class="small">CBC suites only with the Encrypt-then-MAC extension (not checked here).</td></tr>
+<tr><td class="st PASS">recommended</td><td>tls-suite</td><td>TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256</td>
+<td class="small">etcd, ingress/default, kube-apiserver, kube-controller-manager, kube-scheduler, kubelet/master and 4 more</td>
+<td class="small">2032-01-01: not recommended</td><td class="small">TR-02102-2 Section 3.3.1.1, Table 3</td><td class="small">CBC suites only with the Encrypt-then-MAC extension (not checked here).</td></tr>
+<tr><td class="st PASS">recommended</td><td>tls-suite</td><td>TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384</td>
+<td class="small">etcd, kube-apiserver, kube-controller-manager, kube-scheduler, kubelet/master, kubelet/worker and 3 more</td>
+<td class="small">2032-01-01: not recommended</td><td class="small">TR-02102-2 Section 3.3.1.1, Table 3</td><td class="small">CBC suites only with the Encrypt-then-MAC extension (not checked here).</td></tr>
+<tr><td class="st PASS">recommended</td><td>tls-version</td><td>TLS 1.2</td>
+<td class="small">etcd, ingress/default, kube-apiserver, kube-controller-manager, kube-scheduler, kubelet/master and 4 more</td>
+<td class="small">2032-01-01: not recommended</td><td class="small">TR-02102-2 Section 3.2, Table 2</td><td class="small">TLS 1.2 is recommended only until the end of 2031.</td></tr>
+<tr><td class="st PASS">recommended</td><td>tls-version</td><td>TLS 1.3</td>
+<td class="small">etcd, kube-apiserver, kube-controller-manager, kube-scheduler, kubelet/master, kubelet/worker and 3 more</td>
+<td class="small"></td><td class="small">TR-02102-2 Section 3.2, Table 2</td><td class="small"></td></tr>
+</tbody></table>
+</details>
+<details class="control" id="profile-eu-pqc-high-risk"><summary><span class="st MANUAL">needs evidence</span> <b>EU PQC roadmap, high-risk use cases</b></summary>
+<p class="small">Source: <a href="https://digital-strategy.ec.europa.eu/en/library/coordinated-implementation-roadmap-transition-post-quantum-cryptography">A Coordinated Implementation Roadmap for the Transition to Post-Quantum Cryptography</a> (Part 1, version 1.1 (11.06.2025), checked 2026-12-22)<br>
+Binding: Coordinated roadmap of the EU Member States (NIS Cooperation Group), following Commission Recommendation (EU) 2024/1101. A recommendation, not law.<br>Applies to: Systems your risk assessment classes as high-risk under the roadmap.<br>Coming changes: 2031-01-01: 20 → not to be used alone</p>
+<table><thead><tr><th>Result</th><th>Kind</th><th>Algorithm or item</th><th>Where</th><th>Next change</th><th>Source</th><th>Note</th></tr></thead><tbody>
+<tr><td class="st MANUAL">needs evidence</td><td>key-exchange</td><td>TLS 1.3 groups (not in the evidence)</td>
+<td class="small">etcd, kube-apiserver, kube-controller-manager, kube-scheduler, kubelet/master, kubelet/worker and 3 more</td>
+<td class="small"></td><td class="small">no rule: evidence missing</td><td class="small">The endpoint uses its built-in TLS groups, which the inventory does not record.</td></tr>
+<tr><td class="st RISK_ACCEPTED">transition due</td><td>certificate-signature</td><td>ecdsa-with-SHA256</td>
+<td class="small">certificate CN=test-ec-ca</td>
+<td class="small">2031-01-01: not to be used alone</td><td class="small">Roadmap Section 4.1; Section 4.2, Milestone 2 (31.12.2030)</td><td class="small">Quantum-vulnerable public-key mechanisms shall not be used stand-alone after the end of 2030 for high-risk use cases.</td></tr>
+<tr><td class="st RISK_ACCEPTED">transition due</td><td>certificate-signature</td><td>sha256WithRSAEncryption</td>
+<td class="small">certificate CN=test-expired-ca, certificate CN=test-rsa-ca</td>
+<td class="small">2031-01-01: not to be used alone</td><td class="small">Roadmap Section 4.1; Section 4.2, Milestone 2 (31.12.2030)</td><td class="small">Quantum-vulnerable public-key mechanisms shall not be used stand-alone after the end of 2030 for high-risk use cases.</td></tr>
+<tr><td class="st RISK_ACCEPTED">transition due</td><td>key-exchange</td><td>ECDHE (curve not recorded)</td>
+<td class="small">etcd, ingress/default, kube-apiserver, kube-controller-manager, kube-scheduler, kubelet/master and 4 more</td>
+<td class="small">2031-01-01: not to be used alone</td><td class="small">Roadmap Section 4.1; Section 4.2, Milestone 2 (31.12.2030)</td><td class="small">Quantum-vulnerable public-key mechanisms shall not be used stand-alone after the end of 2030 for high-risk use cases. A server that also offers this group lets clients use it stand-alone. The TLS 1.2 groups are not in the evidence.</td></tr>
+<tr><td class="st RISK_ACCEPTED">transition due</td><td>key-exchange</td><td>RSA key transport</td>
+<td class="small">ingress/default</td>
+<td class="small">2031-01-01: not to be used alone</td><td class="small">Roadmap Section 4.1; Section 4.2, Milestone 2 (31.12.2030)</td><td class="small">Quantum-vulnerable public-key mechanisms shall not be used stand-alone after the end of 2030 for high-risk use cases. A server that also offers this group lets clients use it stand-alone.</td></tr>
+<tr><td class="st RISK_ACCEPTED">transition due</td><td>public-key</td><td>EC secp256r1</td>
+<td class="small">certificate CN=test-ec-ca</td>
+<td class="small">2031-01-01: not to be used alone</td><td class="small">Roadmap Section 4.1; Section 4.2, Milestone 2 (31.12.2030)</td><td class="small">Quantum-vulnerable public-key mechanisms shall not be used stand-alone after the end of 2030 for high-risk use cases.</td></tr>
+<tr><td class="st RISK_ACCEPTED">transition due</td><td>public-key</td><td>Ed25519</td>
+<td class="small">sshd/master, sshd/worker</td>
+<td class="small">2031-01-01: not to be used alone</td><td class="small">Roadmap Section 4.1; Section 4.2, Milestone 2 (31.12.2030)</td><td class="small">Quantum-vulnerable public-key mechanisms shall not be used stand-alone after the end of 2030 for high-risk use cases.</td></tr>
+<tr><td class="st RISK_ACCEPTED">transition due</td><td>public-key</td><td>RSA-2048</td>
+<td class="small">certificate CN=test-expired-ca, certificate CN=test-rsa-ca</td>
+<td class="small">2031-01-01: not to be used alone</td><td class="small">Roadmap Section 4.1; Section 4.2, Milestone 2 (31.12.2030)</td><td class="small">Quantum-vulnerable public-key mechanisms shall not be used stand-alone after the end of 2030 for high-risk use cases.</td></tr>
+<tr><td class="st RISK_ACCEPTED">transition due</td><td>public-key</td><td>RSA-4096</td>
+<td class="small">image-policy/openshift</td>
+<td class="small">2031-01-01: not to be used alone</td><td class="small">Roadmap Section 4.1; Section 4.2, Milestone 2 (31.12.2030)</td><td class="small">Quantum-vulnerable public-key mechanisms shall not be used stand-alone after the end of 2030 for high-risk use cases.</td></tr>
+</tbody></table>
+</details>
+
 <h2>Readiness (not scored)</h2>
 <table><thead><tr><th>Check</th><th>Subject</th><th>Status</th><th>Observed</th><th>Note</th></tr></thead><tbody>
 <tr><td>PQC-OPS-01 Cluster operators are settled</td><td>clusteroperators</td><td class="st PASS">PASS</td><td>2 settled</td><td class="small"></td></tr>

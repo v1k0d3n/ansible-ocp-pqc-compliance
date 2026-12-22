@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Dated framework profiles judge the CBOM against NIST IR 8547, OMB M-26-15 /
+  EO 14412, BSI TR-02102 (2026-01), the EU PQC roadmap (high- and
+  medium-risk) and PCI DSS 12.3.3 (inventory only). Each result shows the
+  verdict on the assessment date, the next change and the source section.
+  Missing evidence is never counted as allowed. Choose with `pqc_profiles`.
+  CNSA 2.0 has no profile: its NSA sources could not be checked.
+- `score_cbom.yml` (`just score-cbom <file>`) judges any CycloneDX 1.6/1.7
+  CBOM against the same profiles, with no cluster access.
 - New report: `cbom.json`, a CycloneDX 1.7 cryptography bill of materials
   (TLS endpoints, protocols, cipher suites, algorithms, CA certificates,
   SSH and image-signing public keys, with purpose and where used). Built

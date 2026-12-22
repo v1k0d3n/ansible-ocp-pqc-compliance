@@ -9,7 +9,8 @@ name: pqc_build_facts
 short_description: Build PQC assessment facts from raw k8s_info results
 description:
   - See the module docstring of plugins/plugin_utils/pqc.py.
-  - Also provides pqc_evaluate, pqc_summarize, pqc_compare, pqc_surfaces, pqc_classify_cipher and pqc_cbom.
+  - Also provides pqc_evaluate, pqc_summarize, pqc_compare, pqc_surfaces, pqc_classify_cipher, pqc_cbom,
+    pqc_profiles_evaluate, pqc_profile_problems and pqc_cbom_problems.
 positional: _input
 options:
   _input:
@@ -20,7 +21,7 @@ options:
 
 from ansible.errors import AnsibleFilterError
 
-from ansible_collections.v1k0d3n.ocp_pqc.plugins.plugin_utils import cbom, pqc
+from ansible_collections.v1k0d3n.ocp_pqc.plugins.plugin_utils import cbom, pqc, profiles
 
 
 def _wrap(fn):
@@ -60,6 +61,21 @@ def pqc_classify_cipher(name):
 def pqc_cbom(facts, platform, tool_version, surfaces):
     """CycloneDX 1.7 CBOM (dict) from the facts and their TLS surfaces."""
     return cbom.build_cbom(facts, platform=platform, tool_version=tool_version, surfaces=surfaces)
+
+
+def pqc_profiles_evaluate(bom, definitions, selected, on):
+    """Judge a CBOM under each selected dated profile, as of date `on` (YYYY-MM-DD)."""
+    return profiles.evaluate_profiles(bom, definitions, selected, on)
+
+
+def pqc_profile_problems(definition):
+    """Problems with a profile definition (empty list = valid)."""
+    return profiles.validate_profile(definition)
+
+
+def pqc_cbom_problems(bom):
+    """bom-ref problems in a CBOM (the schema does not check them)."""
+    return cbom.check_refs(bom)
 
 
 def pqc_deadlines(catalog, control_ids):
@@ -105,4 +121,5 @@ class FilterModule(object):
     def filters(self):
         return {f.__name__: _wrap(f) for f in (
             pqc_build_facts, pqc_evaluate, pqc_summarize, pqc_compare, pqc_surfaces, pqc_classify_cipher,
-            pqc_access_line, pqc_csv_row, pqc_deadlines, pqc_manifest_entry, pqc_cbom)}
+            pqc_access_line, pqc_csv_row, pqc_deadlines, pqc_manifest_entry, pqc_cbom,
+            pqc_profiles_evaluate, pqc_profile_problems, pqc_cbom_problems)}

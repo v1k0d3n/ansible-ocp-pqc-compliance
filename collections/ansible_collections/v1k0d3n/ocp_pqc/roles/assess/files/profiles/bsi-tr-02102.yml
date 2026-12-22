@@ -1,0 +1,199 @@
+---
+# Dated profile: judged against the run's CBOM. Rules are checked in order;
+# the first match decides. "from" is the first day a verdict applies.
+# Wording is our own summary of the source; check the source before relying on it.
+# "Use up to 2031" in a BSI table means recommended through the end of 2031.
+id: bsi-tr-02102
+title: BSI TR-02102 (Germany) cryptographic recommendations
+binding: >-
+  Technical guideline from Germany's Federal Office for Information Security
+  (BSI). Recommendations, not law; often required by German federal and
+  regulated-sector contracts.
+applies_to: Systems that follow BSI recommendations.
+documents:
+  - name: BSI TR-02102-1 (Cryptographic Mechanisms, Recommendations and Key Lengths)
+    version: "2026-01 (January 23, 2026)"
+    url: https://www.bsi.bund.de/EN/Themen/Unternehmen-und-Organisationen/Standards-und-Zertifizierung/Technische-Richtlinien/TR-nach-Thema-sortiert/tr02102/tr02102_node.html
+    checked: "2026-12-22"
+  - name: BSI TR-02102-2 (Use of TLS)
+    version: "2026-01"
+    url: https://www.bsi.bund.de/EN/Themen/Unternehmen-und-Organisationen/Standards-und-Zertifizierung/Technische-Richtlinien/TR-nach-Thema-sortiert/tr02102/tr02102_node.html
+    checked: "2026-12-22"
+kinds: [tls-version, tls-suite, key-exchange, certificate-signature, public-key]
+labels:
+  allowed: recommended
+  deprecated: recommended until the date shown
+  disallowed: not recommended
+  unknown: needs review
+rules:
+  # TLS versions (TR-02102-2 Section 3.2, Table 2)
+  - id: tls13
+    match: {kind: tls-version, version: "1.3"}
+    verdicts: [{verdict: allowed}]
+    ref: "TR-02102-2 Section 3.2, Table 2"
+  - id: tls12
+    match: {kind: tls-version, version: "1.2"}
+    verdicts:
+      - {verdict: allowed}
+      - {from: "2032-01-01", verdict: disallowed}
+    ref: "TR-02102-2 Section 3.2, Table 2"
+    note: TLS 1.2 is recommended only until the end of 2031.
+  - id: tls-old
+    match: {kind: tls-version}
+    verdicts: [{verdict: disallowed}]
+    ref: "TR-02102-2 Section 3.2"
+    note: TLS 1.0 and 1.1 are not recommended.
+
+  # TLS 1.3 cipher suites (Table 13)
+  - id: tls13-suites
+    match: {kind: tls-suite, version: "1.3", name: [TLS_AES_128_GCM_SHA256, TLS_AES_256_GCM_SHA384, TLS_AES_128_CCM_SHA256]}
+    verdicts: [{verdict: allowed}]
+    ref: "TR-02102-2 Section 3.4.4, Table 13"
+  - id: tls13-other-suites
+    match: {kind: tls-suite, version: "1.3"}
+    verdicts: [{verdict: disallowed}]
+    ref: "TR-02102-2 Section 3.4.4, Table 13"
+    note: Not in BSI's list (TLS_CHACHA20_POLY1305_SHA256 is not listed).
+
+  # TLS 1.2 cipher suites (Table 3, with forward secrecy)
+  - id: tls12-ecdhe-suites
+    match:
+      kind: tls-suite
+      version: "1.2"
+      name:
+        - TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA256
+        - TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA384
+        - TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256
+        - TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384
+        - TLS_ECDHE_ECDSA_WITH_AES_128_CCM
+        - TLS_ECDHE_ECDSA_WITH_AES_256_CCM
+        - TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256
+        - TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA384
+        - TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+        - TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
+    verdicts:
+      - {verdict: allowed}
+      - {from: "2032-01-01", verdict: disallowed}
+    ref: "TR-02102-2 Section 3.3.1.1, Table 3"
+    note: CBC suites only with the Encrypt-then-MAC extension (not checked here).
+  - id: tls12-dhe-suites
+    match:
+      kind: tls-suite
+      version: "1.2"
+      name:
+        - TLS_DHE_DSS_WITH_AES_128_CBC_SHA256
+        - TLS_DHE_DSS_WITH_AES_256_CBC_SHA256
+        - TLS_DHE_DSS_WITH_AES_128_GCM_SHA256
+        - TLS_DHE_DSS_WITH_AES_256_GCM_SHA384
+        - TLS_DHE_RSA_WITH_AES_128_CBC_SHA256
+        - TLS_DHE_RSA_WITH_AES_256_CBC_SHA256
+        - TLS_DHE_RSA_WITH_AES_128_GCM_SHA256
+        - TLS_DHE_RSA_WITH_AES_256_GCM_SHA384
+        - TLS_DHE_RSA_WITH_AES_128_CCM
+        - TLS_DHE_RSA_WITH_AES_256_CCM
+    verdicts:
+      - {verdict: allowed}
+      - {from: "2030-01-01", verdict: disallowed}
+    ref: "TR-02102-2 Section 3.3.1.1, Table 3"
+  - id: tls-other-suites
+    match: {kind: tls-suite}
+    verdicts: [{verdict: disallowed}]
+    ref: "TR-02102-2 Section 3.3.1, Tables 3 to 5"
+    note: Not in BSI's lists (for example ChaCha20, SHA-1 MAC, RSA key transport or 3DES suites).
+
+  # Key exchange (TR-02102-2 Tables 6 and 10; TR-02102-1 Section 2.1)
+  - id: hybrid-intended
+    match: {kind: key-exchange, name: [SecP256r1MLKEM768, SecP384r1MLKEM1024]}
+    verdicts: [{verdict: unknown}]
+    ref: "TR-02102-2 Section 3.4.2, note to Table 10"
+    note: >-
+      BSI intends to recommend this hybrid once its RFC is adopted. Until
+      then it is not in BSI's list; review with your assessor.
+  - id: listed-classical-groups
+    match:
+      kind: key-exchange
+      name: [secp256r1, secp384r1, secp521r1, brainpoolP256r1, brainpoolP384r1, brainpoolP512r1,
+             brainpoolP256r1tls13, brainpoolP384r1tls13, brainpoolP512r1tls13, ffdhe3072, ffdhe4096]
+    verdicts:
+      - {verdict: allowed}
+      - {from: "2032-01-01", verdict: disallowed}
+    ref: "TR-02102-2 Tables 6 and 10; TR-02102-1 Section 2.1"
+    note: >-
+      Classical key agreement alone is recommended only until the end of
+      2031 (very high protection needs: transition by the end of 2030).
+  - id: curve-not-recorded
+    match: {kind: key-exchange, name: "ECDHE (curve not recorded)"}
+    verdicts: [{verdict: unknown}]
+    ref: "TR-02102-2 Table 6"
+    note: BSI lists some curves and not others; the curve is not in the evidence.
+  - id: unlisted-groups
+    match: {kind: key-exchange}
+    verdicts: [{verdict: disallowed}]
+    ref: "TR-02102-2 Tables 6 and 10"
+    note: >-
+      Not in BSI's list. X25519 and X25519MLKEM768 are not listed; neither is
+      RSA key transport or DHE with an unlisted group.
+
+  # Certificate signatures (TR-02102-2 Table 12; TR-02102-1 Section 5.3)
+  - id: pq-signature
+    match: {kind: certificate-signature, pq: true}
+    verdicts: [{verdict: unknown}]
+    ref: "TR-02102-1 Sections 2.1 and 5.3.4; TR-02102-2 Table 12"
+    note: >-
+      BSI recommends post-quantum signatures in combination with a classical
+      one; TR-02102-2 does not yet list them for TLS certificates.
+  - id: rsa-pkcs1-signature
+    match: {kind: certificate-signature, family: RSASSA-PKCS1}
+    verdicts: [{verdict: disallowed}]
+    ref: "TR-02102-2 Table 12 and note; TR-02102-1 Table 5.4"
+    note: RSA with PKCS#1 v1.5 padding (sha256WithRSAEncryption and similar) was recommended only up to 2025.
+  - id: rsa-pss-ecdsa-signature
+    match: {kind: certificate-signature, family: [RSASSA-PSS, ECDSA]}
+    verdicts:
+      - {verdict: allowed}
+      - {from: "2036-01-01", verdict: disallowed}
+    ref: "TR-02102-2 Table 12; TR-02102-1 Section 2.1"
+    note: Classical signatures are recommended until the end of 2035. ECDSA with SHA-1 is not listed.
+  - id: other-signatures
+    match: {kind: certificate-signature}
+    verdicts: [{verdict: disallowed}]
+    ref: "TR-02102-2 Table 12"
+    note: Not in BSI's list (for example Ed25519 or SHA-1 signatures).
+
+  # Public keys: certificates, SSH keys, image-signing keys (TR-02102-1 Sections 5.3.1 to 5.3.3; TR-02102-2 Table 14)
+  - id: pq-key
+    match: {kind: public-key, pq: true}
+    verdicts: [{verdict: unknown}]
+    ref: "TR-02102-1 Sections 2.1 and 5.3.4"
+    note: Recommended in combination with a classical signature; check how it is used.
+  - id: rsa-3000
+    match: {kind: public-key, name: "RSA*", size_gte: 3000}
+    verdicts:
+      - {verdict: allowed}
+      - {from: "2036-01-01", verdict: disallowed}
+    ref: "TR-02102-1 Section 5.3.1; TR-02102-2 Table 14"
+    note: RSA modulus of at least 3000 bits; signatures recommended until the end of 2035.
+  - id: rsa-small
+    match: {kind: public-key, name: "RSA*"}
+    verdicts: [{verdict: disallowed}]
+    ref: "TR-02102-1 Section 5.3.1; TR-02102-2 Table 14"
+    note: RSA keys must be at least 3000 bits (required since 2023).
+  - id: ec-listed-curves
+    match: {kind: public-key, family: ECDSA, curve: [P-256, P-384, P-521, brainpoolP256r1, brainpoolP384r1, brainpoolP512r1]}
+    verdicts:
+      - {verdict: allowed}
+      - {from: "2036-01-01", verdict: disallowed}
+    ref: "TR-02102-2 Section 3.6.2 and Table 14; TR-02102-1 Table B.3"
+    note: Brainpool curves are preferred; the NIST P curves may be used when they are not available.
+  - id: dsa-3000
+    match: {kind: public-key, family: DSA, size_gte: 3000}
+    verdicts:
+      - {verdict: allowed}
+      - {from: "2030-01-01", verdict: disallowed}
+    ref: "TR-02102-2 Table 14; TR-02102-1 Table 5.3, note 1"
+    note: DSA (at least 3000 bits) is recommended only until 2029.
+  - id: other-keys
+    match: {kind: public-key}
+    verdicts: [{verdict: disallowed}]
+    ref: "TR-02102-2 Section 3.6; TR-02102-1 Section 5.3"
+    note: Not in BSI's lists (for example Ed25519, DSA, or an unlisted curve).

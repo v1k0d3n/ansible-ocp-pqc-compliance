@@ -1,0 +1,30 @@
+---
+# Judge pqc_cbom under each profile in pqc_profiles. Used by the audit and by
+# score_cbom.yml (any CycloneDX CBOM). Sets pqc_profile_results.
+# Judged as of pqc_assess_at if set, else the CBOM's own timestamp (when the
+# evidence was collected), else today.
+- name: Load the dated framework profiles
+  ansible.builtin.set_fact:
+    pqc_profile_defs: "{{ pqc_profile_defs | default([]) + [lookup('ansible.builtin.file', item) | from_yaml] }}"
+  loop: "{{ query('ansible.builtin.fileglob', role_path ~ '/files/profiles/*.yml') | sort }}"
+  loop_control:
+    label: "{{ item | basename }}"
+
+- name: Check the profile definitions and the selection
+  ansible.builtin.assert:
+    that:
+      - pqc_profile_defs | map('v1k0d3n.ocp_pqc.pqc_profile_problems') | flatten | length == 0
+      - pqc_profiles | difference(pqc_profile_defs | map(attribute='id') | list) | length == 0
+    fail_msg: >-
+      Profile problems: {{ pqc_profile_defs | map('v1k0d3n.ocp_pqc.pqc_profile_problems') | flatten | join('; ') or 'none' }}.
+      Unknown profile(s) in pqc_profiles: {{ pqc_profiles | difference(pqc_profile_defs | map(attribute='id') | list) | join(', ') or 'none' }}.
+      Valid: {{ pqc_profile_defs | map(attribute='id') | join(', ') }}
+    quiet: true
+
+- name: Judge the CBOM under each selected profile
+  ansible.builtin.set_fact:
+    pqc_profile_results: >-
+      {{ pqc_cbom | v1k0d3n.ocp_pqc.pqc_profiles_evaluate(pqc_profile_defs, pqc_profiles,
+           (pqc_assess_at | default('', true)
+            or (pqc_cbom.metadata | default({})).timestamp | default('', true)
+            or now(utc=true).isoformat())[:10]) }}

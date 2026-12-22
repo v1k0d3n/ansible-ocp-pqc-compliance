@@ -1,0 +1,44 @@
+---
+# Judge any CycloneDX 1.6 or 1.7 CBOM (yours, or one a vendor sent you)
+# against the dated framework profiles. No cluster is contacted.
+#   ansible-playbook score_cbom.yml -e pqc_cbom_file=/path/to/cbom.json
+#   ansible-playbook score_cbom.yml -e pqc_cbom_file=... -e '{"pqc_profiles": ["nist-ir-8547"]}'
+# Writes reports/cbom-score-<time>/ (profiles.md, profiles.json, SHA256SUMS.txt).
+- name: Score a CBOM against the dated framework profiles
+  hosts: localhost
+  gather_facts: false
+  vars_files:
+    - config/settings.yml
+  tasks:
+    - name: Check the input
+      ansible.builtin.assert:
+        that: pqc_cbom_file is defined and pqc_cbom_file is file
+        fail_msg: "Give the CBOM to score: -e pqc_cbom_file=/path/to/cbom.json"
+        quiet: true
+
+    - name: Read the CBOM
+      ansible.builtin.set_fact:
+        pqc_cbom: "{{ lookup('ansible.builtin.file', pqc_cbom_file) | from_json }}"
+
+    - name: Refuse anything that is not a CycloneDX 1.6 or 1.7 BOM with consistent references
+      ansible.builtin.assert:
+        that:
+          - pqc_cbom.bomFormat | default('') == 'CycloneDX'
+          - (pqc_cbom.specVersion | default('') | string) in ['1.6', '1.7']
+          - pqc_cbom | v1k0d3n.ocp_pqc.pqc_cbom_problems | length == 0
+        fail_msg: >-
+          Not scored: bomFormat {{ pqc_cbom.bomFormat | default('missing') }}, specVersion
+          {{ pqc_cbom.specVersion | default('missing') }}; reference problems:
+          {{ pqc_cbom | v1k0d3n.ocp_pqc.pqc_cbom_problems | join('; ') or 'none' }}.
+          For a full schema check: .venv/bin/python scripts/validate-cbom.py <file> (1.7 only).
+        quiet: true
+
+    - name: Judge it
+      ansible.builtin.include_role:
+        name: v1k0d3n.ocp_pqc.assess
+        tasks_from: profiles.yml
+
+    - name: Write the profile report
+      ansible.builtin.include_role:
+        name: v1k0d3n.ocp_pqc.report
+        tasks_from: score.yml

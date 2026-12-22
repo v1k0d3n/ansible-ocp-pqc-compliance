@@ -1,0 +1,45 @@
+{% macro cell(v) %}{{ (v if v is not none else '') | string | replace('|', '\\|') | replace('\n', ' ') }}{% endmacro %}
+{% set profs = pqc_profile_results | default([]) %}
+{% if profs %}
+## Framework profiles (dated)
+
+Each profile judges the cryptography in `cbom.json` against one framework's
+dates, as of {{ profs[0].assessed_on }}. Wording is this tool's summary of the
+source; check the cited section before relying on it. "Needs evidence" means
+the inventory does not show the algorithm in use: it is never counted as
+meeting the framework.
+
+| Profile | Worst result | Counts | Next change |
+|---|---|---|---|
+{% for p in profs %}
+| [{{ cell(p.title) }}](#profile-{{ p.id }}) | {{ p.labels[p.worst] }} | {% for v in ['disallowed', 'unknown', 'deprecated', 'not_judged', 'allowed'] if p.summary[v] %}{{ p.labels[v] }}: {{ p.summary[v] }}{{ '; ' if not loop.last }}{% endfor %} | {{ (p.upcoming[0].date ~ ': ' ~ p.upcoming[0].count ~ ' → ' ~ p.upcoming[0].label) if p.upcoming else 'none' }} |
+{% endfor %}
+
+{% for p in profs %}
+### <a id="profile-{{ p.id }}"></a>{{ p.title }}
+
+- Source: {% for d in p.documents %}[{{ d.name }}]({{ d.url }}) ({{ d.version }}, checked {{ d.checked }}){{ '; ' if not loop.last }}{% endfor %}
+
+- Binding: {{ cell(p.binding) }}
+- Applies to: {{ cell(p.applies_to) }}
+{% if p.upcoming %}
+- Coming changes: {% for u in p.upcoming %}{{ u.date }}: {{ u.count }} → {{ u.label }}{{ '; ' if not loop.last }}{% endfor %}
+
+{% endif %}
+
+| Result | Kind | Algorithm or item | Where | Next change | Source | Note |
+|---|---|---|---|---|---|---|
+{% for g in p.groups %}
+| {{ g.label }} | {{ g.kind }} | {{ cell(g.name) }} | {{ cell(g.subjects[:6] | join(', ')) }}{{ (' and ' ~ (g.count - 6) ~ ' more') if g.count > 6 else '' }} | {{ (g.next.date ~ ': ' ~ g.next.label) if g.next else '' }} | {{ cell(g.ref or 'no rule: evidence missing') }} | {{ cell(g.note) }} |
+{% endfor %}
+{% if p.manual %}
+
+Not shown by any tool (assessor checks these):
+
+{% for m in p.manual %}
+- **{{ m.title }}.** {{ cell(m.detail) }}
+{% endfor %}
+{% endif %}
+
+{% endfor %}
+{% endif %}

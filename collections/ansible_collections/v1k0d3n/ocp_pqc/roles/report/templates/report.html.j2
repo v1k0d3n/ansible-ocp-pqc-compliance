@@ -132,6 +132,31 @@ medium <b>{{ s.open_by_severity.medium }}</b>, low <b>{{ s.open_by_severity.low 
 </tbody></table>
 {% endif %}
 
+{% set profs = pqc_profile_results | default([]) %}
+{% set vcls = {'disallowed': 'FAIL', 'unknown': 'MANUAL', 'deprecated': 'RISK_ACCEPTED', 'not_judged': 'NOT_APPLICABLE', 'allowed': 'PASS'} %}
+{% if profs %}
+<h2>Framework profiles (dated)</h2>
+<p class="small">Each profile judges the cryptography in <code>cbom.json</code> against one framework's dates, as of {{ profs[0].assessed_on | e }}. Wording is this tool's summary of the source; check the cited section before relying on it. "Needs evidence" means the inventory does not show the algorithm in use: it is never counted as meeting the framework.</p>
+<table><thead><tr><th>Profile</th><th>Worst result</th><th>Counts</th><th>Next change</th></tr></thead><tbody>
+{% for p in profs %}<tr><td><a href="#profile-{{ p.id }}">{{ p.title | e }}</a></td><td class="st {{ vcls[p.worst] }}">{{ p.labels[p.worst] | e }}</td>
+<td class="small">{% for v in ['disallowed', 'unknown', 'deprecated', 'not_judged', 'allowed'] if p.summary[v] %}{{ p.labels[v] | e }}: {{ p.summary[v] }}{{ '; ' if not loop.last }}{% endfor %}</td>
+<td class="small">{{ (p.upcoming[0].date ~ ': ' ~ p.upcoming[0].count ~ ' → ' ~ p.upcoming[0].label) if p.upcoming else 'none' }}</td></tr>
+{% endfor %}</tbody></table>
+{% for p in profs %}
+<details class="control" id="profile-{{ p.id }}"><summary><span class="st {{ vcls[p.worst] }}">{{ p.labels[p.worst] | e }}</span> <b>{{ p.title | e }}</b></summary>
+<p class="small">Source: {% for d in p.documents %}<a href="{{ d.url | e }}">{{ d.name | e }}</a> ({{ d.version | e }}, checked {{ d.checked | e }}){{ '; ' if not loop.last }}{% endfor %}<br>
+Binding: {{ p.binding | e }}<br>Applies to: {{ p.applies_to | e }}{% if p.upcoming %}<br>Coming changes: {% for u in p.upcoming %}{{ u.date }}: {{ u.count }} → {{ u.label | e }}{{ '; ' if not loop.last }}{% endfor %}{% endif %}</p>
+<table><thead><tr><th>Result</th><th>Kind</th><th>Algorithm or item</th><th>Where</th><th>Next change</th><th>Source</th><th>Note</th></tr></thead><tbody>
+{% for g in p.groups %}<tr><td class="st {{ vcls[g.verdict] }}">{{ g.label | e }}</td><td>{{ g.kind }}</td><td>{{ g.name | e }}</td>
+<td class="small">{{ g.subjects[:6] | join(', ') | e }}{{ (' and ' ~ (g.count - 6) ~ ' more') if g.count > 6 else '' }}</td>
+<td class="small">{{ (g.next.date ~ ': ' ~ g.next.label) if g.next else '' }}</td><td class="small">{{ (g.ref or 'no rule: evidence missing') | e }}</td><td class="small">{{ (g.note or '') | e }}</td></tr>
+{% endfor %}</tbody></table>
+{% if p.manual %}<p><b>Not shown by any tool (assessor checks these):</b></p><ul>
+{% for m in p.manual %}<li><b>{{ m.title | e }}.</b> {{ m.detail | e }}</li>{% endfor %}</ul>{% endif %}
+</details>
+{% endfor %}
+{% endif %}
+
 <h2>Readiness (not scored)</h2>
 <table><thead><tr><th>Check</th><th>Subject</th><th>Status</th><th>Observed</th><th>Note</th></tr></thead><tbody>
 {% for f in pqc_findings | rejectattr('scored') %}<tr><td>{{ f.control_id }} {{ f.title | e }}</td><td>{{ f.subject | e }}</td><td class="st {{ f.status }}">{{ f.status }}</td><td>{{ (f.observed or '') | e }}</td><td class="small">{{ (f.note or '') | e }}</td></tr>

@@ -94,6 +94,11 @@ validate-cbom run="": _venv
     run="{{ run }}"; [[ -n $run ]] || run=$(cat reports/LATEST)
     .venv/bin/python scripts/validate-cbom.py "reports/$run/cbom.json"
 
+# Judge any CycloneDX CBOM (yours or a vendor's) against the dated framework profiles
+[group('audit')]
+score-cbom file *args: _venv
+    {{ play }} score_cbom.yml -e pqc_cbom_file="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")" "${@:2}"
+
 # List audit runs
 [group('reports')]
 reports:
@@ -141,7 +146,7 @@ public-safe:
 [group('develop')]
 check: public-safe test lint
     {{ venv }}/python scripts/gen-controls-doc.py --check
-    {{ play }} --syntax-check access_check.yml audit.yml compare.yml
+    {{ play }} --syntax-check access_check.yml audit.yml compare.yml score_cbom.yml
 
 # Regenerate docs/sample/ and the README screenshots from synthetic data
 [group('develop')]

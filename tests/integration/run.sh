@@ -5,6 +5,7 @@ cd "$(dirname "$0")/../.."
 export PYTHONWARNINGS="ignore:DSA is deprecated" ANSIBLE_CONFIG=$PWD/ansible.cfg
 OUT=$(mktemp -d); trap 'rm -rf "$OUT"' EXIT
 fail() { echo "FAIL: $*"; exit 1; }
+sumcheck() { if command -v sha256sum >/dev/null; then sha256sum -c "$1"; else shasum -a 256 -c "$1"; fi; }
 for s in baseline old modern; do
   .venv/bin/python tests/integration/make_facts.py "$OUT/$s.json" "$s" >/dev/null
   .venv/bin/ansible-playbook tests/integration/render.yml -e facts_file="$OUT/$s.json" \
@@ -36,6 +37,26 @@ grep -q 'remove","path":"/spec/tlsSecurityProfile' "$R/$B/break-glass.txt" || fa
 head -1 "$R/$B/poam.csv" | grep -q '^poam_id,weakness' || fail "poam header"
 [[ $(wc -l < "$R/$B/poam.csv") -gt 5 ]] || fail "poam rows"
 grep -q -i 'auths\|PULL-SECRET' -r "$R" && fail "pull secret material in reports"
+# Dated profiles: shown in both reports and in findings.json.
+grep -q '^## Framework profiles (dated)' "$R/$B/report.md" || fail "md lacks the profiles section"
+grep -q 'id="profile-nist-ir-8547"' "$R/$B/report.html" || fail "html lacks the NIST profile"
+.venv/bin/python - "$R/$M/findings.json" <<'PY' || fail "profiles in findings.json"
+import json, sys
+p = {x["id"]: x for x in json.load(open(sys.argv[1]))["profiles"]}
+assert list(p) == ["nist-ir-8547", "us-federal", "bsi-tr-02102", "eu-pqc-high-risk"], list(p)
+assert all(x["summary"]["unknown"] > 0 for x in p.values()), "4.x TLS 1.3 groups must read as unknown"
+PY
+# Score a CBOM on its own (any CycloneDX 1.6/1.7), and refuse a broken one.
+.venv/bin/ansible-playbook score_cbom.yml -e pqc_cbom_file="$R/$O/cbom.json" -e pqc_report_dir="$OUT/score" \
+  -e '{"pqc_profiles": ["nist-ir-8547", "pci-dss-12.3.3"]}' >"$OUT/score.log" 2>&1 || { cat "$OUT/score.log"; fail "score_cbom"; }
+S=$(ls -d "$OUT"/score/cbom-score-*)
+grep -q 'PCI DSS v4.0.1 requirement 12.3.3' "$S/profiles.md" || fail "score report lacks the PCI profile"
+(cd "$S" && sumcheck SHA256SUMS.txt >/dev/null) || fail "score manifest does not verify"
+.venv/bin/python -c "import json,sys; b=json.load(open(sys.argv[1])); b['dependencies'].append({'ref':'cluster','dependsOn':['nope']}); json.dump(b,open(sys.argv[2],'w'))" \
+  "$R/$O/cbom.json" "$OUT/broken.json"
+.venv/bin/ansible-playbook score_cbom.yml -e pqc_cbom_file="$OUT/broken.json" -e pqc_report_dir="$OUT/score2" >"$OUT/score2.log" 2>&1 \
+  && fail "score_cbom accepted a CBOM with an undefined reference"
+grep -q 'undefined bom-refs: nope' "$OUT/score2.log" || { cat "$OUT/score2.log"; fail "score_cbom refused for the wrong reason"; }
 # CBOM: official CycloneDX 1.7 schema and bom-refs, every scenario.
 .venv/bin/python scripts/validate-cbom.py "$R/$B/cbom.json" "$R/$O/cbom.json" "$R/$M/cbom.json" >/dev/null \
   || { .venv/bin/python scripts/validate-cbom.py "$R/$B/cbom.json" "$R/$O/cbom.json" "$R/$M/cbom.json"; fail "cbom.json invalid"; }
@@ -62,7 +83,6 @@ done
 grep -q 'PQC-TLS-01:kube-apiserver' "$R/$M/changes-since-$B.md" || fail "compare lacks resolved TLS-01"
 
 # Checksum manifests: every written file listed, verifiable with the system tool.
-sumcheck() { if command -v sha256sum >/dev/null; then sha256sum -c "$1"; else shasum -a 256 -c "$1"; fi; }
 [[ $(wc -l < "$R/$B/SHA256SUMS.txt") -eq 8 ]] || fail "SHA256SUMS.txt does not list 8 files"
 (cd "$R/$B" && sumcheck SHA256SUMS.txt >/dev/null) || fail "SHA256SUMS.txt does not verify"
 (cd "$R/$M" && sumcheck "SHA256SUMS-changes-since-$B.txt" >/dev/null) || fail "change manifest does not verify"
@@ -88,4 +108,4 @@ mkdir -p "$OUT/r3/later" "$OUT/r3/earlier"; cp "$R/$M/findings.json.tmp" "$OUT/r
 grep -q 'Swap' "$OUT/rev.log" || { cat "$OUT/rev.log"; fail "reversed comparison refused for the wrong reason"; }
 .venv/bin/ansible-playbook compare.yml -e pqc_report_dir="$OUT/r3" >"$OUT/order.log" 2>&1 || { cat "$OUT/order.log"; fail "default compare in r3"; }
 grep -q 'run-baseline -> run-modern' "$OUT/order.log" || fail "runs not ordered by collection time"
-echo "render test: ok (3 scenarios, 8 formats incl. a schema-valid CBOM, compare, checksums, refusals)"
+echo "render test: ok (3 scenarios, 8 formats incl. a schema-valid CBOM, dated profiles, CBOM scoring, compare, checksums, refusals)"

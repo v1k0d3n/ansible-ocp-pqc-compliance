@@ -10,5 +10,6 @@
   'frameworks': pqc_assessment.frameworks,
   'require_fips': pqc_assessment.require_fips,
   'summary': pqc_summary,
-  'findings': pqc_findings
+  'findings': pqc_findings,
+  'profiles': pqc_profile_results | default([])
 } | to_nice_json(indent=2) }}

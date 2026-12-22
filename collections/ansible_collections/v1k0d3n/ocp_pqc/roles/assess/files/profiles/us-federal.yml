@@ -1,0 +1,64 @@
+---
+# Dated profile: judged against the run's CBOM. Rules are checked in order;
+# the first match decides. "from" is the first day a verdict applies.
+# Wording is our own summary of the source; check the source before relying on it.
+id: us-federal
+title: U.S. federal PQC migration (OMB M-26-15, EO 14412)
+binding: >-
+  Mandatory for U.S. federal agencies. The key-establishment and signature
+  deadlines apply to high value assets (HVAs), high-impact systems and other
+  systems an agency prioritizes. Other systems complete migration by 2035.
+  Does not apply to national security systems.
+applies_to: U.S. federal HVAs and high-impact systems. Not national security systems.
+documents:
+  - name: OMB M-26-15
+    version: June 24, 2026
+    url: https://www.whitehouse.gov/wp-content/uploads/2026/06/M-26-15-Execution-of-the-Migration-to-Post-Quantum-Cryptography.pdf
+    checked: "2026-12-22"
+  - name: Executive Order 14412
+    version: June 2026
+    url: https://www.whitehouse.gov/presidential-actions/2026/06/securing-the-nation-against-advanced-cryptographic-attacks/
+    checked: "2026-12-22"
+kinds: [tls-support, key-exchange, certificate-signature, public-key]
+labels:
+  allowed: meets
+  deprecated: migrate by the deadline
+  disallowed: past the deadline
+  unknown: needs evidence
+rules:
+  - id: tls13-supported
+    match: {kind: tls-support, has_tls13: true}
+    verdicts: [{verdict: allowed}]
+    ref: "M-26-15 Section 4 (EO 14306)"
+    note: TLS 1.3 is supported.
+  - id: tls13-missing
+    match: {kind: tls-support, has_tls13: false}
+    verdicts:
+      - {verdict: deprecated}
+      - {from: "2030-01-03", verdict: disallowed}
+    ref: "M-26-15 Section 4 (EO 14306)"
+    note: Agencies must support TLS 1.3 no later than January 2, 2030.
+  - id: pq-key-establishment
+    match: {kind: key-exchange, pq: true}
+    verdicts: [{verdict: allowed}]
+    ref: "M-26-15 Section 3 (hybrid architecture is optional); EO 14412 Sec. 4(b)(ii)"
+    note: ML-KEM, alone or in a hybrid.
+  - id: quantum-vulnerable-key-establishment
+    match: {kind: key-exchange, quantum_vulnerable: true}
+    verdicts:
+      - {verdict: deprecated}
+      - {from: "2031-01-01", verdict: disallowed}
+    ref: "M-26-15 Phase 3 (2028-2030); EO 14412 Sec. 4(b)(ii)"
+    note: Migrate key establishment to PQC by December 31, 2030.
+  - id: pq-signature
+    match: {kind: [certificate-signature, public-key], pq: true}
+    verdicts: [{verdict: allowed}]
+    ref: "M-26-15 Phase 4; EO 14412 Sec. 4(b)(iii)"
+    note: ML-DSA, SLH-DSA, LMS or XMSS.
+  - id: quantum-vulnerable-signature
+    match: {kind: [certificate-signature, public-key], quantum_vulnerable: true}
+    verdicts:
+      - {verdict: deprecated}
+      - {from: "2032-01-01", verdict: disallowed}
+    ref: "M-26-15 Phase 4 (2031); EO 14412 Sec. 4(b)(iii)"
+    note: Migrate digital signatures to PQC by December 31, 2031.

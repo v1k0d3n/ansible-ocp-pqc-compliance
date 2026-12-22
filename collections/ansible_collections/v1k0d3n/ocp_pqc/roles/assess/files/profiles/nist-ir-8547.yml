@@ -1,0 +1,80 @@
+---
+# Dated profile: judged against the run's CBOM. Rules are checked in order;
+# the first match decides. "from" is the first day a verdict applies.
+# Wording is our own summary of the source; check the source before relying on it.
+id: nist-ir-8547
+title: NIST IR 8547 transition to post-quantum cryptography
+binding: >-
+  NIST guidance for NIST standards. "Deprecated" means usable with accepted
+  risk; "disallowed" means no longer allowed under NIST standards and
+  guidelines.
+applies_to: >-
+  Systems that follow NIST standards, including U.S. federal systems. Earlier
+  federal deadlines apply to high value assets and high-impact systems (see
+  the us-federal profile).
+documents:
+  - name: NIST IR 8547
+    version: Final, October 2026
+    url: https://csrc.nist.gov/pubs/ir/8547/final
+    checked: "2026-12-22"
+kinds: [key-exchange, certificate-signature, public-key, algorithm]
+labels:
+  allowed: approved
+  deprecated: deprecated
+  disallowed: disallowed
+  unknown: needs evidence
+rules:
+  - id: pq-key-establishment
+    match: {kind: key-exchange, pq: true}
+    verdicts: [{verdict: allowed}]
+    ref: "Section 4.1.2, Table 5; Section 3.2.1"
+    note: >-
+      ML-KEM, or a hybrid that includes ML-KEM (a composite allowed under
+      SP 800-56C when one component is approved).
+  - id: quantum-vulnerable-key-establishment
+    match: {kind: key-exchange, quantum_vulnerable: true}
+    verdicts:
+      - {verdict: allowed}
+      - {from: "2031-01-01", verdict: deprecated}
+      - {from: "2036-01-01", verdict: disallowed}
+    ref: "Section 4.1.2, Table 4"
+    note: "Quantum-vulnerable key establishment: deprecated after 2030, disallowed after 2035."
+  - id: pq-signature
+    match: {kind: [certificate-signature, public-key], pq: true}
+    verdicts: [{verdict: allowed}]
+    ref: "Section 4.1.1, Table 3"
+    note: ML-DSA, SLH-DSA, LMS/HSS or XMSS/XMSS^MT.
+  - id: eddsa
+    match: {kind: public-key, family: EdDSA, strength_gte: 128}
+    verdicts:
+      - {verdict: allowed}
+      - {from: "2031-01-01", verdict: deprecated}
+      - {from: "2036-01-01", verdict: disallowed}
+    ref: "Section 4.1.1, Table 2"
+    note: "EdDSA with at least 128-bit classical strength: deprecated after 2030, disallowed after 2035."
+  - id: ecdsa-rsa-keys
+    match: {kind: public-key, quantum_vulnerable: true, strength_gte: 112}
+    verdicts:
+      - {verdict: allowed}
+      - {from: "2031-01-01", verdict: deprecated}
+      - {from: "2036-01-01", verdict: disallowed}
+    ref: "Section 4.1.1, Table 2"
+    note: >-
+      ECDSA or RSA with at least 112-bit classical strength: deprecated after
+      2030, disallowed after 2035. Weaker keys are outside this table; see
+      PQC-PKI-02.
+  - id: classical-certificate-signature
+    match: {kind: certificate-signature, family: [ECDSA, EdDSA, RSASSA-PKCS1, RSASSA-PSS]}
+    verdicts:
+      - {verdict: allowed}
+      - {from: "2031-01-01", verdict: deprecated}
+      - {from: "2036-01-01", verdict: disallowed}
+    ref: "Section 4.1.1, Table 2"
+    note: >-
+      Quantum-vulnerable signature: deprecated after 2030, disallowed after
+      2035. The signing key's size is judged on the issuer's own certificate.
+  - id: aes
+    match: {kind: algorithm, family: AES}
+    verdicts: [{verdict: allowed}]
+    ref: "Section 4.1.3, Table 6"
+    note: AES-128, AES-192 and AES-256 meet post-quantum security categories 1, 3 and 5.

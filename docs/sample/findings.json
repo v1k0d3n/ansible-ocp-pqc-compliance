@@ -1252,6 +1252,4031 @@
     "omb_m_26_15",
     "rfc_8996"
   ],
+  "profiles": [
+    {
+      "applies_to": "Systems that follow NIST standards, including U.S. federal systems. Earlier federal deadlines apply to high value assets and high-impact systems (see the us-federal profile).",
+      "assessed_on": "2026-12-21",
+      "binding": "NIST guidance for NIST standards. \"Deprecated\" means usable with accepted risk; \"disallowed\" means no longer allowed under NIST standards and guidelines.",
+      "documents": [
+        {
+          "checked": "2026-12-22",
+          "name": "NIST IR 8547",
+          "url": "https://csrc.nist.gov/pubs/ir/8547/final",
+          "version": "Final, October 2026"
+        }
+      ],
+      "groups": [
+        {
+          "count": 9,
+          "kind": "key-exchange",
+          "label": "needs evidence",
+          "name": "TLS 1.3 groups (not in the evidence)",
+          "next": null,
+          "note": "The endpoint uses its built-in TLS groups, which the inventory does not record.",
+          "ref": null,
+          "rule": null,
+          "subjects": [
+            "etcd",
+            "kube-apiserver",
+            "kube-controller-manager",
+            "kube-scheduler",
+            "kubelet/master",
+            "kubelet/worker",
+            "oauth-apiserver",
+            "oauth-server",
+            "openshift-apiserver"
+          ],
+          "verdict": "unknown"
+        },
+        {
+          "count": 1,
+          "kind": "certificate-signature",
+          "label": "approved",
+          "name": "ecdsa-with-SHA256",
+          "next": {
+            "date": "2031-01-01",
+            "label": "deprecated",
+            "verdict": "deprecated"
+          },
+          "note": "Quantum-vulnerable signature: deprecated after 2030, disallowed after 2035. The signing key's size is judged on the issuer's own certificate.",
+          "ref": "Section 4.1.1, Table 2",
+          "rule": "classical-certificate-signature",
+          "subjects": [
+            "certificate CN=test-ec-ca"
+          ],
+          "verdict": "allowed"
+        },
+        {
+          "count": 2,
+          "kind": "certificate-signature",
+          "label": "approved",
+          "name": "sha256WithRSAEncryption",
+          "next": {
+            "date": "2031-01-01",
+            "label": "deprecated",
+            "verdict": "deprecated"
+          },
+          "note": "Quantum-vulnerable signature: deprecated after 2030, disallowed after 2035. The signing key's size is judged on the issuer's own certificate.",
+          "ref": "Section 4.1.1, Table 2",
+          "rule": "classical-certificate-signature",
+          "subjects": [
+            "certificate CN=test-expired-ca",
+            "certificate CN=test-rsa-ca"
+          ],
+          "verdict": "allowed"
+        },
+        {
+          "count": 10,
+          "kind": "key-exchange",
+          "label": "approved",
+          "name": "ECDHE (curve not recorded)",
+          "next": {
+            "date": "2031-01-01",
+            "label": "deprecated",
+            "verdict": "deprecated"
+          },
+          "note": "Quantum-vulnerable key establishment: deprecated after 2030, disallowed after 2035. The TLS 1.2 groups are not in the evidence.",
+          "ref": "Section 4.1.2, Table 4",
+          "rule": "quantum-vulnerable-key-establishment",
+          "subjects": [
+            "etcd",
+            "ingress/default",
+            "kube-apiserver",
+            "kube-controller-manager",
+            "kube-scheduler",
+            "kubelet/master",
+            "kubelet/worker",
+            "oauth-apiserver",
+            "oauth-server",
+            "openshift-apiserver"
+          ],
+          "verdict": "allowed"
+        },
+        {
+          "count": 1,
+          "kind": "key-exchange",
+          "label": "approved",
+          "name": "RSA key transport",
+          "next": {
+            "date": "2031-01-01",
+            "label": "deprecated",
+            "verdict": "deprecated"
+          },
+          "note": "Quantum-vulnerable key establishment: deprecated after 2030, disallowed after 2035.",
+          "ref": "Section 4.1.2, Table 4",
+          "rule": "quantum-vulnerable-key-establishment",
+          "subjects": [
+            "ingress/default"
+          ],
+          "verdict": "allowed"
+        },
+        {
+          "count": 1,
+          "kind": "public-key",
+          "label": "approved",
+          "name": "EC secp256r1",
+          "next": {
+            "date": "2031-01-01",
+            "label": "deprecated",
+            "verdict": "deprecated"
+          },
+          "note": "ECDSA or RSA with at least 112-bit classical strength: deprecated after 2030, disallowed after 2035. Weaker keys are outside this table; see PQC-PKI-02.",
+          "ref": "Section 4.1.1, Table 2",
+          "rule": "ecdsa-rsa-keys",
+          "subjects": [
+            "certificate CN=test-ec-ca"
+          ],
+          "verdict": "allowed"
+        },
+        {
+          "count": 2,
+          "kind": "public-key",
+          "label": "approved",
+          "name": "Ed25519",
+          "next": {
+            "date": "2031-01-01",
+            "label": "deprecated",
+            "verdict": "deprecated"
+          },
+          "note": "EdDSA with at least 128-bit classical strength: deprecated after 2030, disallowed after 2035.",
+          "ref": "Section 4.1.1, Table 2",
+          "rule": "eddsa",
+          "subjects": [
+            "sshd/master",
+            "sshd/worker"
+          ],
+          "verdict": "allowed"
+        },
+        {
+          "count": 2,
+          "kind": "public-key",
+          "label": "approved",
+          "name": "RSA-2048",
+          "next": {
+            "date": "2031-01-01",
+            "label": "deprecated",
+            "verdict": "deprecated"
+          },
+          "note": "ECDSA or RSA with at least 112-bit classical strength: deprecated after 2030, disallowed after 2035. Weaker keys are outside this table; see PQC-PKI-02.",
+          "ref": "Section 4.1.1, Table 2",
+          "rule": "ecdsa-rsa-keys",
+          "subjects": [
+            "certificate CN=test-expired-ca",
+            "certificate CN=test-rsa-ca"
+          ],
+          "verdict": "allowed"
+        },
+        {
+          "count": 1,
+          "kind": "public-key",
+          "label": "approved",
+          "name": "RSA-4096",
+          "next": {
+            "date": "2031-01-01",
+            "label": "deprecated",
+            "verdict": "deprecated"
+          },
+          "note": "ECDSA or RSA with at least 112-bit classical strength: deprecated after 2030, disallowed after 2035. Weaker keys are outside this table; see PQC-PKI-02.",
+          "ref": "Section 4.1.1, Table 2",
+          "rule": "ecdsa-rsa-keys",
+          "subjects": [
+            "image-policy/openshift"
+          ],
+          "verdict": "allowed"
+        }
+      ],
+      "id": "nist-ir-8547",
+      "labels": {
+        "allowed": "approved",
+        "deprecated": "deprecated",
+        "disallowed": "disallowed",
+        "not_judged": "not judged",
+        "unknown": "needs evidence"
+      },
+      "manual": [],
+      "results": [
+        {
+          "kind": "key-exchange",
+          "label": "needs evidence",
+          "name": "TLS 1.3 groups (not in the evidence)",
+          "note": "The endpoint uses its built-in TLS groups, which the inventory does not record.",
+          "subject": "etcd",
+          "verdict": "unknown"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "needs evidence",
+          "name": "TLS 1.3 groups (not in the evidence)",
+          "note": "The endpoint uses its built-in TLS groups, which the inventory does not record.",
+          "subject": "kube-apiserver",
+          "verdict": "unknown"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "needs evidence",
+          "name": "TLS 1.3 groups (not in the evidence)",
+          "note": "The endpoint uses its built-in TLS groups, which the inventory does not record.",
+          "subject": "kube-controller-manager",
+          "verdict": "unknown"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "needs evidence",
+          "name": "TLS 1.3 groups (not in the evidence)",
+          "note": "The endpoint uses its built-in TLS groups, which the inventory does not record.",
+          "subject": "kube-scheduler",
+          "verdict": "unknown"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "needs evidence",
+          "name": "TLS 1.3 groups (not in the evidence)",
+          "note": "The endpoint uses its built-in TLS groups, which the inventory does not record.",
+          "subject": "kubelet/master",
+          "verdict": "unknown"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "needs evidence",
+          "name": "TLS 1.3 groups (not in the evidence)",
+          "note": "The endpoint uses its built-in TLS groups, which the inventory does not record.",
+          "subject": "kubelet/worker",
+          "verdict": "unknown"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "needs evidence",
+          "name": "TLS 1.3 groups (not in the evidence)",
+          "note": "The endpoint uses its built-in TLS groups, which the inventory does not record.",
+          "subject": "oauth-apiserver",
+          "verdict": "unknown"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "needs evidence",
+          "name": "TLS 1.3 groups (not in the evidence)",
+          "note": "The endpoint uses its built-in TLS groups, which the inventory does not record.",
+          "subject": "oauth-server",
+          "verdict": "unknown"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "needs evidence",
+          "name": "TLS 1.3 groups (not in the evidence)",
+          "note": "The endpoint uses its built-in TLS groups, which the inventory does not record.",
+          "subject": "openshift-apiserver",
+          "verdict": "unknown"
+        },
+        {
+          "kind": "certificate-signature",
+          "label": "approved",
+          "name": "ecdsa-with-SHA256",
+          "next": {
+            "date": "2031-01-01",
+            "label": "deprecated",
+            "verdict": "deprecated"
+          },
+          "note": "Quantum-vulnerable signature: deprecated after 2030, disallowed after 2035. The signing key's size is judged on the issuer's own certificate.",
+          "ref": "Section 4.1.1, Table 2",
+          "rule": "classical-certificate-signature",
+          "subject": "certificate CN=test-ec-ca",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "public-key",
+          "label": "approved",
+          "name": "EC secp256r1",
+          "next": {
+            "date": "2031-01-01",
+            "label": "deprecated",
+            "verdict": "deprecated"
+          },
+          "note": "ECDSA or RSA with at least 112-bit classical strength: deprecated after 2030, disallowed after 2035. Weaker keys are outside this table; see PQC-PKI-02.",
+          "ref": "Section 4.1.1, Table 2",
+          "rule": "ecdsa-rsa-keys",
+          "subject": "certificate CN=test-ec-ca",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "certificate-signature",
+          "label": "approved",
+          "name": "sha256WithRSAEncryption",
+          "next": {
+            "date": "2031-01-01",
+            "label": "deprecated",
+            "verdict": "deprecated"
+          },
+          "note": "Quantum-vulnerable signature: deprecated after 2030, disallowed after 2035. The signing key's size is judged on the issuer's own certificate.",
+          "ref": "Section 4.1.1, Table 2",
+          "rule": "classical-certificate-signature",
+          "subject": "certificate CN=test-expired-ca",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "public-key",
+          "label": "approved",
+          "name": "RSA-2048",
+          "next": {
+            "date": "2031-01-01",
+            "label": "deprecated",
+            "verdict": "deprecated"
+          },
+          "note": "ECDSA or RSA with at least 112-bit classical strength: deprecated after 2030, disallowed after 2035. Weaker keys are outside this table; see PQC-PKI-02.",
+          "ref": "Section 4.1.1, Table 2",
+          "rule": "ecdsa-rsa-keys",
+          "subject": "certificate CN=test-expired-ca",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "certificate-signature",
+          "label": "approved",
+          "name": "sha256WithRSAEncryption",
+          "next": {
+            "date": "2031-01-01",
+            "label": "deprecated",
+            "verdict": "deprecated"
+          },
+          "note": "Quantum-vulnerable signature: deprecated after 2030, disallowed after 2035. The signing key's size is judged on the issuer's own certificate.",
+          "ref": "Section 4.1.1, Table 2",
+          "rule": "classical-certificate-signature",
+          "subject": "certificate CN=test-rsa-ca",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "public-key",
+          "label": "approved",
+          "name": "RSA-2048",
+          "next": {
+            "date": "2031-01-01",
+            "label": "deprecated",
+            "verdict": "deprecated"
+          },
+          "note": "ECDSA or RSA with at least 112-bit classical strength: deprecated after 2030, disallowed after 2035. Weaker keys are outside this table; see PQC-PKI-02.",
+          "ref": "Section 4.1.1, Table 2",
+          "rule": "ecdsa-rsa-keys",
+          "subject": "certificate CN=test-rsa-ca",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "approved",
+          "name": "ECDHE (curve not recorded)",
+          "next": {
+            "date": "2031-01-01",
+            "label": "deprecated",
+            "verdict": "deprecated"
+          },
+          "note": "Quantum-vulnerable key establishment: deprecated after 2030, disallowed after 2035. The TLS 1.2 groups are not in the evidence.",
+          "ref": "Section 4.1.2, Table 4",
+          "rule": "quantum-vulnerable-key-establishment",
+          "subject": "etcd",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "public-key",
+          "label": "approved",
+          "name": "RSA-4096",
+          "next": {
+            "date": "2031-01-01",
+            "label": "deprecated",
+            "verdict": "deprecated"
+          },
+          "note": "ECDSA or RSA with at least 112-bit classical strength: deprecated after 2030, disallowed after 2035. Weaker keys are outside this table; see PQC-PKI-02.",
+          "ref": "Section 4.1.1, Table 2",
+          "rule": "ecdsa-rsa-keys",
+          "subject": "image-policy/openshift",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "approved",
+          "name": "ECDHE (curve not recorded)",
+          "next": {
+            "date": "2031-01-01",
+            "label": "deprecated",
+            "verdict": "deprecated"
+          },
+          "note": "Quantum-vulnerable key establishment: deprecated after 2030, disallowed after 2035. The TLS 1.2 groups are not in the evidence.",
+          "ref": "Section 4.1.2, Table 4",
+          "rule": "quantum-vulnerable-key-establishment",
+          "subject": "ingress/default",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "approved",
+          "name": "RSA key transport",
+          "next": {
+            "date": "2031-01-01",
+            "label": "deprecated",
+            "verdict": "deprecated"
+          },
+          "note": "Quantum-vulnerable key establishment: deprecated after 2030, disallowed after 2035.",
+          "ref": "Section 4.1.2, Table 4",
+          "rule": "quantum-vulnerable-key-establishment",
+          "subject": "ingress/default",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "approved",
+          "name": "ECDHE (curve not recorded)",
+          "next": {
+            "date": "2031-01-01",
+            "label": "deprecated",
+            "verdict": "deprecated"
+          },
+          "note": "Quantum-vulnerable key establishment: deprecated after 2030, disallowed after 2035. The TLS 1.2 groups are not in the evidence.",
+          "ref": "Section 4.1.2, Table 4",
+          "rule": "quantum-vulnerable-key-establishment",
+          "subject": "kube-apiserver",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "approved",
+          "name": "ECDHE (curve not recorded)",
+          "next": {
+            "date": "2031-01-01",
+            "label": "deprecated",
+            "verdict": "deprecated"
+          },
+          "note": "Quantum-vulnerable key establishment: deprecated after 2030, disallowed after 2035. The TLS 1.2 groups are not in the evidence.",
+          "ref": "Section 4.1.2, Table 4",
+          "rule": "quantum-vulnerable-key-establishment",
+          "subject": "kube-controller-manager",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "approved",
+          "name": "ECDHE (curve not recorded)",
+          "next": {
+            "date": "2031-01-01",
+            "label": "deprecated",
+            "verdict": "deprecated"
+          },
+          "note": "Quantum-vulnerable key establishment: deprecated after 2030, disallowed after 2035. The TLS 1.2 groups are not in the evidence.",
+          "ref": "Section 4.1.2, Table 4",
+          "rule": "quantum-vulnerable-key-establishment",
+          "subject": "kube-scheduler",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "approved",
+          "name": "ECDHE (curve not recorded)",
+          "next": {
+            "date": "2031-01-01",
+            "label": "deprecated",
+            "verdict": "deprecated"
+          },
+          "note": "Quantum-vulnerable key establishment: deprecated after 2030, disallowed after 2035. The TLS 1.2 groups are not in the evidence.",
+          "ref": "Section 4.1.2, Table 4",
+          "rule": "quantum-vulnerable-key-establishment",
+          "subject": "kubelet/master",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "approved",
+          "name": "ECDHE (curve not recorded)",
+          "next": {
+            "date": "2031-01-01",
+            "label": "deprecated",
+            "verdict": "deprecated"
+          },
+          "note": "Quantum-vulnerable key establishment: deprecated after 2030, disallowed after 2035. The TLS 1.2 groups are not in the evidence.",
+          "ref": "Section 4.1.2, Table 4",
+          "rule": "quantum-vulnerable-key-establishment",
+          "subject": "kubelet/worker",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "approved",
+          "name": "ECDHE (curve not recorded)",
+          "next": {
+            "date": "2031-01-01",
+            "label": "deprecated",
+            "verdict": "deprecated"
+          },
+          "note": "Quantum-vulnerable key establishment: deprecated after 2030, disallowed after 2035. The TLS 1.2 groups are not in the evidence.",
+          "ref": "Section 4.1.2, Table 4",
+          "rule": "quantum-vulnerable-key-establishment",
+          "subject": "oauth-apiserver",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "approved",
+          "name": "ECDHE (curve not recorded)",
+          "next": {
+            "date": "2031-01-01",
+            "label": "deprecated",
+            "verdict": "deprecated"
+          },
+          "note": "Quantum-vulnerable key establishment: deprecated after 2030, disallowed after 2035. The TLS 1.2 groups are not in the evidence.",
+          "ref": "Section 4.1.2, Table 4",
+          "rule": "quantum-vulnerable-key-establishment",
+          "subject": "oauth-server",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "approved",
+          "name": "ECDHE (curve not recorded)",
+          "next": {
+            "date": "2031-01-01",
+            "label": "deprecated",
+            "verdict": "deprecated"
+          },
+          "note": "Quantum-vulnerable key establishment: deprecated after 2030, disallowed after 2035. The TLS 1.2 groups are not in the evidence.",
+          "ref": "Section 4.1.2, Table 4",
+          "rule": "quantum-vulnerable-key-establishment",
+          "subject": "openshift-apiserver",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "public-key",
+          "label": "approved",
+          "name": "Ed25519",
+          "next": {
+            "date": "2031-01-01",
+            "label": "deprecated",
+            "verdict": "deprecated"
+          },
+          "note": "EdDSA with at least 128-bit classical strength: deprecated after 2030, disallowed after 2035.",
+          "ref": "Section 4.1.1, Table 2",
+          "rule": "eddsa",
+          "subject": "sshd/master",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "public-key",
+          "label": "approved",
+          "name": "Ed25519",
+          "next": {
+            "date": "2031-01-01",
+            "label": "deprecated",
+            "verdict": "deprecated"
+          },
+          "note": "EdDSA with at least 128-bit classical strength: deprecated after 2030, disallowed after 2035.",
+          "ref": "Section 4.1.1, Table 2",
+          "rule": "eddsa",
+          "subject": "sshd/worker",
+          "verdict": "allowed"
+        }
+      ],
+      "summary": {
+        "allowed": 20,
+        "deprecated": 0,
+        "disallowed": 0,
+        "not_judged": 0,
+        "unknown": 9
+      },
+      "title": "NIST IR 8547 transition to post-quantum cryptography",
+      "upcoming": [
+        {
+          "count": 20,
+          "date": "2031-01-01",
+          "label": "deprecated",
+          "verdict": "deprecated"
+        }
+      ],
+      "worst": "unknown"
+    },
+    {
+      "applies_to": "U.S. federal HVAs and high-impact systems. Not national security systems.",
+      "assessed_on": "2026-12-21",
+      "binding": "Mandatory for U.S. federal agencies. The key-establishment and signature deadlines apply to high value assets (HVAs), high-impact systems and other systems an agency prioritizes. Other systems complete migration by 2035. Does not apply to national security systems.",
+      "documents": [
+        {
+          "checked": "2026-12-22",
+          "name": "OMB M-26-15",
+          "url": "https://www.whitehouse.gov/wp-content/uploads/2026/06/M-26-15-Execution-of-the-Migration-to-Post-Quantum-Cryptography.pdf",
+          "version": "June 24, 2026"
+        },
+        {
+          "checked": "2026-12-22",
+          "name": "Executive Order 14412",
+          "url": "https://www.whitehouse.gov/presidential-actions/2026/06/securing-the-nation-against-advanced-cryptographic-attacks/",
+          "version": "June 2026"
+        }
+      ],
+      "groups": [
+        {
+          "count": 9,
+          "kind": "key-exchange",
+          "label": "needs evidence",
+          "name": "TLS 1.3 groups (not in the evidence)",
+          "next": null,
+          "note": "The endpoint uses its built-in TLS groups, which the inventory does not record.",
+          "ref": null,
+          "rule": null,
+          "subjects": [
+            "etcd",
+            "kube-apiserver",
+            "kube-controller-manager",
+            "kube-scheduler",
+            "kubelet/master",
+            "kubelet/worker",
+            "oauth-apiserver",
+            "oauth-server",
+            "openshift-apiserver"
+          ],
+          "verdict": "unknown"
+        },
+        {
+          "count": 1,
+          "kind": "certificate-signature",
+          "label": "migrate by the deadline",
+          "name": "ecdsa-with-SHA256",
+          "next": {
+            "date": "2032-01-01",
+            "label": "past the deadline",
+            "verdict": "disallowed"
+          },
+          "note": "Migrate digital signatures to PQC by December 31, 2031.",
+          "ref": "M-26-15 Phase 4 (2031); EO 14412 Sec. 4(b)(iii)",
+          "rule": "quantum-vulnerable-signature",
+          "subjects": [
+            "certificate CN=test-ec-ca"
+          ],
+          "verdict": "deprecated"
+        },
+        {
+          "count": 2,
+          "kind": "certificate-signature",
+          "label": "migrate by the deadline",
+          "name": "sha256WithRSAEncryption",
+          "next": {
+            "date": "2032-01-01",
+            "label": "past the deadline",
+            "verdict": "disallowed"
+          },
+          "note": "Migrate digital signatures to PQC by December 31, 2031.",
+          "ref": "M-26-15 Phase 4 (2031); EO 14412 Sec. 4(b)(iii)",
+          "rule": "quantum-vulnerable-signature",
+          "subjects": [
+            "certificate CN=test-expired-ca",
+            "certificate CN=test-rsa-ca"
+          ],
+          "verdict": "deprecated"
+        },
+        {
+          "count": 10,
+          "kind": "key-exchange",
+          "label": "migrate by the deadline",
+          "name": "ECDHE (curve not recorded)",
+          "next": {
+            "date": "2031-01-01",
+            "label": "past the deadline",
+            "verdict": "disallowed"
+          },
+          "note": "Migrate key establishment to PQC by December 31, 2030. The TLS 1.2 groups are not in the evidence.",
+          "ref": "M-26-15 Phase 3 (2028-2030); EO 14412 Sec. 4(b)(ii)",
+          "rule": "quantum-vulnerable-key-establishment",
+          "subjects": [
+            "etcd",
+            "ingress/default",
+            "kube-apiserver",
+            "kube-controller-manager",
+            "kube-scheduler",
+            "kubelet/master",
+            "kubelet/worker",
+            "oauth-apiserver",
+            "oauth-server",
+            "openshift-apiserver"
+          ],
+          "verdict": "deprecated"
+        },
+        {
+          "count": 1,
+          "kind": "key-exchange",
+          "label": "migrate by the deadline",
+          "name": "RSA key transport",
+          "next": {
+            "date": "2031-01-01",
+            "label": "past the deadline",
+            "verdict": "disallowed"
+          },
+          "note": "Migrate key establishment to PQC by December 31, 2030.",
+          "ref": "M-26-15 Phase 3 (2028-2030); EO 14412 Sec. 4(b)(ii)",
+          "rule": "quantum-vulnerable-key-establishment",
+          "subjects": [
+            "ingress/default"
+          ],
+          "verdict": "deprecated"
+        },
+        {
+          "count": 1,
+          "kind": "public-key",
+          "label": "migrate by the deadline",
+          "name": "EC secp256r1",
+          "next": {
+            "date": "2032-01-01",
+            "label": "past the deadline",
+            "verdict": "disallowed"
+          },
+          "note": "Migrate digital signatures to PQC by December 31, 2031.",
+          "ref": "M-26-15 Phase 4 (2031); EO 14412 Sec. 4(b)(iii)",
+          "rule": "quantum-vulnerable-signature",
+          "subjects": [
+            "certificate CN=test-ec-ca"
+          ],
+          "verdict": "deprecated"
+        },
+        {
+          "count": 2,
+          "kind": "public-key",
+          "label": "migrate by the deadline",
+          "name": "Ed25519",
+          "next": {
+            "date": "2032-01-01",
+            "label": "past the deadline",
+            "verdict": "disallowed"
+          },
+          "note": "Migrate digital signatures to PQC by December 31, 2031.",
+          "ref": "M-26-15 Phase 4 (2031); EO 14412 Sec. 4(b)(iii)",
+          "rule": "quantum-vulnerable-signature",
+          "subjects": [
+            "sshd/master",
+            "sshd/worker"
+          ],
+          "verdict": "deprecated"
+        },
+        {
+          "count": 2,
+          "kind": "public-key",
+          "label": "migrate by the deadline",
+          "name": "RSA-2048",
+          "next": {
+            "date": "2032-01-01",
+            "label": "past the deadline",
+            "verdict": "disallowed"
+          },
+          "note": "Migrate digital signatures to PQC by December 31, 2031.",
+          "ref": "M-26-15 Phase 4 (2031); EO 14412 Sec. 4(b)(iii)",
+          "rule": "quantum-vulnerable-signature",
+          "subjects": [
+            "certificate CN=test-expired-ca",
+            "certificate CN=test-rsa-ca"
+          ],
+          "verdict": "deprecated"
+        },
+        {
+          "count": 1,
+          "kind": "public-key",
+          "label": "migrate by the deadline",
+          "name": "RSA-4096",
+          "next": {
+            "date": "2032-01-01",
+            "label": "past the deadline",
+            "verdict": "disallowed"
+          },
+          "note": "Migrate digital signatures to PQC by December 31, 2031.",
+          "ref": "M-26-15 Phase 4 (2031); EO 14412 Sec. 4(b)(iii)",
+          "rule": "quantum-vulnerable-signature",
+          "subjects": [
+            "image-policy/openshift"
+          ],
+          "verdict": "deprecated"
+        },
+        {
+          "count": 1,
+          "kind": "tls-support",
+          "label": "migrate by the deadline",
+          "name": "TLS 1.3 support",
+          "next": {
+            "date": "2030-01-03",
+            "label": "past the deadline",
+            "verdict": "disallowed"
+          },
+          "note": "Agencies must support TLS 1.3 no later than January 2, 2030.",
+          "ref": "M-26-15 Section 4 (EO 14306)",
+          "rule": "tls13-missing",
+          "subjects": [
+            "ingress/default"
+          ],
+          "verdict": "deprecated"
+        },
+        {
+          "count": 9,
+          "kind": "tls-support",
+          "label": "meets",
+          "name": "TLS 1.3 support",
+          "next": null,
+          "note": "TLS 1.3 is supported.",
+          "ref": "M-26-15 Section 4 (EO 14306)",
+          "rule": "tls13-supported",
+          "subjects": [
+            "etcd",
+            "kube-apiserver",
+            "kube-controller-manager",
+            "kube-scheduler",
+            "kubelet/master",
+            "kubelet/worker",
+            "oauth-apiserver",
+            "oauth-server",
+            "openshift-apiserver"
+          ],
+          "verdict": "allowed"
+        }
+      ],
+      "id": "us-federal",
+      "labels": {
+        "allowed": "meets",
+        "deprecated": "migrate by the deadline",
+        "disallowed": "past the deadline",
+        "not_judged": "not judged",
+        "unknown": "needs evidence"
+      },
+      "manual": [],
+      "results": [
+        {
+          "kind": "key-exchange",
+          "label": "needs evidence",
+          "name": "TLS 1.3 groups (not in the evidence)",
+          "note": "The endpoint uses its built-in TLS groups, which the inventory does not record.",
+          "subject": "etcd",
+          "verdict": "unknown"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "needs evidence",
+          "name": "TLS 1.3 groups (not in the evidence)",
+          "note": "The endpoint uses its built-in TLS groups, which the inventory does not record.",
+          "subject": "kube-apiserver",
+          "verdict": "unknown"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "needs evidence",
+          "name": "TLS 1.3 groups (not in the evidence)",
+          "note": "The endpoint uses its built-in TLS groups, which the inventory does not record.",
+          "subject": "kube-controller-manager",
+          "verdict": "unknown"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "needs evidence",
+          "name": "TLS 1.3 groups (not in the evidence)",
+          "note": "The endpoint uses its built-in TLS groups, which the inventory does not record.",
+          "subject": "kube-scheduler",
+          "verdict": "unknown"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "needs evidence",
+          "name": "TLS 1.3 groups (not in the evidence)",
+          "note": "The endpoint uses its built-in TLS groups, which the inventory does not record.",
+          "subject": "kubelet/master",
+          "verdict": "unknown"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "needs evidence",
+          "name": "TLS 1.3 groups (not in the evidence)",
+          "note": "The endpoint uses its built-in TLS groups, which the inventory does not record.",
+          "subject": "kubelet/worker",
+          "verdict": "unknown"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "needs evidence",
+          "name": "TLS 1.3 groups (not in the evidence)",
+          "note": "The endpoint uses its built-in TLS groups, which the inventory does not record.",
+          "subject": "oauth-apiserver",
+          "verdict": "unknown"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "needs evidence",
+          "name": "TLS 1.3 groups (not in the evidence)",
+          "note": "The endpoint uses its built-in TLS groups, which the inventory does not record.",
+          "subject": "oauth-server",
+          "verdict": "unknown"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "needs evidence",
+          "name": "TLS 1.3 groups (not in the evidence)",
+          "note": "The endpoint uses its built-in TLS groups, which the inventory does not record.",
+          "subject": "openshift-apiserver",
+          "verdict": "unknown"
+        },
+        {
+          "kind": "certificate-signature",
+          "label": "migrate by the deadline",
+          "name": "ecdsa-with-SHA256",
+          "next": {
+            "date": "2032-01-01",
+            "label": "past the deadline",
+            "verdict": "disallowed"
+          },
+          "note": "Migrate digital signatures to PQC by December 31, 2031.",
+          "ref": "M-26-15 Phase 4 (2031); EO 14412 Sec. 4(b)(iii)",
+          "rule": "quantum-vulnerable-signature",
+          "subject": "certificate CN=test-ec-ca",
+          "verdict": "deprecated"
+        },
+        {
+          "kind": "public-key",
+          "label": "migrate by the deadline",
+          "name": "EC secp256r1",
+          "next": {
+            "date": "2032-01-01",
+            "label": "past the deadline",
+            "verdict": "disallowed"
+          },
+          "note": "Migrate digital signatures to PQC by December 31, 2031.",
+          "ref": "M-26-15 Phase 4 (2031); EO 14412 Sec. 4(b)(iii)",
+          "rule": "quantum-vulnerable-signature",
+          "subject": "certificate CN=test-ec-ca",
+          "verdict": "deprecated"
+        },
+        {
+          "kind": "certificate-signature",
+          "label": "migrate by the deadline",
+          "name": "sha256WithRSAEncryption",
+          "next": {
+            "date": "2032-01-01",
+            "label": "past the deadline",
+            "verdict": "disallowed"
+          },
+          "note": "Migrate digital signatures to PQC by December 31, 2031.",
+          "ref": "M-26-15 Phase 4 (2031); EO 14412 Sec. 4(b)(iii)",
+          "rule": "quantum-vulnerable-signature",
+          "subject": "certificate CN=test-expired-ca",
+          "verdict": "deprecated"
+        },
+        {
+          "kind": "public-key",
+          "label": "migrate by the deadline",
+          "name": "RSA-2048",
+          "next": {
+            "date": "2032-01-01",
+            "label": "past the deadline",
+            "verdict": "disallowed"
+          },
+          "note": "Migrate digital signatures to PQC by December 31, 2031.",
+          "ref": "M-26-15 Phase 4 (2031); EO 14412 Sec. 4(b)(iii)",
+          "rule": "quantum-vulnerable-signature",
+          "subject": "certificate CN=test-expired-ca",
+          "verdict": "deprecated"
+        },
+        {
+          "kind": "certificate-signature",
+          "label": "migrate by the deadline",
+          "name": "sha256WithRSAEncryption",
+          "next": {
+            "date": "2032-01-01",
+            "label": "past the deadline",
+            "verdict": "disallowed"
+          },
+          "note": "Migrate digital signatures to PQC by December 31, 2031.",
+          "ref": "M-26-15 Phase 4 (2031); EO 14412 Sec. 4(b)(iii)",
+          "rule": "quantum-vulnerable-signature",
+          "subject": "certificate CN=test-rsa-ca",
+          "verdict": "deprecated"
+        },
+        {
+          "kind": "public-key",
+          "label": "migrate by the deadline",
+          "name": "RSA-2048",
+          "next": {
+            "date": "2032-01-01",
+            "label": "past the deadline",
+            "verdict": "disallowed"
+          },
+          "note": "Migrate digital signatures to PQC by December 31, 2031.",
+          "ref": "M-26-15 Phase 4 (2031); EO 14412 Sec. 4(b)(iii)",
+          "rule": "quantum-vulnerable-signature",
+          "subject": "certificate CN=test-rsa-ca",
+          "verdict": "deprecated"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "migrate by the deadline",
+          "name": "ECDHE (curve not recorded)",
+          "next": {
+            "date": "2031-01-01",
+            "label": "past the deadline",
+            "verdict": "disallowed"
+          },
+          "note": "Migrate key establishment to PQC by December 31, 2030. The TLS 1.2 groups are not in the evidence.",
+          "ref": "M-26-15 Phase 3 (2028-2030); EO 14412 Sec. 4(b)(ii)",
+          "rule": "quantum-vulnerable-key-establishment",
+          "subject": "etcd",
+          "verdict": "deprecated"
+        },
+        {
+          "kind": "public-key",
+          "label": "migrate by the deadline",
+          "name": "RSA-4096",
+          "next": {
+            "date": "2032-01-01",
+            "label": "past the deadline",
+            "verdict": "disallowed"
+          },
+          "note": "Migrate digital signatures to PQC by December 31, 2031.",
+          "ref": "M-26-15 Phase 4 (2031); EO 14412 Sec. 4(b)(iii)",
+          "rule": "quantum-vulnerable-signature",
+          "subject": "image-policy/openshift",
+          "verdict": "deprecated"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "migrate by the deadline",
+          "name": "ECDHE (curve not recorded)",
+          "next": {
+            "date": "2031-01-01",
+            "label": "past the deadline",
+            "verdict": "disallowed"
+          },
+          "note": "Migrate key establishment to PQC by December 31, 2030. The TLS 1.2 groups are not in the evidence.",
+          "ref": "M-26-15 Phase 3 (2028-2030); EO 14412 Sec. 4(b)(ii)",
+          "rule": "quantum-vulnerable-key-establishment",
+          "subject": "ingress/default",
+          "verdict": "deprecated"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "migrate by the deadline",
+          "name": "RSA key transport",
+          "next": {
+            "date": "2031-01-01",
+            "label": "past the deadline",
+            "verdict": "disallowed"
+          },
+          "note": "Migrate key establishment to PQC by December 31, 2030.",
+          "ref": "M-26-15 Phase 3 (2028-2030); EO 14412 Sec. 4(b)(ii)",
+          "rule": "quantum-vulnerable-key-establishment",
+          "subject": "ingress/default",
+          "verdict": "deprecated"
+        },
+        {
+          "kind": "tls-support",
+          "label": "migrate by the deadline",
+          "name": "TLS 1.3 support",
+          "next": {
+            "date": "2030-01-03",
+            "label": "past the deadline",
+            "verdict": "disallowed"
+          },
+          "note": "Agencies must support TLS 1.3 no later than January 2, 2030.",
+          "ref": "M-26-15 Section 4 (EO 14306)",
+          "rule": "tls13-missing",
+          "subject": "ingress/default",
+          "verdict": "deprecated"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "migrate by the deadline",
+          "name": "ECDHE (curve not recorded)",
+          "next": {
+            "date": "2031-01-01",
+            "label": "past the deadline",
+            "verdict": "disallowed"
+          },
+          "note": "Migrate key establishment to PQC by December 31, 2030. The TLS 1.2 groups are not in the evidence.",
+          "ref": "M-26-15 Phase 3 (2028-2030); EO 14412 Sec. 4(b)(ii)",
+          "rule": "quantum-vulnerable-key-establishment",
+          "subject": "kube-apiserver",
+          "verdict": "deprecated"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "migrate by the deadline",
+          "name": "ECDHE (curve not recorded)",
+          "next": {
+            "date": "2031-01-01",
+            "label": "past the deadline",
+            "verdict": "disallowed"
+          },
+          "note": "Migrate key establishment to PQC by December 31, 2030. The TLS 1.2 groups are not in the evidence.",
+          "ref": "M-26-15 Phase 3 (2028-2030); EO 14412 Sec. 4(b)(ii)",
+          "rule": "quantum-vulnerable-key-establishment",
+          "subject": "kube-controller-manager",
+          "verdict": "deprecated"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "migrate by the deadline",
+          "name": "ECDHE (curve not recorded)",
+          "next": {
+            "date": "2031-01-01",
+            "label": "past the deadline",
+            "verdict": "disallowed"
+          },
+          "note": "Migrate key establishment to PQC by December 31, 2030. The TLS 1.2 groups are not in the evidence.",
+          "ref": "M-26-15 Phase 3 (2028-2030); EO 14412 Sec. 4(b)(ii)",
+          "rule": "quantum-vulnerable-key-establishment",
+          "subject": "kube-scheduler",
+          "verdict": "deprecated"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "migrate by the deadline",
+          "name": "ECDHE (curve not recorded)",
+          "next": {
+            "date": "2031-01-01",
+            "label": "past the deadline",
+            "verdict": "disallowed"
+          },
+          "note": "Migrate key establishment to PQC by December 31, 2030. The TLS 1.2 groups are not in the evidence.",
+          "ref": "M-26-15 Phase 3 (2028-2030); EO 14412 Sec. 4(b)(ii)",
+          "rule": "quantum-vulnerable-key-establishment",
+          "subject": "kubelet/master",
+          "verdict": "deprecated"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "migrate by the deadline",
+          "name": "ECDHE (curve not recorded)",
+          "next": {
+            "date": "2031-01-01",
+            "label": "past the deadline",
+            "verdict": "disallowed"
+          },
+          "note": "Migrate key establishment to PQC by December 31, 2030. The TLS 1.2 groups are not in the evidence.",
+          "ref": "M-26-15 Phase 3 (2028-2030); EO 14412 Sec. 4(b)(ii)",
+          "rule": "quantum-vulnerable-key-establishment",
+          "subject": "kubelet/worker",
+          "verdict": "deprecated"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "migrate by the deadline",
+          "name": "ECDHE (curve not recorded)",
+          "next": {
+            "date": "2031-01-01",
+            "label": "past the deadline",
+            "verdict": "disallowed"
+          },
+          "note": "Migrate key establishment to PQC by December 31, 2030. The TLS 1.2 groups are not in the evidence.",
+          "ref": "M-26-15 Phase 3 (2028-2030); EO 14412 Sec. 4(b)(ii)",
+          "rule": "quantum-vulnerable-key-establishment",
+          "subject": "oauth-apiserver",
+          "verdict": "deprecated"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "migrate by the deadline",
+          "name": "ECDHE (curve not recorded)",
+          "next": {
+            "date": "2031-01-01",
+            "label": "past the deadline",
+            "verdict": "disallowed"
+          },
+          "note": "Migrate key establishment to PQC by December 31, 2030. The TLS 1.2 groups are not in the evidence.",
+          "ref": "M-26-15 Phase 3 (2028-2030); EO 14412 Sec. 4(b)(ii)",
+          "rule": "quantum-vulnerable-key-establishment",
+          "subject": "oauth-server",
+          "verdict": "deprecated"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "migrate by the deadline",
+          "name": "ECDHE (curve not recorded)",
+          "next": {
+            "date": "2031-01-01",
+            "label": "past the deadline",
+            "verdict": "disallowed"
+          },
+          "note": "Migrate key establishment to PQC by December 31, 2030. The TLS 1.2 groups are not in the evidence.",
+          "ref": "M-26-15 Phase 3 (2028-2030); EO 14412 Sec. 4(b)(ii)",
+          "rule": "quantum-vulnerable-key-establishment",
+          "subject": "openshift-apiserver",
+          "verdict": "deprecated"
+        },
+        {
+          "kind": "public-key",
+          "label": "migrate by the deadline",
+          "name": "Ed25519",
+          "next": {
+            "date": "2032-01-01",
+            "label": "past the deadline",
+            "verdict": "disallowed"
+          },
+          "note": "Migrate digital signatures to PQC by December 31, 2031.",
+          "ref": "M-26-15 Phase 4 (2031); EO 14412 Sec. 4(b)(iii)",
+          "rule": "quantum-vulnerable-signature",
+          "subject": "sshd/master",
+          "verdict": "deprecated"
+        },
+        {
+          "kind": "public-key",
+          "label": "migrate by the deadline",
+          "name": "Ed25519",
+          "next": {
+            "date": "2032-01-01",
+            "label": "past the deadline",
+            "verdict": "disallowed"
+          },
+          "note": "Migrate digital signatures to PQC by December 31, 2031.",
+          "ref": "M-26-15 Phase 4 (2031); EO 14412 Sec. 4(b)(iii)",
+          "rule": "quantum-vulnerable-signature",
+          "subject": "sshd/worker",
+          "verdict": "deprecated"
+        },
+        {
+          "kind": "tls-support",
+          "label": "meets",
+          "name": "TLS 1.3 support",
+          "note": "TLS 1.3 is supported.",
+          "ref": "M-26-15 Section 4 (EO 14306)",
+          "rule": "tls13-supported",
+          "subject": "etcd",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-support",
+          "label": "meets",
+          "name": "TLS 1.3 support",
+          "note": "TLS 1.3 is supported.",
+          "ref": "M-26-15 Section 4 (EO 14306)",
+          "rule": "tls13-supported",
+          "subject": "kube-apiserver",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-support",
+          "label": "meets",
+          "name": "TLS 1.3 support",
+          "note": "TLS 1.3 is supported.",
+          "ref": "M-26-15 Section 4 (EO 14306)",
+          "rule": "tls13-supported",
+          "subject": "kube-controller-manager",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-support",
+          "label": "meets",
+          "name": "TLS 1.3 support",
+          "note": "TLS 1.3 is supported.",
+          "ref": "M-26-15 Section 4 (EO 14306)",
+          "rule": "tls13-supported",
+          "subject": "kube-scheduler",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-support",
+          "label": "meets",
+          "name": "TLS 1.3 support",
+          "note": "TLS 1.3 is supported.",
+          "ref": "M-26-15 Section 4 (EO 14306)",
+          "rule": "tls13-supported",
+          "subject": "kubelet/master",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-support",
+          "label": "meets",
+          "name": "TLS 1.3 support",
+          "note": "TLS 1.3 is supported.",
+          "ref": "M-26-15 Section 4 (EO 14306)",
+          "rule": "tls13-supported",
+          "subject": "kubelet/worker",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-support",
+          "label": "meets",
+          "name": "TLS 1.3 support",
+          "note": "TLS 1.3 is supported.",
+          "ref": "M-26-15 Section 4 (EO 14306)",
+          "rule": "tls13-supported",
+          "subject": "oauth-apiserver",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-support",
+          "label": "meets",
+          "name": "TLS 1.3 support",
+          "note": "TLS 1.3 is supported.",
+          "ref": "M-26-15 Section 4 (EO 14306)",
+          "rule": "tls13-supported",
+          "subject": "oauth-server",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-support",
+          "label": "meets",
+          "name": "TLS 1.3 support",
+          "note": "TLS 1.3 is supported.",
+          "ref": "M-26-15 Section 4 (EO 14306)",
+          "rule": "tls13-supported",
+          "subject": "openshift-apiserver",
+          "verdict": "allowed"
+        }
+      ],
+      "summary": {
+        "allowed": 9,
+        "deprecated": 21,
+        "disallowed": 0,
+        "not_judged": 0,
+        "unknown": 9
+      },
+      "title": "U.S. federal PQC migration (OMB M-26-15, EO 14412)",
+      "upcoming": [
+        {
+          "count": 1,
+          "date": "2030-01-03",
+          "label": "past the deadline",
+          "verdict": "disallowed"
+        },
+        {
+          "count": 11,
+          "date": "2031-01-01",
+          "label": "past the deadline",
+          "verdict": "disallowed"
+        },
+        {
+          "count": 9,
+          "date": "2032-01-01",
+          "label": "past the deadline",
+          "verdict": "disallowed"
+        }
+      ],
+      "worst": "unknown"
+    },
+    {
+      "applies_to": "Systems that follow BSI recommendations.",
+      "assessed_on": "2026-12-21",
+      "binding": "Technical guideline from Germany's Federal Office for Information Security (BSI). Recommendations, not law; often required by German federal and regulated-sector contracts.",
+      "documents": [
+        {
+          "checked": "2026-12-22",
+          "name": "BSI TR-02102-1 (Cryptographic Mechanisms, Recommendations and Key Lengths)",
+          "url": "https://www.bsi.bund.de/EN/Themen/Unternehmen-und-Organisationen/Standards-und-Zertifizierung/Technische-Richtlinien/TR-nach-Thema-sortiert/tr02102/tr02102_node.html",
+          "version": "2026-01 (January 23, 2026)"
+        },
+        {
+          "checked": "2026-12-22",
+          "name": "BSI TR-02102-2 (Use of TLS)",
+          "url": "https://www.bsi.bund.de/EN/Themen/Unternehmen-und-Organisationen/Standards-und-Zertifizierung/Technische-Richtlinien/TR-nach-Thema-sortiert/tr02102/tr02102_node.html",
+          "version": "2026-01"
+        }
+      ],
+      "groups": [
+        {
+          "count": 2,
+          "kind": "certificate-signature",
+          "label": "not recommended",
+          "name": "sha256WithRSAEncryption",
+          "next": null,
+          "note": "RSA with PKCS#1 v1.5 padding (sha256WithRSAEncryption and similar) was recommended only up to 2025.",
+          "ref": "TR-02102-2 Table 12 and note; TR-02102-1 Table 5.4",
+          "rule": "rsa-pkcs1-signature",
+          "subjects": [
+            "certificate CN=test-expired-ca",
+            "certificate CN=test-rsa-ca"
+          ],
+          "verdict": "disallowed"
+        },
+        {
+          "count": 1,
+          "kind": "key-exchange",
+          "label": "not recommended",
+          "name": "RSA key transport",
+          "next": null,
+          "note": "Not in BSI's list. X25519 and X25519MLKEM768 are not listed; neither is RSA key transport or DHE with an unlisted group.",
+          "ref": "TR-02102-2 Tables 6 and 10",
+          "rule": "unlisted-groups",
+          "subjects": [
+            "ingress/default"
+          ],
+          "verdict": "disallowed"
+        },
+        {
+          "count": 2,
+          "kind": "public-key",
+          "label": "not recommended",
+          "name": "Ed25519",
+          "next": null,
+          "note": "Not in BSI's lists (for example Ed25519, DSA, or an unlisted curve).",
+          "ref": "TR-02102-2 Section 3.6; TR-02102-1 Section 5.3",
+          "rule": "other-keys",
+          "subjects": [
+            "sshd/master",
+            "sshd/worker"
+          ],
+          "verdict": "disallowed"
+        },
+        {
+          "count": 2,
+          "kind": "public-key",
+          "label": "not recommended",
+          "name": "RSA-2048",
+          "next": null,
+          "note": "RSA keys must be at least 3000 bits (required since 2023).",
+          "ref": "TR-02102-1 Section 5.3.1; TR-02102-2 Table 14",
+          "rule": "rsa-small",
+          "subjects": [
+            "certificate CN=test-expired-ca",
+            "certificate CN=test-rsa-ca"
+          ],
+          "verdict": "disallowed"
+        },
+        {
+          "count": 9,
+          "kind": "tls-suite",
+          "label": "not recommended",
+          "name": "TLS_CHACHA20_POLY1305_SHA256",
+          "next": null,
+          "note": "Not in BSI's list (TLS_CHACHA20_POLY1305_SHA256 is not listed).",
+          "ref": "TR-02102-2 Section 3.4.4, Table 13",
+          "rule": "tls13-other-suites",
+          "subjects": [
+            "etcd",
+            "kube-apiserver",
+            "kube-controller-manager",
+            "kube-scheduler",
+            "kubelet/master",
+            "kubelet/worker",
+            "oauth-apiserver",
+            "oauth-server",
+            "openshift-apiserver"
+          ],
+          "verdict": "disallowed"
+        },
+        {
+          "count": 9,
+          "kind": "tls-suite",
+          "label": "not recommended",
+          "name": "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256",
+          "next": null,
+          "note": "Not in BSI's lists (for example ChaCha20, SHA-1 MAC, RSA key transport or 3DES suites).",
+          "ref": "TR-02102-2 Section 3.3.1, Tables 3 to 5",
+          "rule": "tls-other-suites",
+          "subjects": [
+            "etcd",
+            "kube-apiserver",
+            "kube-controller-manager",
+            "kube-scheduler",
+            "kubelet/master",
+            "kubelet/worker",
+            "oauth-apiserver",
+            "oauth-server",
+            "openshift-apiserver"
+          ],
+          "verdict": "disallowed"
+        },
+        {
+          "count": 9,
+          "kind": "tls-suite",
+          "label": "not recommended",
+          "name": "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256",
+          "next": null,
+          "note": "Not in BSI's lists (for example ChaCha20, SHA-1 MAC, RSA key transport or 3DES suites).",
+          "ref": "TR-02102-2 Section 3.3.1, Tables 3 to 5",
+          "rule": "tls-other-suites",
+          "subjects": [
+            "etcd",
+            "kube-apiserver",
+            "kube-controller-manager",
+            "kube-scheduler",
+            "kubelet/master",
+            "kubelet/worker",
+            "oauth-apiserver",
+            "oauth-server",
+            "openshift-apiserver"
+          ],
+          "verdict": "disallowed"
+        },
+        {
+          "count": 1,
+          "kind": "tls-suite",
+          "label": "not recommended",
+          "name": "TLS_RSA_WITH_3DES_EDE_CBC_SHA",
+          "next": null,
+          "note": "Not in BSI's lists (for example ChaCha20, SHA-1 MAC, RSA key transport or 3DES suites).",
+          "ref": "TR-02102-2 Section 3.3.1, Tables 3 to 5",
+          "rule": "tls-other-suites",
+          "subjects": [
+            "ingress/default"
+          ],
+          "verdict": "disallowed"
+        },
+        {
+          "count": 1,
+          "kind": "tls-suite",
+          "label": "not recommended",
+          "name": "TLS_RSA_WITH_AES_128_CBC_SHA",
+          "next": null,
+          "note": "Not in BSI's lists (for example ChaCha20, SHA-1 MAC, RSA key transport or 3DES suites).",
+          "ref": "TR-02102-2 Section 3.3.1, Tables 3 to 5",
+          "rule": "tls-other-suites",
+          "subjects": [
+            "ingress/default"
+          ],
+          "verdict": "disallowed"
+        },
+        {
+          "count": 1,
+          "kind": "tls-version",
+          "label": "not recommended",
+          "name": "TLS 1.1",
+          "next": null,
+          "note": "TLS 1.0 and 1.1 are not recommended.",
+          "ref": "TR-02102-2 Section 3.2",
+          "rule": "tls-old",
+          "subjects": [
+            "ingress/default"
+          ],
+          "verdict": "disallowed"
+        },
+        {
+          "count": 10,
+          "kind": "key-exchange",
+          "label": "needs review",
+          "name": "ECDHE (curve not recorded)",
+          "next": null,
+          "note": "BSI lists some curves and not others; the curve is not in the evidence. The TLS 1.2 groups are not in the evidence.",
+          "ref": "TR-02102-2 Table 6",
+          "rule": "curve-not-recorded",
+          "subjects": [
+            "etcd",
+            "ingress/default",
+            "kube-apiserver",
+            "kube-controller-manager",
+            "kube-scheduler",
+            "kubelet/master",
+            "kubelet/worker",
+            "oauth-apiserver",
+            "oauth-server",
+            "openshift-apiserver"
+          ],
+          "verdict": "unknown"
+        },
+        {
+          "count": 9,
+          "kind": "key-exchange",
+          "label": "needs review",
+          "name": "TLS 1.3 groups (not in the evidence)",
+          "next": null,
+          "note": "The endpoint uses its built-in TLS groups, which the inventory does not record.",
+          "ref": null,
+          "rule": null,
+          "subjects": [
+            "etcd",
+            "kube-apiserver",
+            "kube-controller-manager",
+            "kube-scheduler",
+            "kubelet/master",
+            "kubelet/worker",
+            "oauth-apiserver",
+            "oauth-server",
+            "openshift-apiserver"
+          ],
+          "verdict": "unknown"
+        },
+        {
+          "count": 1,
+          "kind": "certificate-signature",
+          "label": "recommended",
+          "name": "ecdsa-with-SHA256",
+          "next": {
+            "date": "2036-01-01",
+            "label": "not recommended",
+            "verdict": "disallowed"
+          },
+          "note": "Classical signatures are recommended until the end of 2035. ECDSA with SHA-1 is not listed.",
+          "ref": "TR-02102-2 Table 12; TR-02102-1 Section 2.1",
+          "rule": "rsa-pss-ecdsa-signature",
+          "subjects": [
+            "certificate CN=test-ec-ca"
+          ],
+          "verdict": "allowed"
+        },
+        {
+          "count": 1,
+          "kind": "public-key",
+          "label": "recommended",
+          "name": "EC secp256r1",
+          "next": {
+            "date": "2036-01-01",
+            "label": "not recommended",
+            "verdict": "disallowed"
+          },
+          "note": "Brainpool curves are preferred; the NIST P curves may be used when they are not available.",
+          "ref": "TR-02102-2 Section 3.6.2 and Table 14; TR-02102-1 Table B.3",
+          "rule": "ec-listed-curves",
+          "subjects": [
+            "certificate CN=test-ec-ca"
+          ],
+          "verdict": "allowed"
+        },
+        {
+          "count": 1,
+          "kind": "public-key",
+          "label": "recommended",
+          "name": "RSA-4096",
+          "next": {
+            "date": "2036-01-01",
+            "label": "not recommended",
+            "verdict": "disallowed"
+          },
+          "note": "RSA modulus of at least 3000 bits; signatures recommended until the end of 2035.",
+          "ref": "TR-02102-1 Section 5.3.1; TR-02102-2 Table 14",
+          "rule": "rsa-3000",
+          "subjects": [
+            "image-policy/openshift"
+          ],
+          "verdict": "allowed"
+        },
+        {
+          "count": 9,
+          "kind": "tls-suite",
+          "label": "recommended",
+          "name": "TLS_AES_128_GCM_SHA256",
+          "next": null,
+          "note": null,
+          "ref": "TR-02102-2 Section 3.4.4, Table 13",
+          "rule": "tls13-suites",
+          "subjects": [
+            "etcd",
+            "kube-apiserver",
+            "kube-controller-manager",
+            "kube-scheduler",
+            "kubelet/master",
+            "kubelet/worker",
+            "oauth-apiserver",
+            "oauth-server",
+            "openshift-apiserver"
+          ],
+          "verdict": "allowed"
+        },
+        {
+          "count": 9,
+          "kind": "tls-suite",
+          "label": "recommended",
+          "name": "TLS_AES_256_GCM_SHA384",
+          "next": null,
+          "note": null,
+          "ref": "TR-02102-2 Section 3.4.4, Table 13",
+          "rule": "tls13-suites",
+          "subjects": [
+            "etcd",
+            "kube-apiserver",
+            "kube-controller-manager",
+            "kube-scheduler",
+            "kubelet/master",
+            "kubelet/worker",
+            "oauth-apiserver",
+            "oauth-server",
+            "openshift-apiserver"
+          ],
+          "verdict": "allowed"
+        },
+        {
+          "count": 9,
+          "kind": "tls-suite",
+          "label": "recommended",
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256",
+          "next": {
+            "date": "2032-01-01",
+            "label": "not recommended",
+            "verdict": "disallowed"
+          },
+          "note": "CBC suites only with the Encrypt-then-MAC extension (not checked here).",
+          "ref": "TR-02102-2 Section 3.3.1.1, Table 3",
+          "rule": "tls12-ecdhe-suites",
+          "subjects": [
+            "etcd",
+            "kube-apiserver",
+            "kube-controller-manager",
+            "kube-scheduler",
+            "kubelet/master",
+            "kubelet/worker",
+            "oauth-apiserver",
+            "oauth-server",
+            "openshift-apiserver"
+          ],
+          "verdict": "allowed"
+        },
+        {
+          "count": 9,
+          "kind": "tls-suite",
+          "label": "recommended",
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384",
+          "next": {
+            "date": "2032-01-01",
+            "label": "not recommended",
+            "verdict": "disallowed"
+          },
+          "note": "CBC suites only with the Encrypt-then-MAC extension (not checked here).",
+          "ref": "TR-02102-2 Section 3.3.1.1, Table 3",
+          "rule": "tls12-ecdhe-suites",
+          "subjects": [
+            "etcd",
+            "kube-apiserver",
+            "kube-controller-manager",
+            "kube-scheduler",
+            "kubelet/master",
+            "kubelet/worker",
+            "oauth-apiserver",
+            "oauth-server",
+            "openshift-apiserver"
+          ],
+          "verdict": "allowed"
+        },
+        {
+          "count": 10,
+          "kind": "tls-suite",
+          "label": "recommended",
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256",
+          "next": {
+            "date": "2032-01-01",
+            "label": "not recommended",
+            "verdict": "disallowed"
+          },
+          "note": "CBC suites only with the Encrypt-then-MAC extension (not checked here).",
+          "ref": "TR-02102-2 Section 3.3.1.1, Table 3",
+          "rule": "tls12-ecdhe-suites",
+          "subjects": [
+            "etcd",
+            "ingress/default",
+            "kube-apiserver",
+            "kube-controller-manager",
+            "kube-scheduler",
+            "kubelet/master",
+            "kubelet/worker",
+            "oauth-apiserver",
+            "oauth-server",
+            "openshift-apiserver"
+          ],
+          "verdict": "allowed"
+        },
+        {
+          "count": 9,
+          "kind": "tls-suite",
+          "label": "recommended",
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384",
+          "next": {
+            "date": "2032-01-01",
+            "label": "not recommended",
+            "verdict": "disallowed"
+          },
+          "note": "CBC suites only with the Encrypt-then-MAC extension (not checked here).",
+          "ref": "TR-02102-2 Section 3.3.1.1, Table 3",
+          "rule": "tls12-ecdhe-suites",
+          "subjects": [
+            "etcd",
+            "kube-apiserver",
+            "kube-controller-manager",
+            "kube-scheduler",
+            "kubelet/master",
+            "kubelet/worker",
+            "oauth-apiserver",
+            "oauth-server",
+            "openshift-apiserver"
+          ],
+          "verdict": "allowed"
+        },
+        {
+          "count": 10,
+          "kind": "tls-version",
+          "label": "recommended",
+          "name": "TLS 1.2",
+          "next": {
+            "date": "2032-01-01",
+            "label": "not recommended",
+            "verdict": "disallowed"
+          },
+          "note": "TLS 1.2 is recommended only until the end of 2031.",
+          "ref": "TR-02102-2 Section 3.2, Table 2",
+          "rule": "tls12",
+          "subjects": [
+            "etcd",
+            "ingress/default",
+            "kube-apiserver",
+            "kube-controller-manager",
+            "kube-scheduler",
+            "kubelet/master",
+            "kubelet/worker",
+            "oauth-apiserver",
+            "oauth-server",
+            "openshift-apiserver"
+          ],
+          "verdict": "allowed"
+        },
+        {
+          "count": 9,
+          "kind": "tls-version",
+          "label": "recommended",
+          "name": "TLS 1.3",
+          "next": null,
+          "note": null,
+          "ref": "TR-02102-2 Section 3.2, Table 2",
+          "rule": "tls13",
+          "subjects": [
+            "etcd",
+            "kube-apiserver",
+            "kube-controller-manager",
+            "kube-scheduler",
+            "kubelet/master",
+            "kubelet/worker",
+            "oauth-apiserver",
+            "oauth-server",
+            "openshift-apiserver"
+          ],
+          "verdict": "allowed"
+        }
+      ],
+      "id": "bsi-tr-02102",
+      "labels": {
+        "allowed": "recommended",
+        "deprecated": "recommended until the date shown",
+        "disallowed": "not recommended",
+        "not_judged": "not judged",
+        "unknown": "needs review"
+      },
+      "manual": [],
+      "results": [
+        {
+          "kind": "certificate-signature",
+          "label": "not recommended",
+          "name": "sha256WithRSAEncryption",
+          "note": "RSA with PKCS#1 v1.5 padding (sha256WithRSAEncryption and similar) was recommended only up to 2025.",
+          "ref": "TR-02102-2 Table 12 and note; TR-02102-1 Table 5.4",
+          "rule": "rsa-pkcs1-signature",
+          "subject": "certificate CN=test-expired-ca",
+          "verdict": "disallowed"
+        },
+        {
+          "kind": "public-key",
+          "label": "not recommended",
+          "name": "RSA-2048",
+          "note": "RSA keys must be at least 3000 bits (required since 2023).",
+          "ref": "TR-02102-1 Section 5.3.1; TR-02102-2 Table 14",
+          "rule": "rsa-small",
+          "subject": "certificate CN=test-expired-ca",
+          "verdict": "disallowed"
+        },
+        {
+          "kind": "certificate-signature",
+          "label": "not recommended",
+          "name": "sha256WithRSAEncryption",
+          "note": "RSA with PKCS#1 v1.5 padding (sha256WithRSAEncryption and similar) was recommended only up to 2025.",
+          "ref": "TR-02102-2 Table 12 and note; TR-02102-1 Table 5.4",
+          "rule": "rsa-pkcs1-signature",
+          "subject": "certificate CN=test-rsa-ca",
+          "verdict": "disallowed"
+        },
+        {
+          "kind": "public-key",
+          "label": "not recommended",
+          "name": "RSA-2048",
+          "note": "RSA keys must be at least 3000 bits (required since 2023).",
+          "ref": "TR-02102-1 Section 5.3.1; TR-02102-2 Table 14",
+          "rule": "rsa-small",
+          "subject": "certificate CN=test-rsa-ca",
+          "verdict": "disallowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "not recommended",
+          "name": "TLS_CHACHA20_POLY1305_SHA256",
+          "note": "Not in BSI's list (TLS_CHACHA20_POLY1305_SHA256 is not listed).",
+          "ref": "TR-02102-2 Section 3.4.4, Table 13",
+          "rule": "tls13-other-suites",
+          "subject": "etcd",
+          "verdict": "disallowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "not recommended",
+          "name": "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256",
+          "note": "Not in BSI's lists (for example ChaCha20, SHA-1 MAC, RSA key transport or 3DES suites).",
+          "ref": "TR-02102-2 Section 3.3.1, Tables 3 to 5",
+          "rule": "tls-other-suites",
+          "subject": "etcd",
+          "verdict": "disallowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "not recommended",
+          "name": "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256",
+          "note": "Not in BSI's lists (for example ChaCha20, SHA-1 MAC, RSA key transport or 3DES suites).",
+          "ref": "TR-02102-2 Section 3.3.1, Tables 3 to 5",
+          "rule": "tls-other-suites",
+          "subject": "etcd",
+          "verdict": "disallowed"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "not recommended",
+          "name": "RSA key transport",
+          "note": "Not in BSI's list. X25519 and X25519MLKEM768 are not listed; neither is RSA key transport or DHE with an unlisted group.",
+          "ref": "TR-02102-2 Tables 6 and 10",
+          "rule": "unlisted-groups",
+          "subject": "ingress/default",
+          "verdict": "disallowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "not recommended",
+          "name": "TLS_RSA_WITH_3DES_EDE_CBC_SHA",
+          "note": "Not in BSI's lists (for example ChaCha20, SHA-1 MAC, RSA key transport or 3DES suites).",
+          "ref": "TR-02102-2 Section 3.3.1, Tables 3 to 5",
+          "rule": "tls-other-suites",
+          "subject": "ingress/default",
+          "verdict": "disallowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "not recommended",
+          "name": "TLS_RSA_WITH_AES_128_CBC_SHA",
+          "note": "Not in BSI's lists (for example ChaCha20, SHA-1 MAC, RSA key transport or 3DES suites).",
+          "ref": "TR-02102-2 Section 3.3.1, Tables 3 to 5",
+          "rule": "tls-other-suites",
+          "subject": "ingress/default",
+          "verdict": "disallowed"
+        },
+        {
+          "kind": "tls-version",
+          "label": "not recommended",
+          "name": "TLS 1.1",
+          "note": "TLS 1.0 and 1.1 are not recommended.",
+          "ref": "TR-02102-2 Section 3.2",
+          "rule": "tls-old",
+          "subject": "ingress/default",
+          "verdict": "disallowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "not recommended",
+          "name": "TLS_CHACHA20_POLY1305_SHA256",
+          "note": "Not in BSI's list (TLS_CHACHA20_POLY1305_SHA256 is not listed).",
+          "ref": "TR-02102-2 Section 3.4.4, Table 13",
+          "rule": "tls13-other-suites",
+          "subject": "kube-apiserver",
+          "verdict": "disallowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "not recommended",
+          "name": "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256",
+          "note": "Not in BSI's lists (for example ChaCha20, SHA-1 MAC, RSA key transport or 3DES suites).",
+          "ref": "TR-02102-2 Section 3.3.1, Tables 3 to 5",
+          "rule": "tls-other-suites",
+          "subject": "kube-apiserver",
+          "verdict": "disallowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "not recommended",
+          "name": "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256",
+          "note": "Not in BSI's lists (for example ChaCha20, SHA-1 MAC, RSA key transport or 3DES suites).",
+          "ref": "TR-02102-2 Section 3.3.1, Tables 3 to 5",
+          "rule": "tls-other-suites",
+          "subject": "kube-apiserver",
+          "verdict": "disallowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "not recommended",
+          "name": "TLS_CHACHA20_POLY1305_SHA256",
+          "note": "Not in BSI's list (TLS_CHACHA20_POLY1305_SHA256 is not listed).",
+          "ref": "TR-02102-2 Section 3.4.4, Table 13",
+          "rule": "tls13-other-suites",
+          "subject": "kube-controller-manager",
+          "verdict": "disallowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "not recommended",
+          "name": "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256",
+          "note": "Not in BSI's lists (for example ChaCha20, SHA-1 MAC, RSA key transport or 3DES suites).",
+          "ref": "TR-02102-2 Section 3.3.1, Tables 3 to 5",
+          "rule": "tls-other-suites",
+          "subject": "kube-controller-manager",
+          "verdict": "disallowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "not recommended",
+          "name": "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256",
+          "note": "Not in BSI's lists (for example ChaCha20, SHA-1 MAC, RSA key transport or 3DES suites).",
+          "ref": "TR-02102-2 Section 3.3.1, Tables 3 to 5",
+          "rule": "tls-other-suites",
+          "subject": "kube-controller-manager",
+          "verdict": "disallowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "not recommended",
+          "name": "TLS_CHACHA20_POLY1305_SHA256",
+          "note": "Not in BSI's list (TLS_CHACHA20_POLY1305_SHA256 is not listed).",
+          "ref": "TR-02102-2 Section 3.4.4, Table 13",
+          "rule": "tls13-other-suites",
+          "subject": "kube-scheduler",
+          "verdict": "disallowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "not recommended",
+          "name": "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256",
+          "note": "Not in BSI's lists (for example ChaCha20, SHA-1 MAC, RSA key transport or 3DES suites).",
+          "ref": "TR-02102-2 Section 3.3.1, Tables 3 to 5",
+          "rule": "tls-other-suites",
+          "subject": "kube-scheduler",
+          "verdict": "disallowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "not recommended",
+          "name": "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256",
+          "note": "Not in BSI's lists (for example ChaCha20, SHA-1 MAC, RSA key transport or 3DES suites).",
+          "ref": "TR-02102-2 Section 3.3.1, Tables 3 to 5",
+          "rule": "tls-other-suites",
+          "subject": "kube-scheduler",
+          "verdict": "disallowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "not recommended",
+          "name": "TLS_CHACHA20_POLY1305_SHA256",
+          "note": "Not in BSI's list (TLS_CHACHA20_POLY1305_SHA256 is not listed).",
+          "ref": "TR-02102-2 Section 3.4.4, Table 13",
+          "rule": "tls13-other-suites",
+          "subject": "kubelet/master",
+          "verdict": "disallowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "not recommended",
+          "name": "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256",
+          "note": "Not in BSI's lists (for example ChaCha20, SHA-1 MAC, RSA key transport or 3DES suites).",
+          "ref": "TR-02102-2 Section 3.3.1, Tables 3 to 5",
+          "rule": "tls-other-suites",
+          "subject": "kubelet/master",
+          "verdict": "disallowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "not recommended",
+          "name": "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256",
+          "note": "Not in BSI's lists (for example ChaCha20, SHA-1 MAC, RSA key transport or 3DES suites).",
+          "ref": "TR-02102-2 Section 3.3.1, Tables 3 to 5",
+          "rule": "tls-other-suites",
+          "subject": "kubelet/master",
+          "verdict": "disallowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "not recommended",
+          "name": "TLS_CHACHA20_POLY1305_SHA256",
+          "note": "Not in BSI's list (TLS_CHACHA20_POLY1305_SHA256 is not listed).",
+          "ref": "TR-02102-2 Section 3.4.4, Table 13",
+          "rule": "tls13-other-suites",
+          "subject": "kubelet/worker",
+          "verdict": "disallowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "not recommended",
+          "name": "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256",
+          "note": "Not in BSI's lists (for example ChaCha20, SHA-1 MAC, RSA key transport or 3DES suites).",
+          "ref": "TR-02102-2 Section 3.3.1, Tables 3 to 5",
+          "rule": "tls-other-suites",
+          "subject": "kubelet/worker",
+          "verdict": "disallowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "not recommended",
+          "name": "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256",
+          "note": "Not in BSI's lists (for example ChaCha20, SHA-1 MAC, RSA key transport or 3DES suites).",
+          "ref": "TR-02102-2 Section 3.3.1, Tables 3 to 5",
+          "rule": "tls-other-suites",
+          "subject": "kubelet/worker",
+          "verdict": "disallowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "not recommended",
+          "name": "TLS_CHACHA20_POLY1305_SHA256",
+          "note": "Not in BSI's list (TLS_CHACHA20_POLY1305_SHA256 is not listed).",
+          "ref": "TR-02102-2 Section 3.4.4, Table 13",
+          "rule": "tls13-other-suites",
+          "subject": "oauth-apiserver",
+          "verdict": "disallowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "not recommended",
+          "name": "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256",
+          "note": "Not in BSI's lists (for example ChaCha20, SHA-1 MAC, RSA key transport or 3DES suites).",
+          "ref": "TR-02102-2 Section 3.3.1, Tables 3 to 5",
+          "rule": "tls-other-suites",
+          "subject": "oauth-apiserver",
+          "verdict": "disallowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "not recommended",
+          "name": "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256",
+          "note": "Not in BSI's lists (for example ChaCha20, SHA-1 MAC, RSA key transport or 3DES suites).",
+          "ref": "TR-02102-2 Section 3.3.1, Tables 3 to 5",
+          "rule": "tls-other-suites",
+          "subject": "oauth-apiserver",
+          "verdict": "disallowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "not recommended",
+          "name": "TLS_CHACHA20_POLY1305_SHA256",
+          "note": "Not in BSI's list (TLS_CHACHA20_POLY1305_SHA256 is not listed).",
+          "ref": "TR-02102-2 Section 3.4.4, Table 13",
+          "rule": "tls13-other-suites",
+          "subject": "oauth-server",
+          "verdict": "disallowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "not recommended",
+          "name": "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256",
+          "note": "Not in BSI's lists (for example ChaCha20, SHA-1 MAC, RSA key transport or 3DES suites).",
+          "ref": "TR-02102-2 Section 3.3.1, Tables 3 to 5",
+          "rule": "tls-other-suites",
+          "subject": "oauth-server",
+          "verdict": "disallowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "not recommended",
+          "name": "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256",
+          "note": "Not in BSI's lists (for example ChaCha20, SHA-1 MAC, RSA key transport or 3DES suites).",
+          "ref": "TR-02102-2 Section 3.3.1, Tables 3 to 5",
+          "rule": "tls-other-suites",
+          "subject": "oauth-server",
+          "verdict": "disallowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "not recommended",
+          "name": "TLS_CHACHA20_POLY1305_SHA256",
+          "note": "Not in BSI's list (TLS_CHACHA20_POLY1305_SHA256 is not listed).",
+          "ref": "TR-02102-2 Section 3.4.4, Table 13",
+          "rule": "tls13-other-suites",
+          "subject": "openshift-apiserver",
+          "verdict": "disallowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "not recommended",
+          "name": "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256",
+          "note": "Not in BSI's lists (for example ChaCha20, SHA-1 MAC, RSA key transport or 3DES suites).",
+          "ref": "TR-02102-2 Section 3.3.1, Tables 3 to 5",
+          "rule": "tls-other-suites",
+          "subject": "openshift-apiserver",
+          "verdict": "disallowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "not recommended",
+          "name": "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256",
+          "note": "Not in BSI's lists (for example ChaCha20, SHA-1 MAC, RSA key transport or 3DES suites).",
+          "ref": "TR-02102-2 Section 3.3.1, Tables 3 to 5",
+          "rule": "tls-other-suites",
+          "subject": "openshift-apiserver",
+          "verdict": "disallowed"
+        },
+        {
+          "kind": "public-key",
+          "label": "not recommended",
+          "name": "Ed25519",
+          "note": "Not in BSI's lists (for example Ed25519, DSA, or an unlisted curve).",
+          "ref": "TR-02102-2 Section 3.6; TR-02102-1 Section 5.3",
+          "rule": "other-keys",
+          "subject": "sshd/master",
+          "verdict": "disallowed"
+        },
+        {
+          "kind": "public-key",
+          "label": "not recommended",
+          "name": "Ed25519",
+          "note": "Not in BSI's lists (for example Ed25519, DSA, or an unlisted curve).",
+          "ref": "TR-02102-2 Section 3.6; TR-02102-1 Section 5.3",
+          "rule": "other-keys",
+          "subject": "sshd/worker",
+          "verdict": "disallowed"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "needs review",
+          "name": "ECDHE (curve not recorded)",
+          "note": "BSI lists some curves and not others; the curve is not in the evidence. The TLS 1.2 groups are not in the evidence.",
+          "ref": "TR-02102-2 Table 6",
+          "rule": "curve-not-recorded",
+          "subject": "etcd",
+          "verdict": "unknown"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "needs review",
+          "name": "TLS 1.3 groups (not in the evidence)",
+          "note": "The endpoint uses its built-in TLS groups, which the inventory does not record.",
+          "subject": "etcd",
+          "verdict": "unknown"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "needs review",
+          "name": "ECDHE (curve not recorded)",
+          "note": "BSI lists some curves and not others; the curve is not in the evidence. The TLS 1.2 groups are not in the evidence.",
+          "ref": "TR-02102-2 Table 6",
+          "rule": "curve-not-recorded",
+          "subject": "ingress/default",
+          "verdict": "unknown"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "needs review",
+          "name": "ECDHE (curve not recorded)",
+          "note": "BSI lists some curves and not others; the curve is not in the evidence. The TLS 1.2 groups are not in the evidence.",
+          "ref": "TR-02102-2 Table 6",
+          "rule": "curve-not-recorded",
+          "subject": "kube-apiserver",
+          "verdict": "unknown"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "needs review",
+          "name": "TLS 1.3 groups (not in the evidence)",
+          "note": "The endpoint uses its built-in TLS groups, which the inventory does not record.",
+          "subject": "kube-apiserver",
+          "verdict": "unknown"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "needs review",
+          "name": "ECDHE (curve not recorded)",
+          "note": "BSI lists some curves and not others; the curve is not in the evidence. The TLS 1.2 groups are not in the evidence.",
+          "ref": "TR-02102-2 Table 6",
+          "rule": "curve-not-recorded",
+          "subject": "kube-controller-manager",
+          "verdict": "unknown"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "needs review",
+          "name": "TLS 1.3 groups (not in the evidence)",
+          "note": "The endpoint uses its built-in TLS groups, which the inventory does not record.",
+          "subject": "kube-controller-manager",
+          "verdict": "unknown"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "needs review",
+          "name": "ECDHE (curve not recorded)",
+          "note": "BSI lists some curves and not others; the curve is not in the evidence. The TLS 1.2 groups are not in the evidence.",
+          "ref": "TR-02102-2 Table 6",
+          "rule": "curve-not-recorded",
+          "subject": "kube-scheduler",
+          "verdict": "unknown"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "needs review",
+          "name": "TLS 1.3 groups (not in the evidence)",
+          "note": "The endpoint uses its built-in TLS groups, which the inventory does not record.",
+          "subject": "kube-scheduler",
+          "verdict": "unknown"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "needs review",
+          "name": "ECDHE (curve not recorded)",
+          "note": "BSI lists some curves and not others; the curve is not in the evidence. The TLS 1.2 groups are not in the evidence.",
+          "ref": "TR-02102-2 Table 6",
+          "rule": "curve-not-recorded",
+          "subject": "kubelet/master",
+          "verdict": "unknown"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "needs review",
+          "name": "TLS 1.3 groups (not in the evidence)",
+          "note": "The endpoint uses its built-in TLS groups, which the inventory does not record.",
+          "subject": "kubelet/master",
+          "verdict": "unknown"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "needs review",
+          "name": "ECDHE (curve not recorded)",
+          "note": "BSI lists some curves and not others; the curve is not in the evidence. The TLS 1.2 groups are not in the evidence.",
+          "ref": "TR-02102-2 Table 6",
+          "rule": "curve-not-recorded",
+          "subject": "kubelet/worker",
+          "verdict": "unknown"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "needs review",
+          "name": "TLS 1.3 groups (not in the evidence)",
+          "note": "The endpoint uses its built-in TLS groups, which the inventory does not record.",
+          "subject": "kubelet/worker",
+          "verdict": "unknown"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "needs review",
+          "name": "ECDHE (curve not recorded)",
+          "note": "BSI lists some curves and not others; the curve is not in the evidence. The TLS 1.2 groups are not in the evidence.",
+          "ref": "TR-02102-2 Table 6",
+          "rule": "curve-not-recorded",
+          "subject": "oauth-apiserver",
+          "verdict": "unknown"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "needs review",
+          "name": "TLS 1.3 groups (not in the evidence)",
+          "note": "The endpoint uses its built-in TLS groups, which the inventory does not record.",
+          "subject": "oauth-apiserver",
+          "verdict": "unknown"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "needs review",
+          "name": "ECDHE (curve not recorded)",
+          "note": "BSI lists some curves and not others; the curve is not in the evidence. The TLS 1.2 groups are not in the evidence.",
+          "ref": "TR-02102-2 Table 6",
+          "rule": "curve-not-recorded",
+          "subject": "oauth-server",
+          "verdict": "unknown"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "needs review",
+          "name": "TLS 1.3 groups (not in the evidence)",
+          "note": "The endpoint uses its built-in TLS groups, which the inventory does not record.",
+          "subject": "oauth-server",
+          "verdict": "unknown"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "needs review",
+          "name": "ECDHE (curve not recorded)",
+          "note": "BSI lists some curves and not others; the curve is not in the evidence. The TLS 1.2 groups are not in the evidence.",
+          "ref": "TR-02102-2 Table 6",
+          "rule": "curve-not-recorded",
+          "subject": "openshift-apiserver",
+          "verdict": "unknown"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "needs review",
+          "name": "TLS 1.3 groups (not in the evidence)",
+          "note": "The endpoint uses its built-in TLS groups, which the inventory does not record.",
+          "subject": "openshift-apiserver",
+          "verdict": "unknown"
+        },
+        {
+          "kind": "certificate-signature",
+          "label": "recommended",
+          "name": "ecdsa-with-SHA256",
+          "next": {
+            "date": "2036-01-01",
+            "label": "not recommended",
+            "verdict": "disallowed"
+          },
+          "note": "Classical signatures are recommended until the end of 2035. ECDSA with SHA-1 is not listed.",
+          "ref": "TR-02102-2 Table 12; TR-02102-1 Section 2.1",
+          "rule": "rsa-pss-ecdsa-signature",
+          "subject": "certificate CN=test-ec-ca",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "public-key",
+          "label": "recommended",
+          "name": "EC secp256r1",
+          "next": {
+            "date": "2036-01-01",
+            "label": "not recommended",
+            "verdict": "disallowed"
+          },
+          "note": "Brainpool curves are preferred; the NIST P curves may be used when they are not available.",
+          "ref": "TR-02102-2 Section 3.6.2 and Table 14; TR-02102-1 Table B.3",
+          "rule": "ec-listed-curves",
+          "subject": "certificate CN=test-ec-ca",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "recommended",
+          "name": "TLS_AES_128_GCM_SHA256",
+          "note": null,
+          "ref": "TR-02102-2 Section 3.4.4, Table 13",
+          "rule": "tls13-suites",
+          "subject": "etcd",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "recommended",
+          "name": "TLS_AES_256_GCM_SHA384",
+          "note": null,
+          "ref": "TR-02102-2 Section 3.4.4, Table 13",
+          "rule": "tls13-suites",
+          "subject": "etcd",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "recommended",
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256",
+          "next": {
+            "date": "2032-01-01",
+            "label": "not recommended",
+            "verdict": "disallowed"
+          },
+          "note": "CBC suites only with the Encrypt-then-MAC extension (not checked here).",
+          "ref": "TR-02102-2 Section 3.3.1.1, Table 3",
+          "rule": "tls12-ecdhe-suites",
+          "subject": "etcd",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "recommended",
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384",
+          "next": {
+            "date": "2032-01-01",
+            "label": "not recommended",
+            "verdict": "disallowed"
+          },
+          "note": "CBC suites only with the Encrypt-then-MAC extension (not checked here).",
+          "ref": "TR-02102-2 Section 3.3.1.1, Table 3",
+          "rule": "tls12-ecdhe-suites",
+          "subject": "etcd",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "recommended",
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256",
+          "next": {
+            "date": "2032-01-01",
+            "label": "not recommended",
+            "verdict": "disallowed"
+          },
+          "note": "CBC suites only with the Encrypt-then-MAC extension (not checked here).",
+          "ref": "TR-02102-2 Section 3.3.1.1, Table 3",
+          "rule": "tls12-ecdhe-suites",
+          "subject": "etcd",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "recommended",
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384",
+          "next": {
+            "date": "2032-01-01",
+            "label": "not recommended",
+            "verdict": "disallowed"
+          },
+          "note": "CBC suites only with the Encrypt-then-MAC extension (not checked here).",
+          "ref": "TR-02102-2 Section 3.3.1.1, Table 3",
+          "rule": "tls12-ecdhe-suites",
+          "subject": "etcd",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-version",
+          "label": "recommended",
+          "name": "TLS 1.2",
+          "next": {
+            "date": "2032-01-01",
+            "label": "not recommended",
+            "verdict": "disallowed"
+          },
+          "note": "TLS 1.2 is recommended only until the end of 2031.",
+          "ref": "TR-02102-2 Section 3.2, Table 2",
+          "rule": "tls12",
+          "subject": "etcd",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-version",
+          "label": "recommended",
+          "name": "TLS 1.3",
+          "note": null,
+          "ref": "TR-02102-2 Section 3.2, Table 2",
+          "rule": "tls13",
+          "subject": "etcd",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "public-key",
+          "label": "recommended",
+          "name": "RSA-4096",
+          "next": {
+            "date": "2036-01-01",
+            "label": "not recommended",
+            "verdict": "disallowed"
+          },
+          "note": "RSA modulus of at least 3000 bits; signatures recommended until the end of 2035.",
+          "ref": "TR-02102-1 Section 5.3.1; TR-02102-2 Table 14",
+          "rule": "rsa-3000",
+          "subject": "image-policy/openshift",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "recommended",
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256",
+          "next": {
+            "date": "2032-01-01",
+            "label": "not recommended",
+            "verdict": "disallowed"
+          },
+          "note": "CBC suites only with the Encrypt-then-MAC extension (not checked here).",
+          "ref": "TR-02102-2 Section 3.3.1.1, Table 3",
+          "rule": "tls12-ecdhe-suites",
+          "subject": "ingress/default",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-version",
+          "label": "recommended",
+          "name": "TLS 1.2",
+          "next": {
+            "date": "2032-01-01",
+            "label": "not recommended",
+            "verdict": "disallowed"
+          },
+          "note": "TLS 1.2 is recommended only until the end of 2031.",
+          "ref": "TR-02102-2 Section 3.2, Table 2",
+          "rule": "tls12",
+          "subject": "ingress/default",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "recommended",
+          "name": "TLS_AES_128_GCM_SHA256",
+          "note": null,
+          "ref": "TR-02102-2 Section 3.4.4, Table 13",
+          "rule": "tls13-suites",
+          "subject": "kube-apiserver",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "recommended",
+          "name": "TLS_AES_256_GCM_SHA384",
+          "note": null,
+          "ref": "TR-02102-2 Section 3.4.4, Table 13",
+          "rule": "tls13-suites",
+          "subject": "kube-apiserver",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "recommended",
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256",
+          "next": {
+            "date": "2032-01-01",
+            "label": "not recommended",
+            "verdict": "disallowed"
+          },
+          "note": "CBC suites only with the Encrypt-then-MAC extension (not checked here).",
+          "ref": "TR-02102-2 Section 3.3.1.1, Table 3",
+          "rule": "tls12-ecdhe-suites",
+          "subject": "kube-apiserver",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "recommended",
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384",
+          "next": {
+            "date": "2032-01-01",
+            "label": "not recommended",
+            "verdict": "disallowed"
+          },
+          "note": "CBC suites only with the Encrypt-then-MAC extension (not checked here).",
+          "ref": "TR-02102-2 Section 3.3.1.1, Table 3",
+          "rule": "tls12-ecdhe-suites",
+          "subject": "kube-apiserver",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "recommended",
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256",
+          "next": {
+            "date": "2032-01-01",
+            "label": "not recommended",
+            "verdict": "disallowed"
+          },
+          "note": "CBC suites only with the Encrypt-then-MAC extension (not checked here).",
+          "ref": "TR-02102-2 Section 3.3.1.1, Table 3",
+          "rule": "tls12-ecdhe-suites",
+          "subject": "kube-apiserver",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "recommended",
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384",
+          "next": {
+            "date": "2032-01-01",
+            "label": "not recommended",
+            "verdict": "disallowed"
+          },
+          "note": "CBC suites only with the Encrypt-then-MAC extension (not checked here).",
+          "ref": "TR-02102-2 Section 3.3.1.1, Table 3",
+          "rule": "tls12-ecdhe-suites",
+          "subject": "kube-apiserver",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-version",
+          "label": "recommended",
+          "name": "TLS 1.2",
+          "next": {
+            "date": "2032-01-01",
+            "label": "not recommended",
+            "verdict": "disallowed"
+          },
+          "note": "TLS 1.2 is recommended only until the end of 2031.",
+          "ref": "TR-02102-2 Section 3.2, Table 2",
+          "rule": "tls12",
+          "subject": "kube-apiserver",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-version",
+          "label": "recommended",
+          "name": "TLS 1.3",
+          "note": null,
+          "ref": "TR-02102-2 Section 3.2, Table 2",
+          "rule": "tls13",
+          "subject": "kube-apiserver",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "recommended",
+          "name": "TLS_AES_128_GCM_SHA256",
+          "note": null,
+          "ref": "TR-02102-2 Section 3.4.4, Table 13",
+          "rule": "tls13-suites",
+          "subject": "kube-controller-manager",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "recommended",
+          "name": "TLS_AES_256_GCM_SHA384",
+          "note": null,
+          "ref": "TR-02102-2 Section 3.4.4, Table 13",
+          "rule": "tls13-suites",
+          "subject": "kube-controller-manager",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "recommended",
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256",
+          "next": {
+            "date": "2032-01-01",
+            "label": "not recommended",
+            "verdict": "disallowed"
+          },
+          "note": "CBC suites only with the Encrypt-then-MAC extension (not checked here).",
+          "ref": "TR-02102-2 Section 3.3.1.1, Table 3",
+          "rule": "tls12-ecdhe-suites",
+          "subject": "kube-controller-manager",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "recommended",
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384",
+          "next": {
+            "date": "2032-01-01",
+            "label": "not recommended",
+            "verdict": "disallowed"
+          },
+          "note": "CBC suites only with the Encrypt-then-MAC extension (not checked here).",
+          "ref": "TR-02102-2 Section 3.3.1.1, Table 3",
+          "rule": "tls12-ecdhe-suites",
+          "subject": "kube-controller-manager",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "recommended",
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256",
+          "next": {
+            "date": "2032-01-01",
+            "label": "not recommended",
+            "verdict": "disallowed"
+          },
+          "note": "CBC suites only with the Encrypt-then-MAC extension (not checked here).",
+          "ref": "TR-02102-2 Section 3.3.1.1, Table 3",
+          "rule": "tls12-ecdhe-suites",
+          "subject": "kube-controller-manager",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "recommended",
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384",
+          "next": {
+            "date": "2032-01-01",
+            "label": "not recommended",
+            "verdict": "disallowed"
+          },
+          "note": "CBC suites only with the Encrypt-then-MAC extension (not checked here).",
+          "ref": "TR-02102-2 Section 3.3.1.1, Table 3",
+          "rule": "tls12-ecdhe-suites",
+          "subject": "kube-controller-manager",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-version",
+          "label": "recommended",
+          "name": "TLS 1.2",
+          "next": {
+            "date": "2032-01-01",
+            "label": "not recommended",
+            "verdict": "disallowed"
+          },
+          "note": "TLS 1.2 is recommended only until the end of 2031.",
+          "ref": "TR-02102-2 Section 3.2, Table 2",
+          "rule": "tls12",
+          "subject": "kube-controller-manager",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-version",
+          "label": "recommended",
+          "name": "TLS 1.3",
+          "note": null,
+          "ref": "TR-02102-2 Section 3.2, Table 2",
+          "rule": "tls13",
+          "subject": "kube-controller-manager",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "recommended",
+          "name": "TLS_AES_128_GCM_SHA256",
+          "note": null,
+          "ref": "TR-02102-2 Section 3.4.4, Table 13",
+          "rule": "tls13-suites",
+          "subject": "kube-scheduler",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "recommended",
+          "name": "TLS_AES_256_GCM_SHA384",
+          "note": null,
+          "ref": "TR-02102-2 Section 3.4.4, Table 13",
+          "rule": "tls13-suites",
+          "subject": "kube-scheduler",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "recommended",
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256",
+          "next": {
+            "date": "2032-01-01",
+            "label": "not recommended",
+            "verdict": "disallowed"
+          },
+          "note": "CBC suites only with the Encrypt-then-MAC extension (not checked here).",
+          "ref": "TR-02102-2 Section 3.3.1.1, Table 3",
+          "rule": "tls12-ecdhe-suites",
+          "subject": "kube-scheduler",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "recommended",
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384",
+          "next": {
+            "date": "2032-01-01",
+            "label": "not recommended",
+            "verdict": "disallowed"
+          },
+          "note": "CBC suites only with the Encrypt-then-MAC extension (not checked here).",
+          "ref": "TR-02102-2 Section 3.3.1.1, Table 3",
+          "rule": "tls12-ecdhe-suites",
+          "subject": "kube-scheduler",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "recommended",
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256",
+          "next": {
+            "date": "2032-01-01",
+            "label": "not recommended",
+            "verdict": "disallowed"
+          },
+          "note": "CBC suites only with the Encrypt-then-MAC extension (not checked here).",
+          "ref": "TR-02102-2 Section 3.3.1.1, Table 3",
+          "rule": "tls12-ecdhe-suites",
+          "subject": "kube-scheduler",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "recommended",
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384",
+          "next": {
+            "date": "2032-01-01",
+            "label": "not recommended",
+            "verdict": "disallowed"
+          },
+          "note": "CBC suites only with the Encrypt-then-MAC extension (not checked here).",
+          "ref": "TR-02102-2 Section 3.3.1.1, Table 3",
+          "rule": "tls12-ecdhe-suites",
+          "subject": "kube-scheduler",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-version",
+          "label": "recommended",
+          "name": "TLS 1.2",
+          "next": {
+            "date": "2032-01-01",
+            "label": "not recommended",
+            "verdict": "disallowed"
+          },
+          "note": "TLS 1.2 is recommended only until the end of 2031.",
+          "ref": "TR-02102-2 Section 3.2, Table 2",
+          "rule": "tls12",
+          "subject": "kube-scheduler",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-version",
+          "label": "recommended",
+          "name": "TLS 1.3",
+          "note": null,
+          "ref": "TR-02102-2 Section 3.2, Table 2",
+          "rule": "tls13",
+          "subject": "kube-scheduler",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "recommended",
+          "name": "TLS_AES_128_GCM_SHA256",
+          "note": null,
+          "ref": "TR-02102-2 Section 3.4.4, Table 13",
+          "rule": "tls13-suites",
+          "subject": "kubelet/master",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "recommended",
+          "name": "TLS_AES_256_GCM_SHA384",
+          "note": null,
+          "ref": "TR-02102-2 Section 3.4.4, Table 13",
+          "rule": "tls13-suites",
+          "subject": "kubelet/master",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "recommended",
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256",
+          "next": {
+            "date": "2032-01-01",
+            "label": "not recommended",
+            "verdict": "disallowed"
+          },
+          "note": "CBC suites only with the Encrypt-then-MAC extension (not checked here).",
+          "ref": "TR-02102-2 Section 3.3.1.1, Table 3",
+          "rule": "tls12-ecdhe-suites",
+          "subject": "kubelet/master",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "recommended",
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384",
+          "next": {
+            "date": "2032-01-01",
+            "label": "not recommended",
+            "verdict": "disallowed"
+          },
+          "note": "CBC suites only with the Encrypt-then-MAC extension (not checked here).",
+          "ref": "TR-02102-2 Section 3.3.1.1, Table 3",
+          "rule": "tls12-ecdhe-suites",
+          "subject": "kubelet/master",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "recommended",
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256",
+          "next": {
+            "date": "2032-01-01",
+            "label": "not recommended",
+            "verdict": "disallowed"
+          },
+          "note": "CBC suites only with the Encrypt-then-MAC extension (not checked here).",
+          "ref": "TR-02102-2 Section 3.3.1.1, Table 3",
+          "rule": "tls12-ecdhe-suites",
+          "subject": "kubelet/master",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "recommended",
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384",
+          "next": {
+            "date": "2032-01-01",
+            "label": "not recommended",
+            "verdict": "disallowed"
+          },
+          "note": "CBC suites only with the Encrypt-then-MAC extension (not checked here).",
+          "ref": "TR-02102-2 Section 3.3.1.1, Table 3",
+          "rule": "tls12-ecdhe-suites",
+          "subject": "kubelet/master",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-version",
+          "label": "recommended",
+          "name": "TLS 1.2",
+          "next": {
+            "date": "2032-01-01",
+            "label": "not recommended",
+            "verdict": "disallowed"
+          },
+          "note": "TLS 1.2 is recommended only until the end of 2031.",
+          "ref": "TR-02102-2 Section 3.2, Table 2",
+          "rule": "tls12",
+          "subject": "kubelet/master",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-version",
+          "label": "recommended",
+          "name": "TLS 1.3",
+          "note": null,
+          "ref": "TR-02102-2 Section 3.2, Table 2",
+          "rule": "tls13",
+          "subject": "kubelet/master",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "recommended",
+          "name": "TLS_AES_128_GCM_SHA256",
+          "note": null,
+          "ref": "TR-02102-2 Section 3.4.4, Table 13",
+          "rule": "tls13-suites",
+          "subject": "kubelet/worker",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "recommended",
+          "name": "TLS_AES_256_GCM_SHA384",
+          "note": null,
+          "ref": "TR-02102-2 Section 3.4.4, Table 13",
+          "rule": "tls13-suites",
+          "subject": "kubelet/worker",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "recommended",
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256",
+          "next": {
+            "date": "2032-01-01",
+            "label": "not recommended",
+            "verdict": "disallowed"
+          },
+          "note": "CBC suites only with the Encrypt-then-MAC extension (not checked here).",
+          "ref": "TR-02102-2 Section 3.3.1.1, Table 3",
+          "rule": "tls12-ecdhe-suites",
+          "subject": "kubelet/worker",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "recommended",
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384",
+          "next": {
+            "date": "2032-01-01",
+            "label": "not recommended",
+            "verdict": "disallowed"
+          },
+          "note": "CBC suites only with the Encrypt-then-MAC extension (not checked here).",
+          "ref": "TR-02102-2 Section 3.3.1.1, Table 3",
+          "rule": "tls12-ecdhe-suites",
+          "subject": "kubelet/worker",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "recommended",
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256",
+          "next": {
+            "date": "2032-01-01",
+            "label": "not recommended",
+            "verdict": "disallowed"
+          },
+          "note": "CBC suites only with the Encrypt-then-MAC extension (not checked here).",
+          "ref": "TR-02102-2 Section 3.3.1.1, Table 3",
+          "rule": "tls12-ecdhe-suites",
+          "subject": "kubelet/worker",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "recommended",
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384",
+          "next": {
+            "date": "2032-01-01",
+            "label": "not recommended",
+            "verdict": "disallowed"
+          },
+          "note": "CBC suites only with the Encrypt-then-MAC extension (not checked here).",
+          "ref": "TR-02102-2 Section 3.3.1.1, Table 3",
+          "rule": "tls12-ecdhe-suites",
+          "subject": "kubelet/worker",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-version",
+          "label": "recommended",
+          "name": "TLS 1.2",
+          "next": {
+            "date": "2032-01-01",
+            "label": "not recommended",
+            "verdict": "disallowed"
+          },
+          "note": "TLS 1.2 is recommended only until the end of 2031.",
+          "ref": "TR-02102-2 Section 3.2, Table 2",
+          "rule": "tls12",
+          "subject": "kubelet/worker",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-version",
+          "label": "recommended",
+          "name": "TLS 1.3",
+          "note": null,
+          "ref": "TR-02102-2 Section 3.2, Table 2",
+          "rule": "tls13",
+          "subject": "kubelet/worker",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "recommended",
+          "name": "TLS_AES_128_GCM_SHA256",
+          "note": null,
+          "ref": "TR-02102-2 Section 3.4.4, Table 13",
+          "rule": "tls13-suites",
+          "subject": "oauth-apiserver",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "recommended",
+          "name": "TLS_AES_256_GCM_SHA384",
+          "note": null,
+          "ref": "TR-02102-2 Section 3.4.4, Table 13",
+          "rule": "tls13-suites",
+          "subject": "oauth-apiserver",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "recommended",
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256",
+          "next": {
+            "date": "2032-01-01",
+            "label": "not recommended",
+            "verdict": "disallowed"
+          },
+          "note": "CBC suites only with the Encrypt-then-MAC extension (not checked here).",
+          "ref": "TR-02102-2 Section 3.3.1.1, Table 3",
+          "rule": "tls12-ecdhe-suites",
+          "subject": "oauth-apiserver",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "recommended",
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384",
+          "next": {
+            "date": "2032-01-01",
+            "label": "not recommended",
+            "verdict": "disallowed"
+          },
+          "note": "CBC suites only with the Encrypt-then-MAC extension (not checked here).",
+          "ref": "TR-02102-2 Section 3.3.1.1, Table 3",
+          "rule": "tls12-ecdhe-suites",
+          "subject": "oauth-apiserver",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "recommended",
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256",
+          "next": {
+            "date": "2032-01-01",
+            "label": "not recommended",
+            "verdict": "disallowed"
+          },
+          "note": "CBC suites only with the Encrypt-then-MAC extension (not checked here).",
+          "ref": "TR-02102-2 Section 3.3.1.1, Table 3",
+          "rule": "tls12-ecdhe-suites",
+          "subject": "oauth-apiserver",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "recommended",
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384",
+          "next": {
+            "date": "2032-01-01",
+            "label": "not recommended",
+            "verdict": "disallowed"
+          },
+          "note": "CBC suites only with the Encrypt-then-MAC extension (not checked here).",
+          "ref": "TR-02102-2 Section 3.3.1.1, Table 3",
+          "rule": "tls12-ecdhe-suites",
+          "subject": "oauth-apiserver",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-version",
+          "label": "recommended",
+          "name": "TLS 1.2",
+          "next": {
+            "date": "2032-01-01",
+            "label": "not recommended",
+            "verdict": "disallowed"
+          },
+          "note": "TLS 1.2 is recommended only until the end of 2031.",
+          "ref": "TR-02102-2 Section 3.2, Table 2",
+          "rule": "tls12",
+          "subject": "oauth-apiserver",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-version",
+          "label": "recommended",
+          "name": "TLS 1.3",
+          "note": null,
+          "ref": "TR-02102-2 Section 3.2, Table 2",
+          "rule": "tls13",
+          "subject": "oauth-apiserver",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "recommended",
+          "name": "TLS_AES_128_GCM_SHA256",
+          "note": null,
+          "ref": "TR-02102-2 Section 3.4.4, Table 13",
+          "rule": "tls13-suites",
+          "subject": "oauth-server",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "recommended",
+          "name": "TLS_AES_256_GCM_SHA384",
+          "note": null,
+          "ref": "TR-02102-2 Section 3.4.4, Table 13",
+          "rule": "tls13-suites",
+          "subject": "oauth-server",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "recommended",
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256",
+          "next": {
+            "date": "2032-01-01",
+            "label": "not recommended",
+            "verdict": "disallowed"
+          },
+          "note": "CBC suites only with the Encrypt-then-MAC extension (not checked here).",
+          "ref": "TR-02102-2 Section 3.3.1.1, Table 3",
+          "rule": "tls12-ecdhe-suites",
+          "subject": "oauth-server",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "recommended",
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384",
+          "next": {
+            "date": "2032-01-01",
+            "label": "not recommended",
+            "verdict": "disallowed"
+          },
+          "note": "CBC suites only with the Encrypt-then-MAC extension (not checked here).",
+          "ref": "TR-02102-2 Section 3.3.1.1, Table 3",
+          "rule": "tls12-ecdhe-suites",
+          "subject": "oauth-server",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "recommended",
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256",
+          "next": {
+            "date": "2032-01-01",
+            "label": "not recommended",
+            "verdict": "disallowed"
+          },
+          "note": "CBC suites only with the Encrypt-then-MAC extension (not checked here).",
+          "ref": "TR-02102-2 Section 3.3.1.1, Table 3",
+          "rule": "tls12-ecdhe-suites",
+          "subject": "oauth-server",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "recommended",
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384",
+          "next": {
+            "date": "2032-01-01",
+            "label": "not recommended",
+            "verdict": "disallowed"
+          },
+          "note": "CBC suites only with the Encrypt-then-MAC extension (not checked here).",
+          "ref": "TR-02102-2 Section 3.3.1.1, Table 3",
+          "rule": "tls12-ecdhe-suites",
+          "subject": "oauth-server",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-version",
+          "label": "recommended",
+          "name": "TLS 1.2",
+          "next": {
+            "date": "2032-01-01",
+            "label": "not recommended",
+            "verdict": "disallowed"
+          },
+          "note": "TLS 1.2 is recommended only until the end of 2031.",
+          "ref": "TR-02102-2 Section 3.2, Table 2",
+          "rule": "tls12",
+          "subject": "oauth-server",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-version",
+          "label": "recommended",
+          "name": "TLS 1.3",
+          "note": null,
+          "ref": "TR-02102-2 Section 3.2, Table 2",
+          "rule": "tls13",
+          "subject": "oauth-server",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "recommended",
+          "name": "TLS_AES_128_GCM_SHA256",
+          "note": null,
+          "ref": "TR-02102-2 Section 3.4.4, Table 13",
+          "rule": "tls13-suites",
+          "subject": "openshift-apiserver",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "recommended",
+          "name": "TLS_AES_256_GCM_SHA384",
+          "note": null,
+          "ref": "TR-02102-2 Section 3.4.4, Table 13",
+          "rule": "tls13-suites",
+          "subject": "openshift-apiserver",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "recommended",
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256",
+          "next": {
+            "date": "2032-01-01",
+            "label": "not recommended",
+            "verdict": "disallowed"
+          },
+          "note": "CBC suites only with the Encrypt-then-MAC extension (not checked here).",
+          "ref": "TR-02102-2 Section 3.3.1.1, Table 3",
+          "rule": "tls12-ecdhe-suites",
+          "subject": "openshift-apiserver",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "recommended",
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384",
+          "next": {
+            "date": "2032-01-01",
+            "label": "not recommended",
+            "verdict": "disallowed"
+          },
+          "note": "CBC suites only with the Encrypt-then-MAC extension (not checked here).",
+          "ref": "TR-02102-2 Section 3.3.1.1, Table 3",
+          "rule": "tls12-ecdhe-suites",
+          "subject": "openshift-apiserver",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "recommended",
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256",
+          "next": {
+            "date": "2032-01-01",
+            "label": "not recommended",
+            "verdict": "disallowed"
+          },
+          "note": "CBC suites only with the Encrypt-then-MAC extension (not checked here).",
+          "ref": "TR-02102-2 Section 3.3.1.1, Table 3",
+          "rule": "tls12-ecdhe-suites",
+          "subject": "openshift-apiserver",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-suite",
+          "label": "recommended",
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384",
+          "next": {
+            "date": "2032-01-01",
+            "label": "not recommended",
+            "verdict": "disallowed"
+          },
+          "note": "CBC suites only with the Encrypt-then-MAC extension (not checked here).",
+          "ref": "TR-02102-2 Section 3.3.1.1, Table 3",
+          "rule": "tls12-ecdhe-suites",
+          "subject": "openshift-apiserver",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-version",
+          "label": "recommended",
+          "name": "TLS 1.2",
+          "next": {
+            "date": "2032-01-01",
+            "label": "not recommended",
+            "verdict": "disallowed"
+          },
+          "note": "TLS 1.2 is recommended only until the end of 2031.",
+          "ref": "TR-02102-2 Section 3.2, Table 2",
+          "rule": "tls12",
+          "subject": "openshift-apiserver",
+          "verdict": "allowed"
+        },
+        {
+          "kind": "tls-version",
+          "label": "recommended",
+          "name": "TLS 1.3",
+          "note": null,
+          "ref": "TR-02102-2 Section 3.2, Table 2",
+          "rule": "tls13",
+          "subject": "openshift-apiserver",
+          "verdict": "allowed"
+        }
+      ],
+      "summary": {
+        "allowed": 77,
+        "deprecated": 0,
+        "disallowed": 37,
+        "not_judged": 0,
+        "unknown": 19
+      },
+      "title": "BSI TR-02102 (Germany) cryptographic recommendations",
+      "upcoming": [
+        {
+          "count": 47,
+          "date": "2032-01-01",
+          "label": "not recommended",
+          "verdict": "disallowed"
+        },
+        {
+          "count": 3,
+          "date": "2036-01-01",
+          "label": "not recommended",
+          "verdict": "disallowed"
+        }
+      ],
+      "worst": "disallowed"
+    },
+    {
+      "applies_to": "Systems your risk assessment classes as high-risk under the roadmap.",
+      "assessed_on": "2026-12-21",
+      "binding": "Coordinated roadmap of the EU Member States (NIS Cooperation Group), following Commission Recommendation (EU) 2024/1101. A recommendation, not law.",
+      "documents": [
+        {
+          "checked": "2026-12-22",
+          "name": "A Coordinated Implementation Roadmap for the Transition to Post-Quantum Cryptography",
+          "url": "https://digital-strategy.ec.europa.eu/en/library/coordinated-implementation-roadmap-transition-post-quantum-cryptography",
+          "version": "Part 1, version 1.1 (11.06.2025)"
+        }
+      ],
+      "groups": [
+        {
+          "count": 9,
+          "kind": "key-exchange",
+          "label": "needs evidence",
+          "name": "TLS 1.3 groups (not in the evidence)",
+          "next": null,
+          "note": "The endpoint uses its built-in TLS groups, which the inventory does not record.",
+          "ref": null,
+          "rule": null,
+          "subjects": [
+            "etcd",
+            "kube-apiserver",
+            "kube-controller-manager",
+            "kube-scheduler",
+            "kubelet/master",
+            "kubelet/worker",
+            "oauth-apiserver",
+            "oauth-server",
+            "openshift-apiserver"
+          ],
+          "verdict": "unknown"
+        },
+        {
+          "count": 1,
+          "kind": "certificate-signature",
+          "label": "transition due",
+          "name": "ecdsa-with-SHA256",
+          "next": {
+            "date": "2031-01-01",
+            "label": "not to be used alone",
+            "verdict": "disallowed"
+          },
+          "note": "Quantum-vulnerable public-key mechanisms shall not be used stand-alone after the end of 2030 for high-risk use cases.",
+          "ref": "Roadmap Section 4.1; Section 4.2, Milestone 2 (31.12.2030)",
+          "rule": "quantum-vulnerable-signature",
+          "subjects": [
+            "certificate CN=test-ec-ca"
+          ],
+          "verdict": "deprecated"
+        },
+        {
+          "count": 2,
+          "kind": "certificate-signature",
+          "label": "transition due",
+          "name": "sha256WithRSAEncryption",
+          "next": {
+            "date": "2031-01-01",
+            "label": "not to be used alone",
+            "verdict": "disallowed"
+          },
+          "note": "Quantum-vulnerable public-key mechanisms shall not be used stand-alone after the end of 2030 for high-risk use cases.",
+          "ref": "Roadmap Section 4.1; Section 4.2, Milestone 2 (31.12.2030)",
+          "rule": "quantum-vulnerable-signature",
+          "subjects": [
+            "certificate CN=test-expired-ca",
+            "certificate CN=test-rsa-ca"
+          ],
+          "verdict": "deprecated"
+        },
+        {
+          "count": 10,
+          "kind": "key-exchange",
+          "label": "transition due",
+          "name": "ECDHE (curve not recorded)",
+          "next": {
+            "date": "2031-01-01",
+            "label": "not to be used alone",
+            "verdict": "disallowed"
+          },
+          "note": "Quantum-vulnerable public-key mechanisms shall not be used stand-alone after the end of 2030 for high-risk use cases. A server that also offers this group lets clients use it stand-alone. The TLS 1.2 groups are not in the evidence.",
+          "ref": "Roadmap Section 4.1; Section 4.2, Milestone 2 (31.12.2030)",
+          "rule": "quantum-vulnerable-key-exchange",
+          "subjects": [
+            "etcd",
+            "ingress/default",
+            "kube-apiserver",
+            "kube-controller-manager",
+            "kube-scheduler",
+            "kubelet/master",
+            "kubelet/worker",
+            "oauth-apiserver",
+            "oauth-server",
+            "openshift-apiserver"
+          ],
+          "verdict": "deprecated"
+        },
+        {
+          "count": 1,
+          "kind": "key-exchange",
+          "label": "transition due",
+          "name": "RSA key transport",
+          "next": {
+            "date": "2031-01-01",
+            "label": "not to be used alone",
+            "verdict": "disallowed"
+          },
+          "note": "Quantum-vulnerable public-key mechanisms shall not be used stand-alone after the end of 2030 for high-risk use cases. A server that also offers this group lets clients use it stand-alone.",
+          "ref": "Roadmap Section 4.1; Section 4.2, Milestone 2 (31.12.2030)",
+          "rule": "quantum-vulnerable-key-exchange",
+          "subjects": [
+            "ingress/default"
+          ],
+          "verdict": "deprecated"
+        },
+        {
+          "count": 1,
+          "kind": "public-key",
+          "label": "transition due",
+          "name": "EC secp256r1",
+          "next": {
+            "date": "2031-01-01",
+            "label": "not to be used alone",
+            "verdict": "disallowed"
+          },
+          "note": "Quantum-vulnerable public-key mechanisms shall not be used stand-alone after the end of 2030 for high-risk use cases.",
+          "ref": "Roadmap Section 4.1; Section 4.2, Milestone 2 (31.12.2030)",
+          "rule": "quantum-vulnerable-signature",
+          "subjects": [
+            "certificate CN=test-ec-ca"
+          ],
+          "verdict": "deprecated"
+        },
+        {
+          "count": 2,
+          "kind": "public-key",
+          "label": "transition due",
+          "name": "Ed25519",
+          "next": {
+            "date": "2031-01-01",
+            "label": "not to be used alone",
+            "verdict": "disallowed"
+          },
+          "note": "Quantum-vulnerable public-key mechanisms shall not be used stand-alone after the end of 2030 for high-risk use cases.",
+          "ref": "Roadmap Section 4.1; Section 4.2, Milestone 2 (31.12.2030)",
+          "rule": "quantum-vulnerable-signature",
+          "subjects": [
+            "sshd/master",
+            "sshd/worker"
+          ],
+          "verdict": "deprecated"
+        },
+        {
+          "count": 2,
+          "kind": "public-key",
+          "label": "transition due",
+          "name": "RSA-2048",
+          "next": {
+            "date": "2031-01-01",
+            "label": "not to be used alone",
+            "verdict": "disallowed"
+          },
+          "note": "Quantum-vulnerable public-key mechanisms shall not be used stand-alone after the end of 2030 for high-risk use cases.",
+          "ref": "Roadmap Section 4.1; Section 4.2, Milestone 2 (31.12.2030)",
+          "rule": "quantum-vulnerable-signature",
+          "subjects": [
+            "certificate CN=test-expired-ca",
+            "certificate CN=test-rsa-ca"
+          ],
+          "verdict": "deprecated"
+        },
+        {
+          "count": 1,
+          "kind": "public-key",
+          "label": "transition due",
+          "name": "RSA-4096",
+          "next": {
+            "date": "2031-01-01",
+            "label": "not to be used alone",
+            "verdict": "disallowed"
+          },
+          "note": "Quantum-vulnerable public-key mechanisms shall not be used stand-alone after the end of 2030 for high-risk use cases.",
+          "ref": "Roadmap Section 4.1; Section 4.2, Milestone 2 (31.12.2030)",
+          "rule": "quantum-vulnerable-signature",
+          "subjects": [
+            "image-policy/openshift"
+          ],
+          "verdict": "deprecated"
+        }
+      ],
+      "id": "eu-pqc-high-risk",
+      "labels": {
+        "allowed": "meets",
+        "deprecated": "transition due",
+        "disallowed": "not to be used alone",
+        "not_judged": "not judged",
+        "unknown": "needs evidence"
+      },
+      "manual": [],
+      "results": [
+        {
+          "kind": "key-exchange",
+          "label": "needs evidence",
+          "name": "TLS 1.3 groups (not in the evidence)",
+          "note": "The endpoint uses its built-in TLS groups, which the inventory does not record.",
+          "subject": "etcd",
+          "verdict": "unknown"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "needs evidence",
+          "name": "TLS 1.3 groups (not in the evidence)",
+          "note": "The endpoint uses its built-in TLS groups, which the inventory does not record.",
+          "subject": "kube-apiserver",
+          "verdict": "unknown"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "needs evidence",
+          "name": "TLS 1.3 groups (not in the evidence)",
+          "note": "The endpoint uses its built-in TLS groups, which the inventory does not record.",
+          "subject": "kube-controller-manager",
+          "verdict": "unknown"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "needs evidence",
+          "name": "TLS 1.3 groups (not in the evidence)",
+          "note": "The endpoint uses its built-in TLS groups, which the inventory does not record.",
+          "subject": "kube-scheduler",
+          "verdict": "unknown"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "needs evidence",
+          "name": "TLS 1.3 groups (not in the evidence)",
+          "note": "The endpoint uses its built-in TLS groups, which the inventory does not record.",
+          "subject": "kubelet/master",
+          "verdict": "unknown"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "needs evidence",
+          "name": "TLS 1.3 groups (not in the evidence)",
+          "note": "The endpoint uses its built-in TLS groups, which the inventory does not record.",
+          "subject": "kubelet/worker",
+          "verdict": "unknown"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "needs evidence",
+          "name": "TLS 1.3 groups (not in the evidence)",
+          "note": "The endpoint uses its built-in TLS groups, which the inventory does not record.",
+          "subject": "oauth-apiserver",
+          "verdict": "unknown"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "needs evidence",
+          "name": "TLS 1.3 groups (not in the evidence)",
+          "note": "The endpoint uses its built-in TLS groups, which the inventory does not record.",
+          "subject": "oauth-server",
+          "verdict": "unknown"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "needs evidence",
+          "name": "TLS 1.3 groups (not in the evidence)",
+          "note": "The endpoint uses its built-in TLS groups, which the inventory does not record.",
+          "subject": "openshift-apiserver",
+          "verdict": "unknown"
+        },
+        {
+          "kind": "certificate-signature",
+          "label": "transition due",
+          "name": "ecdsa-with-SHA256",
+          "next": {
+            "date": "2031-01-01",
+            "label": "not to be used alone",
+            "verdict": "disallowed"
+          },
+          "note": "Quantum-vulnerable public-key mechanisms shall not be used stand-alone after the end of 2030 for high-risk use cases.",
+          "ref": "Roadmap Section 4.1; Section 4.2, Milestone 2 (31.12.2030)",
+          "rule": "quantum-vulnerable-signature",
+          "subject": "certificate CN=test-ec-ca",
+          "verdict": "deprecated"
+        },
+        {
+          "kind": "public-key",
+          "label": "transition due",
+          "name": "EC secp256r1",
+          "next": {
+            "date": "2031-01-01",
+            "label": "not to be used alone",
+            "verdict": "disallowed"
+          },
+          "note": "Quantum-vulnerable public-key mechanisms shall not be used stand-alone after the end of 2030 for high-risk use cases.",
+          "ref": "Roadmap Section 4.1; Section 4.2, Milestone 2 (31.12.2030)",
+          "rule": "quantum-vulnerable-signature",
+          "subject": "certificate CN=test-ec-ca",
+          "verdict": "deprecated"
+        },
+        {
+          "kind": "certificate-signature",
+          "label": "transition due",
+          "name": "sha256WithRSAEncryption",
+          "next": {
+            "date": "2031-01-01",
+            "label": "not to be used alone",
+            "verdict": "disallowed"
+          },
+          "note": "Quantum-vulnerable public-key mechanisms shall not be used stand-alone after the end of 2030 for high-risk use cases.",
+          "ref": "Roadmap Section 4.1; Section 4.2, Milestone 2 (31.12.2030)",
+          "rule": "quantum-vulnerable-signature",
+          "subject": "certificate CN=test-expired-ca",
+          "verdict": "deprecated"
+        },
+        {
+          "kind": "public-key",
+          "label": "transition due",
+          "name": "RSA-2048",
+          "next": {
+            "date": "2031-01-01",
+            "label": "not to be used alone",
+            "verdict": "disallowed"
+          },
+          "note": "Quantum-vulnerable public-key mechanisms shall not be used stand-alone after the end of 2030 for high-risk use cases.",
+          "ref": "Roadmap Section 4.1; Section 4.2, Milestone 2 (31.12.2030)",
+          "rule": "quantum-vulnerable-signature",
+          "subject": "certificate CN=test-expired-ca",
+          "verdict": "deprecated"
+        },
+        {
+          "kind": "certificate-signature",
+          "label": "transition due",
+          "name": "sha256WithRSAEncryption",
+          "next": {
+            "date": "2031-01-01",
+            "label": "not to be used alone",
+            "verdict": "disallowed"
+          },
+          "note": "Quantum-vulnerable public-key mechanisms shall not be used stand-alone after the end of 2030 for high-risk use cases.",
+          "ref": "Roadmap Section 4.1; Section 4.2, Milestone 2 (31.12.2030)",
+          "rule": "quantum-vulnerable-signature",
+          "subject": "certificate CN=test-rsa-ca",
+          "verdict": "deprecated"
+        },
+        {
+          "kind": "public-key",
+          "label": "transition due",
+          "name": "RSA-2048",
+          "next": {
+            "date": "2031-01-01",
+            "label": "not to be used alone",
+            "verdict": "disallowed"
+          },
+          "note": "Quantum-vulnerable public-key mechanisms shall not be used stand-alone after the end of 2030 for high-risk use cases.",
+          "ref": "Roadmap Section 4.1; Section 4.2, Milestone 2 (31.12.2030)",
+          "rule": "quantum-vulnerable-signature",
+          "subject": "certificate CN=test-rsa-ca",
+          "verdict": "deprecated"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "transition due",
+          "name": "ECDHE (curve not recorded)",
+          "next": {
+            "date": "2031-01-01",
+            "label": "not to be used alone",
+            "verdict": "disallowed"
+          },
+          "note": "Quantum-vulnerable public-key mechanisms shall not be used stand-alone after the end of 2030 for high-risk use cases. A server that also offers this group lets clients use it stand-alone. The TLS 1.2 groups are not in the evidence.",
+          "ref": "Roadmap Section 4.1; Section 4.2, Milestone 2 (31.12.2030)",
+          "rule": "quantum-vulnerable-key-exchange",
+          "subject": "etcd",
+          "verdict": "deprecated"
+        },
+        {
+          "kind": "public-key",
+          "label": "transition due",
+          "name": "RSA-4096",
+          "next": {
+            "date": "2031-01-01",
+            "label": "not to be used alone",
+            "verdict": "disallowed"
+          },
+          "note": "Quantum-vulnerable public-key mechanisms shall not be used stand-alone after the end of 2030 for high-risk use cases.",
+          "ref": "Roadmap Section 4.1; Section 4.2, Milestone 2 (31.12.2030)",
+          "rule": "quantum-vulnerable-signature",
+          "subject": "image-policy/openshift",
+          "verdict": "deprecated"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "transition due",
+          "name": "ECDHE (curve not recorded)",
+          "next": {
+            "date": "2031-01-01",
+            "label": "not to be used alone",
+            "verdict": "disallowed"
+          },
+          "note": "Quantum-vulnerable public-key mechanisms shall not be used stand-alone after the end of 2030 for high-risk use cases. A server that also offers this group lets clients use it stand-alone. The TLS 1.2 groups are not in the evidence.",
+          "ref": "Roadmap Section 4.1; Section 4.2, Milestone 2 (31.12.2030)",
+          "rule": "quantum-vulnerable-key-exchange",
+          "subject": "ingress/default",
+          "verdict": "deprecated"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "transition due",
+          "name": "RSA key transport",
+          "next": {
+            "date": "2031-01-01",
+            "label": "not to be used alone",
+            "verdict": "disallowed"
+          },
+          "note": "Quantum-vulnerable public-key mechanisms shall not be used stand-alone after the end of 2030 for high-risk use cases. A server that also offers this group lets clients use it stand-alone.",
+          "ref": "Roadmap Section 4.1; Section 4.2, Milestone 2 (31.12.2030)",
+          "rule": "quantum-vulnerable-key-exchange",
+          "subject": "ingress/default",
+          "verdict": "deprecated"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "transition due",
+          "name": "ECDHE (curve not recorded)",
+          "next": {
+            "date": "2031-01-01",
+            "label": "not to be used alone",
+            "verdict": "disallowed"
+          },
+          "note": "Quantum-vulnerable public-key mechanisms shall not be used stand-alone after the end of 2030 for high-risk use cases. A server that also offers this group lets clients use it stand-alone. The TLS 1.2 groups are not in the evidence.",
+          "ref": "Roadmap Section 4.1; Section 4.2, Milestone 2 (31.12.2030)",
+          "rule": "quantum-vulnerable-key-exchange",
+          "subject": "kube-apiserver",
+          "verdict": "deprecated"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "transition due",
+          "name": "ECDHE (curve not recorded)",
+          "next": {
+            "date": "2031-01-01",
+            "label": "not to be used alone",
+            "verdict": "disallowed"
+          },
+          "note": "Quantum-vulnerable public-key mechanisms shall not be used stand-alone after the end of 2030 for high-risk use cases. A server that also offers this group lets clients use it stand-alone. The TLS 1.2 groups are not in the evidence.",
+          "ref": "Roadmap Section 4.1; Section 4.2, Milestone 2 (31.12.2030)",
+          "rule": "quantum-vulnerable-key-exchange",
+          "subject": "kube-controller-manager",
+          "verdict": "deprecated"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "transition due",
+          "name": "ECDHE (curve not recorded)",
+          "next": {
+            "date": "2031-01-01",
+            "label": "not to be used alone",
+            "verdict": "disallowed"
+          },
+          "note": "Quantum-vulnerable public-key mechanisms shall not be used stand-alone after the end of 2030 for high-risk use cases. A server that also offers this group lets clients use it stand-alone. The TLS 1.2 groups are not in the evidence.",
+          "ref": "Roadmap Section 4.1; Section 4.2, Milestone 2 (31.12.2030)",
+          "rule": "quantum-vulnerable-key-exchange",
+          "subject": "kube-scheduler",
+          "verdict": "deprecated"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "transition due",
+          "name": "ECDHE (curve not recorded)",
+          "next": {
+            "date": "2031-01-01",
+            "label": "not to be used alone",
+            "verdict": "disallowed"
+          },
+          "note": "Quantum-vulnerable public-key mechanisms shall not be used stand-alone after the end of 2030 for high-risk use cases. A server that also offers this group lets clients use it stand-alone. The TLS 1.2 groups are not in the evidence.",
+          "ref": "Roadmap Section 4.1; Section 4.2, Milestone 2 (31.12.2030)",
+          "rule": "quantum-vulnerable-key-exchange",
+          "subject": "kubelet/master",
+          "verdict": "deprecated"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "transition due",
+          "name": "ECDHE (curve not recorded)",
+          "next": {
+            "date": "2031-01-01",
+            "label": "not to be used alone",
+            "verdict": "disallowed"
+          },
+          "note": "Quantum-vulnerable public-key mechanisms shall not be used stand-alone after the end of 2030 for high-risk use cases. A server that also offers this group lets clients use it stand-alone. The TLS 1.2 groups are not in the evidence.",
+          "ref": "Roadmap Section 4.1; Section 4.2, Milestone 2 (31.12.2030)",
+          "rule": "quantum-vulnerable-key-exchange",
+          "subject": "kubelet/worker",
+          "verdict": "deprecated"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "transition due",
+          "name": "ECDHE (curve not recorded)",
+          "next": {
+            "date": "2031-01-01",
+            "label": "not to be used alone",
+            "verdict": "disallowed"
+          },
+          "note": "Quantum-vulnerable public-key mechanisms shall not be used stand-alone after the end of 2030 for high-risk use cases. A server that also offers this group lets clients use it stand-alone. The TLS 1.2 groups are not in the evidence.",
+          "ref": "Roadmap Section 4.1; Section 4.2, Milestone 2 (31.12.2030)",
+          "rule": "quantum-vulnerable-key-exchange",
+          "subject": "oauth-apiserver",
+          "verdict": "deprecated"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "transition due",
+          "name": "ECDHE (curve not recorded)",
+          "next": {
+            "date": "2031-01-01",
+            "label": "not to be used alone",
+            "verdict": "disallowed"
+          },
+          "note": "Quantum-vulnerable public-key mechanisms shall not be used stand-alone after the end of 2030 for high-risk use cases. A server that also offers this group lets clients use it stand-alone. The TLS 1.2 groups are not in the evidence.",
+          "ref": "Roadmap Section 4.1; Section 4.2, Milestone 2 (31.12.2030)",
+          "rule": "quantum-vulnerable-key-exchange",
+          "subject": "oauth-server",
+          "verdict": "deprecated"
+        },
+        {
+          "kind": "key-exchange",
+          "label": "transition due",
+          "name": "ECDHE (curve not recorded)",
+          "next": {
+            "date": "2031-01-01",
+            "label": "not to be used alone",
+            "verdict": "disallowed"
+          },
+          "note": "Quantum-vulnerable public-key mechanisms shall not be used stand-alone after the end of 2030 for high-risk use cases. A server that also offers this group lets clients use it stand-alone. The TLS 1.2 groups are not in the evidence.",
+          "ref": "Roadmap Section 4.1; Section 4.2, Milestone 2 (31.12.2030)",
+          "rule": "quantum-vulnerable-key-exchange",
+          "subject": "openshift-apiserver",
+          "verdict": "deprecated"
+        },
+        {
+          "kind": "public-key",
+          "label": "transition due",
+          "name": "Ed25519",
+          "next": {
+            "date": "2031-01-01",
+            "label": "not to be used alone",
+            "verdict": "disallowed"
+          },
+          "note": "Quantum-vulnerable public-key mechanisms shall not be used stand-alone after the end of 2030 for high-risk use cases.",
+          "ref": "Roadmap Section 4.1; Section 4.2, Milestone 2 (31.12.2030)",
+          "rule": "quantum-vulnerable-signature",
+          "subject": "sshd/master",
+          "verdict": "deprecated"
+        },
+        {
+          "kind": "public-key",
+          "label": "transition due",
+          "name": "Ed25519",
+          "next": {
+            "date": "2031-01-01",
+            "label": "not to be used alone",
+            "verdict": "disallowed"
+          },
+          "note": "Quantum-vulnerable public-key mechanisms shall not be used stand-alone after the end of 2030 for high-risk use cases.",
+          "ref": "Roadmap Section 4.1; Section 4.2, Milestone 2 (31.12.2030)",
+          "rule": "quantum-vulnerable-signature",
+          "subject": "sshd/worker",
+          "verdict": "deprecated"
+        }
+      ],
+      "summary": {
+        "allowed": 0,
+        "deprecated": 20,
+        "disallowed": 0,
+        "not_judged": 0,
+        "unknown": 9
+      },
+      "title": "EU PQC roadmap, high-risk use cases",
+      "upcoming": [
+        {
+          "count": 20,
+          "date": "2031-01-01",
+          "label": "not to be used alone",
+          "verdict": "disallowed"
+        }
+      ],
+      "worst": "unknown"
+    }
+  ],
   "require_fips": false,
   "run_id": "sample",
   "schema": "ocp-pqc-findings/v1",

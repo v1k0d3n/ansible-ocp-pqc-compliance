@@ -1,0 +1,68 @@
+---
+# Inventory profile: judged against the run's CBOM. This profile does not
+# judge algorithms. It checks the inventory evidence 12.3.3 asks for and
+# lists the parts a tool cannot show.
+# Our own summary, checked against PCI DSS v4.0.1. No PCI SSC text is
+# reproduced here. The report gives evidence for 12.3.3; it does not make a
+# system PCI DSS compliant. Only a qualified assessor decides that.
+id: pci-dss-12.3.3
+title: PCI DSS v4.0.1 requirement 12.3.3 (cryptography inventory)
+binding: >-
+  Required for entities in scope of PCI DSS since March 31, 2025. Assessed by
+  examining documentation and interviewing staff; this profile supplies
+  evidence only.
+applies_to: >-
+  Cryptography used to meet PCI DSS: protecting card data when stored and
+  sent, protecting passwords, and authenticating access.
+documents:
+  - name: PCI DSS v4.0.1, requirement 12.3.3
+    version: June 2024
+    url: https://www.pcisecuritystandards.org/document_library/
+    checked: "2026-12-22"
+kinds: [inventory]
+labels:
+  allowed: in the inventory
+  disallowed: missing from the inventory
+  unknown: inventory incomplete
+rules:
+  - id: endpoint-not-read
+    match: {kind: inventory, not_assessed: "*"}
+    verdicts: [{verdict: unknown}]
+    ref: "PCI DSS 12.3.3, first bullet"
+    note: The audit could not read this endpoint, so its protocols and cipher suites are not in the inventory.
+  - id: protocol-not-read
+    match: {kind: inventory, protocol_detail: "no"}
+    verdicts: [{verdict: unknown}]
+    ref: "PCI DSS 12.3.3, first bullet"
+    note: >-
+      Listed, but its protocol settings were not read (for sshd, the key
+      exchange the server offers). Measure it or document it by hand.
+  - id: documented
+    match: {kind: inventory, has_purpose: true, has_where_used: true}
+    verdicts: [{verdict: allowed}]
+    ref: "PCI DSS 12.3.3, first bullet"
+    note: Listed with its purpose and where it is used, and its protocols and cipher suites where it has them.
+  - id: missing-purpose-or-location
+    match: {kind: inventory}
+    verdicts: [{verdict: disallowed}]
+    ref: "PCI DSS 12.3.3, first bullet"
+    note: The inventory entry has no purpose or no location.
+manual:
+  - id: monitoring
+    title: Monitor industry trends
+    detail: >-
+      Show that someone actively follows whether the cipher suites and
+      protocols in use are still considered sound. The dated profiles in this
+      report (NIST IR 8547, BSI, EU) can support this; they do not replace it.
+  - id: plan
+    title: Written plan for expected weaknesses
+    detail: >-
+      Keep a written plan for responding to expected changes in cryptographic
+      weaknesses, such as the move to post-quantum algorithms. This report's
+      POA&M (poam.csv) can feed it.
+  - id: annual-review
+    title: Review at least every 12 months
+    detail: >-
+      Review the documented inventory, monitoring and plan at least once every
+      12 months, and keep a record of the review. The date of this CBOM shows
+      when the inventory was taken, not that it was reviewed.
