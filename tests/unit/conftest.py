@@ -71,21 +71,7 @@ def data_url(text, mode="base64", gz=False):
     return "data:," + quote(raw)
 
 
-def _gen_keys():
-    from cryptography.hazmat.primitives import serialization as ser
-    from cryptography.hazmat.primitives.asymmetric import ed25519, rsa
-    ossh = (ser.Encoding.OpenSSH, ser.PublicFormat.OpenSSH)
-    pem = (ser.Encoding.PEM, ser.PublicFormat.SubjectPublicKeyInfo)
-    rsa1024 = rsa.generate_private_key(65537, 1024).public_key()
-    rsa4096 = rsa.generate_private_key(65537, 4096).public_key()
-    return {
-        "ssh_ed25519": ed25519.Ed25519PrivateKey.generate().public_key().public_bytes(*ossh).decode(),
-        "ssh_rsa1024": rsa1024.public_bytes(*ossh).decode(),
-        "pem_rsa4096": rsa4096.public_bytes(*pem).decode(),
-    }
-
-
-KEYS = _gen_keys()
+KEYS = json.loads((Path(__file__).parent / "fixtures/keys.json").read_text())  # public keys only
 # Comment with an email address: the engine must drop it.
 SSH_KEY_COMMENT = "someone@example.com"
 

@@ -531,13 +531,13 @@
       "type": "cryptographic-asset"
     },
     {
-      "bom-ref": "crypto:key:image:99bdf3c76f3d76b0",
+      "bom-ref": "crypto:key:image:7e0a61ec807336f3",
       "cryptoProperties": {
         "assetType": "related-crypto-material",
         "relatedCryptoMaterialProperties": {
           "fingerprint": {
             "alg": "SHA-256",
-            "content": "99bdf3c76f3d76b0caf3912d4a5865cf3c6267a11ff895a201ca4cc651a2349b"
+            "content": "7e0a61ec807336f3ea759b1c1808e565b0e9ea0310b8ede56b53241aeb295d52"
           },
           "relatedCryptographicAssets": [
             {
@@ -563,13 +563,13 @@
       "type": "cryptographic-asset"
     },
     {
-      "bom-ref": "crypto:key:ssh:9d9f9f5281581fa8",
+      "bom-ref": "crypto:key:ssh:8e883a414353ffe5",
       "cryptoProperties": {
         "assetType": "related-crypto-material",
         "relatedCryptoMaterialProperties": {
           "fingerprint": {
             "alg": "SHA-256",
-            "content": "9d9f9f5281581fa84fe5c23cde36bd5d9c5f82abd8819d620ac3c8f0c652c603"
+            "content": "8e883a414353ffe5f64bed1c0ec25611fb6012277c64579997a310b7be5cc596"
           },
           "relatedCryptographicAssets": [
             {
@@ -1076,13 +1076,13 @@
       "dependsOn": [
         "crypto:algorithm:rsa-4096"
       ],
-      "ref": "crypto:key:image:99bdf3c76f3d76b0"
+      "ref": "crypto:key:image:7e0a61ec807336f3"
     },
     {
       "dependsOn": [
         "crypto:algorithm:ed25519"
       ],
-      "ref": "crypto:key:ssh:9d9f9f5281581fa8"
+      "ref": "crypto:key:ssh:8e883a414353ffe5"
     },
     {
       "dependsOn": [
@@ -1138,7 +1138,7 @@
     },
     {
       "dependsOn": [
-        "crypto:key:image:99bdf3c76f3d76b0"
+        "crypto:key:image:7e0a61ec807336f3"
       ],
       "ref": "service:image-policy/openshift"
     },
@@ -1207,13 +1207,13 @@
     },
     {
       "dependsOn": [
-        "crypto:key:ssh:9d9f9f5281581fa8"
+        "crypto:key:ssh:8e883a414353ffe5"
       ],
       "ref": "service:sshd/master"
     },
     {
       "dependsOn": [
-        "crypto:key:ssh:9d9f9f5281581fa8"
+        "crypto:key:ssh:8e883a414353ffe5"
       ],
       "ref": "service:sshd/worker"
     }
