@@ -24,9 +24,10 @@ pqc_require_fips: false
 pqc_read_machineconfigs: true
 
 # Where reports go (git-ignored). Formats: json, md, html, csv, poam,
-# break-glass (restore commands for the configuration at audit time).
+# break-glass (restore commands for the configuration at audit time),
+# cbom (CycloneDX 1.7 cryptography bill of materials, cbom.json).
 pqc_report_dir: "{{ playbook_dir }}/reports"
-pqc_report_formats: [json, md, html, csv, poam, break-glass]
+pqc_report_formats: [json, md, html, csv, poam, break-glass, cbom]
 
 # Fail the run after writing reports when scored findings are open.
 pqc_fail_on_open: false

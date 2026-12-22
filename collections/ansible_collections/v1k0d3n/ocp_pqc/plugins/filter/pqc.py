@@ -9,7 +9,7 @@ name: pqc_build_facts
 short_description: Build PQC assessment facts from raw k8s_info results
 description:
   - See the module docstring of plugins/plugin_utils/pqc.py.
-  - Also provides pqc_evaluate, pqc_summarize, pqc_compare, pqc_surfaces and pqc_classify_cipher.
+  - Also provides pqc_evaluate, pqc_summarize, pqc_compare, pqc_surfaces, pqc_classify_cipher and pqc_cbom.
 positional: _input
 options:
   _input:
@@ -20,7 +20,7 @@ options:
 
 from ansible.errors import AnsibleFilterError
 
-from ansible_collections.v1k0d3n.ocp_pqc.plugins.plugin_utils import pqc
+from ansible_collections.v1k0d3n.ocp_pqc.plugins.plugin_utils import cbom, pqc
 
 
 def _wrap(fn):
@@ -55,6 +55,11 @@ def pqc_surfaces(facts, platform):
 
 def pqc_classify_cipher(name):
     return pqc.classify_cipher(name)
+
+
+def pqc_cbom(facts, platform, tool_version, surfaces):
+    """CycloneDX 1.7 CBOM (dict) from the facts and their TLS surfaces."""
+    return cbom.build_cbom(facts, platform=platform, tool_version=tool_version, surfaces=surfaces)
 
 
 def pqc_deadlines(catalog, control_ids):
@@ -100,4 +105,4 @@ class FilterModule(object):
     def filters(self):
         return {f.__name__: _wrap(f) for f in (
             pqc_build_facts, pqc_evaluate, pqc_summarize, pqc_compare, pqc_surfaces, pqc_classify_cipher,
-            pqc_access_line, pqc_csv_row, pqc_deadlines, pqc_manifest_entry)}
+            pqc_access_line, pqc_csv_row, pqc_deadlines, pqc_manifest_entry, pqc_cbom)}

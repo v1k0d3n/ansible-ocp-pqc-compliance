@@ -3,3 +3,5 @@
 ansible-lint==26.11.1
 yamllint==1.38.0
 pytest==9.2.0
+# Offline CycloneDX 1.7 schema check for cbom.json (bundles the schemas).
+cyclonedx-python-lib[json-validation]==11.14.0

@@ -56,6 +56,7 @@ Each run also writes these files to `reports/<run>/`:
 | `findings.json`, `findings.csv` | Automation, SIEM, spreadsheets | [findings.json](docs/sample/findings.json) |
 | `break-glass.txt` | Commands that restore the cluster's TLS settings as they were at audit time | [break-glass.txt](docs/sample/break-glass.txt) |
 | `evidence.json` | The raw evidence behind each finding | |
+| `cbom.json` | Cryptography bill of materials (CBOM, CycloneDX 1.7): every algorithm, protocol, certificate and key found, with where it is used. `just validate-cbom` ([how](docs/REPORTS.md#cbom)) | [cbom.json](docs/sample/cbom.json) |
 | `SHA256SUMS.txt` | Proving the files weren't changed later: `just verify-report` ([how](docs/REPORTS.md#checksums-integrity)) | |
 
 ## What it checks, and what it doesn't

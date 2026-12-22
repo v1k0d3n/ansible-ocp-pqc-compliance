@@ -362,8 +362,8 @@ Status **NEEDS_REVIEW** · Severity **high** · Category Remote access
 |---|---|---|---|---|---|
 | sshd/master/host keys | **MANUAL** |  | RSA 2048 bits or more, ECDSA or EdDSA; no DSA |  | Host keys are not in the API: measure with: just audit-measure (reads the server's offer; no login) |
 | sshd/worker/host keys | **MANUAL** |  | RSA 2048 bits or more, ECDSA or EdDSA; no DSA |  | Host keys are not in the API: measure with: just audit-measure (reads the server's offer; no login) |
-| sshd/master/core key SHA256:brYJQdsTDgwc | **PASS** | ssh-ed25519 256-bit | RSA 2048 bits or more, ECDSA or EdDSA; no DSA |  |  |
-| sshd/worker/core key SHA256:brYJQdsTDgwc | **PASS** | ssh-ed25519 256-bit | RSA 2048 bits or more, ECDSA or EdDSA; no DSA |  |  |
+| sshd/master/core key SHA256:nZ+fUoFYH6hP | **PASS** | ssh-ed25519 256-bit | RSA 2048 bits or more, ECDSA or EdDSA; no DSA |  |  |
+| sshd/worker/core key SHA256:nZ+fUoFYH6hP | **PASS** | ssh-ed25519 256-bit | RSA 2048 bits or more, ECDSA or EdDSA; no DSA |  |  |
 
 **How to fix:** Replace weak keys in the MachineConfig that sets sshAuthorizedKeys (99-<pool>-ssh) with Ed25519, ECDSA or RSA 3072+ keys.
 Implementation: Not automated.
@@ -386,8 +386,8 @@ Status **OPEN** · Severity **medium** · Category Remote access
 
 | Subject | Status | Observed | Expected | Evidence | Note |
 |---|---|---|---|---|---|
-| sshd/master/core key SHA256:brYJQdsTDgwc | **FAIL** | ssh-ed25519 256-bit | post-quantum signature key (ML-DSA or SLH-DSA) |  |  |
-| sshd/worker/core key SHA256:brYJQdsTDgwc | **FAIL** | ssh-ed25519 256-bit | post-quantum signature key (ML-DSA or SLH-DSA) |  |  |
+| sshd/master/core key SHA256:nZ+fUoFYH6hP | **FAIL** | ssh-ed25519 256-bit | post-quantum signature key (ML-DSA or SLH-DSA) |  |  |
+| sshd/worker/core key SHA256:nZ+fUoFYH6hP | **FAIL** | ssh-ed25519 256-bit | post-quantum signature key (ML-DSA or SLH-DSA) |  |  |
 | sshd/master/host keys | **MANUAL** |  | post-quantum signature key (ML-DSA or SLH-DSA) |  | Host keys are not in the API: measure with: just audit-measure (reads the server's offer; no login) |
 | sshd/worker/host keys | **MANUAL** |  | post-quantum signature key (ML-DSA or SLH-DSA) |  | Host keys are not in the API: measure with: just audit-measure (reads the server's offer; no login) |
 
@@ -618,8 +618,8 @@ Implementation: ocp-pqc-upgrades Steps 1-4.
 
 | Pool | User | Type | Bits | Fingerprint | Crypto-policy |
 |---|---|---|---:|---|---|
-| master | core | ssh-ed25519 | 256 | SHA256:brYJQdsTDgwcZQW8PA++NrvkqQ7kFi+ItMvUQql5YKA | image default |
-| worker | core | ssh-ed25519 | 256 | SHA256:brYJQdsTDgwcZQW8PA++NrvkqQ7kFi+ItMvUQql5YKA | image default |
+| master | core | ssh-ed25519 | 256 | SHA256:nZ+fUoFYH6hP5cI83ja9XZxfgqvYgZ1iCsPI8MZSxgM | image default |
+| worker | core | ssh-ed25519 | 256 | SHA256:nZ+fUoFYH6hP5cI83ja9XZxfgqvYgZ1iCsPI8MZSxgM | image default |
 
 ### Image signature trust roots
 

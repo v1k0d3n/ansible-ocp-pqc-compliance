@@ -1,0 +1,1 @@
+{{ pqc_facts | v1k0d3n.ocp_pqc.pqc_cbom(pqc_data_platform, pqc_report_ctx.tool_version, pqc_report_ctx.surfaces) | to_nice_json(indent=2) }}

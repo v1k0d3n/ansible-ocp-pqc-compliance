@@ -37,7 +37,8 @@ jobs:
         run: |
           if [ -n "${{ matrix.constraints }}" ]; then
             python -m venv .venv
-            .venv/bin/pip install --quiet "${{ matrix.constraints }}" kubernetes cryptography PyYAML jsonpatch pytest
+            .venv/bin/pip install --quiet "${{ matrix.constraints }}" kubernetes cryptography PyYAML jsonpatch pytest \
+              "$(grep '^cyclonedx-python-lib' requirements-dev.txt)"
             .venv/bin/ansible-galaxy collection install -r collections/requirements.yml -p .ansible/collections
           else
             PYTHON=python scripts/setup.sh --dev

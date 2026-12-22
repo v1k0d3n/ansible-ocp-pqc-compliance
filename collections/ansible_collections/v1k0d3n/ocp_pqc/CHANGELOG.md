@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- New report: `cbom.json`, a CycloneDX 1.7 cryptography bill of materials
+  (TLS endpoints, protocols, cipher suites, algorithms, CA certificates,
+  SSH and image-signing public keys, with purpose and where used). Built
+  from the same read-only evidence; no new cluster reads. Checked against
+  the official schema in CI and with `just validate-cbom`.
 - New controls (read-only, from the API):
   - PQC-SSH-01: SSH key exchange offers ML-KEM (MANUAL until measured).
   - PQC-SSH-02: SSH keys meet classical minimum strength (authorized keys

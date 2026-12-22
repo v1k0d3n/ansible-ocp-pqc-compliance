@@ -13,7 +13,7 @@ for s in baseline old modern; do
 done
 R=$OUT/reports
 B=run-baseline; O=run-old; M=run-modern
-for f in report.html report.md findings.json findings.csv poam.csv evidence.json break-glass.txt; do
+for f in report.html report.md findings.json findings.csv poam.csv evidence.json break-glass.txt cbom.json; do
   [[ -s $R/$B/$f ]] || fail "missing $f"
 done
 [[ $(stat -c %a "$R/$B/report.html" 2>/dev/null || stat -f %Lp "$R/$B/report.html") == 600 ]] || fail "report mode is not 0600"
@@ -36,6 +36,9 @@ grep -q 'remove","path":"/spec/tlsSecurityProfile' "$R/$B/break-glass.txt" || fa
 head -1 "$R/$B/poam.csv" | grep -q '^poam_id,weakness' || fail "poam header"
 [[ $(wc -l < "$R/$B/poam.csv") -gt 5 ]] || fail "poam rows"
 grep -q -i 'auths\|PULL-SECRET' -r "$R" && fail "pull secret material in reports"
+# CBOM: official CycloneDX 1.7 schema and bom-refs, every scenario.
+.venv/bin/python scripts/validate-cbom.py "$R/$B/cbom.json" "$R/$O/cbom.json" "$R/$M/cbom.json" >/dev/null \
+  || { .venv/bin/python scripts/validate-cbom.py "$R/$B/cbom.json" "$R/$O/cbom.json" "$R/$M/cbom.json"; fail "cbom.json invalid"; }
 .venv/bin/python -c "import html.parser,sys; html.parser.HTMLParser().feed(open(sys.argv[1]).read())" "$R/$B/report.html"
 # Every in-page link lands on a section, and every control has one, in each scenario.
 for s in "$B" "$O" "$M"; do
@@ -60,7 +63,7 @@ grep -q 'PQC-TLS-01:kube-apiserver' "$R/$M/changes-since-$B.md" || fail "compare
 
 # Checksum manifests: every written file listed, verifiable with the system tool.
 sumcheck() { if command -v sha256sum >/dev/null; then sha256sum -c "$1"; else shasum -a 256 -c "$1"; fi; }
-[[ $(wc -l < "$R/$B/SHA256SUMS.txt") -eq 7 ]] || fail "SHA256SUMS.txt does not list 7 files"
+[[ $(wc -l < "$R/$B/SHA256SUMS.txt") -eq 8 ]] || fail "SHA256SUMS.txt does not list 8 files"
 (cd "$R/$B" && sumcheck SHA256SUMS.txt >/dev/null) || fail "SHA256SUMS.txt does not verify"
 (cd "$R/$M" && sumcheck "SHA256SUMS-changes-since-$B.txt" >/dev/null) || fail "change manifest does not verify"
 grep -q 'SHA-256 of SHA256SUMS.txt: [0-9a-f]\{64\}' "$OUT/modern.log" || fail "manifest hash not shown"
@@ -85,4 +88,4 @@ mkdir -p "$OUT/r3/later" "$OUT/r3/earlier"; cp "$R/$M/findings.json.tmp" "$OUT/r
 grep -q 'Swap' "$OUT/rev.log" || { cat "$OUT/rev.log"; fail "reversed comparison refused for the wrong reason"; }
 .venv/bin/ansible-playbook compare.yml -e pqc_report_dir="$OUT/r3" >"$OUT/order.log" 2>&1 || { cat "$OUT/order.log"; fail "default compare in r3"; }
 grep -q 'run-baseline -> run-modern' "$OUT/order.log" || fail "runs not ordered by collection time"
-echo "render test: ok (3 scenarios, 7 formats, compare, checksums, refusals)"
+echo "render test: ok (3 scenarios, 8 formats incl. a schema-valid CBOM, compare, checksums, refusals)"

@@ -35,6 +35,7 @@
     - {format: csv, src: findings.csv.j2, dest: findings.csv}
     - {format: poam, src: poam.csv.j2, dest: poam.csv}
     - {format: break-glass, src: break-glass.txt.j2, dest: break-glass.txt}
+    - {format: cbom, src: cbom.json.j2, dest: cbom.json}
   loop_control:
     label: "{{ item.dest }}"
   when: item.format in pqc_report_formats

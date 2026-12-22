@@ -21,6 +21,7 @@ import binascii
 import datetime as _dt
 import fnmatch
 import gzip
+import hashlib
 import json
 import re
 from urllib.parse import unquote_to_bytes
@@ -236,6 +237,8 @@ def parse_cert_bundle(pem_text, source):
         errors.append("%d PEM block(s) of another type were not assessed" % other)
     if not blocks:
         errors.append("no certificates found")
+    from cryptography.hazmat.primitives.serialization import Encoding
+    _DER = Encoding.DER
     for block in blocks[:MAX_CERTS_PER_BUNDLE]:
         try:
             cert = x509.load_pem_x509_certificate(block.encode("ascii"))
@@ -270,6 +273,8 @@ def parse_cert_bundle(pem_text, source):
             "subject": cert.subject.rfc4514_string(),
             "issuer": cert.issuer.rfc4514_string(),
             "serial": format(cert.serial_number, "x")[-16:],
+            "serial_number": format(cert.serial_number, "x"),
+            "sha256": hashlib.sha256(cert.public_bytes(_DER)).hexdigest(),
             "not_before": not_before.strftime("%Y-%m-%dT%H:%M:%SZ"),
             "not_after": not_after.strftime("%Y-%m-%dT%H:%M:%SZ"),
             "signature_algorithm": sig_name,
@@ -335,7 +340,7 @@ def _classify_key(key):
 
 def parse_public_key_pem(pem_text):
     """Classify one PEM public key. Returns {key_type, key_size, post_quantum, error}."""
-    out = {"key_type": "unknown", "key_size": None, "post_quantum": False, "error": None}
+    out = {"key_type": "unknown", "key_size": None, "post_quantum": False, "sha256": None, "error": None}
     match = re.search(r"-----BEGIN PUBLIC KEY-----(.+?)-----END PUBLIC KEY-----", pem_text or "", re.S)
     if not match:
         out["error"] = "no PEM public key found"
@@ -345,6 +350,7 @@ def parse_public_key_pem(pem_text):
     except (binascii.Error, ValueError) as exc:
         out["error"] = "bad base64: %s" % exc
         return out
+    out["sha256"] = hashlib.sha256(der).hexdigest()
     try:
         from cryptography.hazmat.primitives.serialization import load_der_public_key
         out["key_type"], out["key_size"] = _classify_key(load_der_public_key(der))
@@ -396,7 +402,6 @@ def parse_ssh_pubkey(line):
     except (binascii.Error, ValueError):
         out["error"] = "bad base64 key data"
         return out
-    import hashlib
     out["fingerprint"] = "SHA256:" + base64.b64encode(hashlib.sha256(blob).digest()).decode().rstrip("=")
     try:
         name, pos = _ssh_string(blob, 0)
@@ -490,6 +495,7 @@ def _image_policy(obj, namespace=None):
         for crt in bundle["certs"]:
             keys.append({"role": "%s %s" % (role, crt["subject"]), "key_type": crt["key_type"],
                          "key_size": crt["key_size"], "post_quantum": crt["post_quantum"],
+                         "cert_sha256": crt["sha256"],
                          "signature_algorithm": crt["signature_algorithm"], "error": None})
         if bundle["error"]:
             keys.append({"role": role, "key_type": "unknown", "key_size": None, "post_quantum": False,

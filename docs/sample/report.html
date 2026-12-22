@@ -373,9 +373,9 @@ oc get authentication.operator.openshift.io -o=jsonpath=&#39;{range .items[0].st
 <td class="small"></td><td class="small">Host keys are not in the API: measure with: just audit-measure (reads the server&#39;s offer; no login)</td></tr>
 <tr><td>sshd/worker/host keys</td><td class="st MANUAL">MANUAL</td><td></td><td>RSA 2048 bits or more, ECDSA or EdDSA; no DSA</td>
 <td class="small"></td><td class="small">Host keys are not in the API: measure with: just audit-measure (reads the server&#39;s offer; no login)</td></tr>
-<tr><td>sshd/master/core key SHA256:brYJQdsTDgwc</td><td class="st PASS">PASS</td><td>ssh-ed25519 256-bit</td><td>RSA 2048 bits or more, ECDSA or EdDSA; no DSA</td>
+<tr><td>sshd/master/core key SHA256:nZ+fUoFYH6hP</td><td class="st PASS">PASS</td><td>ssh-ed25519 256-bit</td><td>RSA 2048 bits or more, ECDSA or EdDSA; no DSA</td>
 <td class="small"></td><td class="small"></td></tr>
-<tr><td>sshd/worker/core key SHA256:brYJQdsTDgwc</td><td class="st PASS">PASS</td><td>ssh-ed25519 256-bit</td><td>RSA 2048 bits or more, ECDSA or EdDSA; no DSA</td>
+<tr><td>sshd/worker/core key SHA256:nZ+fUoFYH6hP</td><td class="st PASS">PASS</td><td>ssh-ed25519 256-bit</td><td>RSA 2048 bits or more, ECDSA or EdDSA; no DSA</td>
 <td class="small"></td><td class="small"></td></tr>
 </tbody></table>
 <dl>
@@ -393,9 +393,9 @@ oc get authentication.operator.openshift.io -o=jsonpath=&#39;{range .items[0].st
 <dt>Impact while open</dt><dd>Once such a computer exists, an attacker could impersonate a node to an operator or log in with a forged key.</dd>
 </dl>
 <table><thead><tr><th>Subject</th><th>Status</th><th>Observed</th><th>Expected</th><th>Evidence</th><th>Note</th></tr></thead><tbody>
-<tr><td>sshd/master/core key SHA256:brYJQdsTDgwc</td><td class="st FAIL">FAIL</td><td>ssh-ed25519 256-bit</td><td>post-quantum signature key (ML-DSA or SLH-DSA)</td>
+<tr><td>sshd/master/core key SHA256:nZ+fUoFYH6hP</td><td class="st FAIL">FAIL</td><td>ssh-ed25519 256-bit</td><td>post-quantum signature key (ML-DSA or SLH-DSA)</td>
 <td class="small"></td><td class="small"></td></tr>
-<tr><td>sshd/worker/core key SHA256:brYJQdsTDgwc</td><td class="st FAIL">FAIL</td><td>ssh-ed25519 256-bit</td><td>post-quantum signature key (ML-DSA or SLH-DSA)</td>
+<tr><td>sshd/worker/core key SHA256:nZ+fUoFYH6hP</td><td class="st FAIL">FAIL</td><td>ssh-ed25519 256-bit</td><td>post-quantum signature key (ML-DSA or SLH-DSA)</td>
 <td class="small"></td><td class="small"></td></tr>
 <tr><td>sshd/master/host keys</td><td class="st MANUAL">MANUAL</td><td></td><td>post-quantum signature key (ML-DSA or SLH-DSA)</td>
 <td class="small"></td><td class="small">Host keys are not in the API: measure with: just audit-measure (reads the server&#39;s offer; no login)</td></tr>
@@ -624,9 +624,9 @@ oc apply -f kubeletconfig-&lt;pool&gt;.yaml   # spec.tlsSecurityProfile: {type: 
 <h3>SSH keys in rendered MachineConfigs</h3>
 <table><thead><tr><th>Pool</th><th>User</th><th>Type</th><th class="num">Bits</th><th>Fingerprint</th><th>Crypto-policy</th></tr></thead><tbody>
 <tr><td>master</td><td>core</td><td>ssh-ed25519</td>
-<td class="num">256</td><td class="small"><code>SHA256:brYJQdsTDgwcZQW8PA++NrvkqQ7kFi+ItMvUQql5YKA</code></td><td class="small">image default</td></tr>
+<td class="num">256</td><td class="small"><code>SHA256:nZ+fUoFYH6hP5cI83ja9XZxfgqvYgZ1iCsPI8MZSxgM</code></td><td class="small">image default</td></tr>
 <tr><td>worker</td><td>core</td><td>ssh-ed25519</td>
-<td class="num">256</td><td class="small"><code>SHA256:brYJQdsTDgwcZQW8PA++NrvkqQ7kFi+ItMvUQql5YKA</code></td><td class="small">image default</td></tr>
+<td class="num">256</td><td class="small"><code>SHA256:nZ+fUoFYH6hP5cI83ja9XZxfgqvYgZ1iCsPI8MZSxgM</code></td><td class="small">image default</td></tr>
 </tbody></table>
 <h3>Image signature trust roots</h3>
 <table><thead><tr><th>Policy</th><th>Type</th><th>Trust root</th><th>Key</th><th>PQ</th></tr></thead><tbody>

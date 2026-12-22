@@ -50,10 +50,49 @@ NIST SP 800-53 controls, severity, remediation plan, vendor dependency and
 the deadlines that apply. Fill in point of contact, milestones and scheduled
 completion. Rows keep the same `poam_id` (the finding id) across runs.
 
+## CBOM
+
+`cbom.json` is a cryptography bill of materials in CycloneDX 1.7 JSON. Load
+it into any tool that reads CycloneDX, or keep it as your cryptographic
+inventory.
+
+What it lists:
+
+| Item | CycloneDX type | Where it comes from |
+|---|---|---|
+| Each TLS endpoint (API servers, etcd, ingress, kubelet) | `services[]` | Operator status and rendered MachineConfigs |
+| TLS versions and cipher suites each endpoint allows | `protocol` components | Same |
+| Algorithms (AES, ECDHE, RSA, ML-KEM...) | `algorithm` components | Derived from the suites, groups, certificates and keys |
+| CA certificates in the platform, proxy and registry bundles | `certificate` components | The ConfigMaps the audit reads |
+| SSH authorized keys and image-signing keys | `related-crypto-material` (public keys) | Rendered MachineConfigs, ClusterImagePolicy, ImagePolicy |
+
+Every endpoint has `ocp-pqc:purpose` and `ocp-pqc:where-used` properties.
+
+How to read it:
+
+- It is built from cluster configuration, not a network scan. A component
+  that uses its built-in TLS groups has no `tlsGroups`, and its service says
+  so in `ocp-pqc:tls-groups`.
+- `ocp-pqc:mlkem-reference-test` records what the project's own handshake
+  test found on that OpenShift release. It is not a measurement of your
+  cluster, and it is withdrawn when FIPS mode is on or unknown.
+- An endpoint the audit could not read has no protocol and an
+  `ocp-pqc:not-assessed` property with the reason.
+- It contains public material only. No private keys, key bytes, SSH key
+  comments or registry names.
+- The same evidence always gives the same file, so two runs can be diffed.
+
+Check it against the official CycloneDX 1.7 schema, offline:
+
+```sh
+just validate-cbom            # newest run
+just validate-cbom <run>
+```
+
 ## Checksums (integrity)
 
 Every run folder has `SHA256SUMS.txt`: the SHA-256 of each file the audit
-wrote (reports, findings, evidence, POA&M, break-glass). `just compare` adds
+wrote (reports, findings, evidence, POA&M, break-glass, CBOM). `just compare` adds
 `SHA256SUMS-changes-since-<run>.txt` for the change report.
 
 1. Record the manifest's own hash outside the folder. The audit prints it

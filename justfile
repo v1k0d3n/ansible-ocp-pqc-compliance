@@ -86,6 +86,14 @@ verify-report run="":
     if command -v sha256sum >/dev/null; then sum=(sha256sum -c); else sum=(shasum -a 256 -c); fi
     for m in SHA256SUMS*.txt; do echo "== $m (SHA-256 $("${sum[0]}" $([[ ${sum[0]} == shasum ]] && echo "-a 256") "$m" | cut -d' ' -f1))"; "${sum[@]}" "$m"; done
 
+# Check a run's cbom.json against the CycloneDX 1.7 schema, offline (default: newest run)
+[group('audit')]
+validate-cbom run="": _venv
+    #!/usr/bin/env bash
+    set -euo pipefail
+    run="{{ run }}"; [[ -n $run ]] || run=$(cat reports/LATEST)
+    .venv/bin/python scripts/validate-cbom.py "reports/$run/cbom.json"
+
 # List audit runs
 [group('reports')]
 reports:

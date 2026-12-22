@@ -17,7 +17,7 @@ TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
   -e pqc_report_dir="$TMP/reports" -e pqc_run_id=sample >"$TMP/log" 2>&1 || { cat "$TMP/log"; exit 1; }
 
 mkdir -p docs/sample docs/images
-for f in report.html report.md findings.json findings.csv poam.csv break-glass.txt; do
+for f in report.html report.md findings.json findings.csv poam.csv break-glass.txt cbom.json; do
   install -m 0644 "$TMP/reports/sample/$f" "docs/sample/$f"
 done
 echo "sample report: docs/sample/"
