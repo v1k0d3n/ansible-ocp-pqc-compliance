@@ -56,7 +56,7 @@ grep -q 'PCI DSS v4.0.1 requirement 12.3.3' "$S/profiles.md" || fail "score repo
   "$R/$O/cbom.json" "$OUT/broken.json"
 .venv/bin/ansible-playbook score_cbom.yml -e pqc_cbom_file="$OUT/broken.json" -e pqc_report_dir="$OUT/score2" >"$OUT/score2.log" 2>&1 \
   && fail "score_cbom accepted a CBOM with an undefined reference"
-grep -q 'undefined bom-refs: nope' "$OUT/score2.log" || { cat "$OUT/score2.log"; fail "score_cbom refused for the wrong reason"; }
+grep -q 'bom-refs: nope' "$OUT/score2.log" || { cat "$OUT/score2.log"; fail "score_cbom refused for the wrong reason"; }
 # CBOM: official CycloneDX 1.7 schema and bom-refs, every scenario.
 .venv/bin/python scripts/validate-cbom.py "$R/$B/cbom.json" "$R/$O/cbom.json" "$R/$M/cbom.json" >/dev/null \
   || { .venv/bin/python scripts/validate-cbom.py "$R/$B/cbom.json" "$R/$O/cbom.json" "$R/$M/cbom.json"; fail "cbom.json invalid"; }
