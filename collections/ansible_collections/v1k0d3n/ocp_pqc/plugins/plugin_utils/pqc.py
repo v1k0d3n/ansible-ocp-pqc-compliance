@@ -301,8 +301,8 @@ def _der_spki_oid(der):
             pos += n
         return tag, length, pos
 
-    tag, _, pos = header(der, 0)          # SubjectPublicKeyInfo SEQUENCE
-    tag2, _, pos = header(der, pos)       # AlgorithmIdentifier SEQUENCE
+    tag, _len, pos = header(der, 0)       # SubjectPublicKeyInfo SEQUENCE
+    tag2, _len, pos = header(der, pos)    # AlgorithmIdentifier SEQUENCE
     tag3, olen, pos = header(der, pos)    # OBJECT IDENTIFIER
     if (tag, tag2, tag3) != (0x30, 0x30, 0x06):
         raise ValueError("not a SubjectPublicKeyInfo")
@@ -404,9 +404,9 @@ def parse_ssh_pubkey(line):
             raise ValueError("key data says %s" % name.decode("ascii", "replace"))
         base = ktype.replace("-cert-v01@openssh.com", "")
         if ktype.endswith("-cert-v01@openssh.com"):
-            _, pos = _ssh_string(blob, pos)  # nonce
+            _skip, pos = _ssh_string(blob, pos)  # nonce
         if base == "ssh-rsa":
-            _, pos = _ssh_string(blob, pos)  # e
+            _skip, pos = _ssh_string(blob, pos)  # e
             n, pos = _ssh_string(blob, pos)
             out["bits"] = int.from_bytes(n, "big").bit_length()
         elif base == "ssh-dss":
