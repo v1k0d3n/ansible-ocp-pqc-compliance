@@ -54,18 +54,21 @@ Open findings by severity: critical **{{ s.open_by_severity.critical }}**, high 
 {% endfor %}
 {% endif %}
 
-## Findings that need action
-{% for cid in open_ids %}
+## Control details
+
+Every control, in the order of the table above, with every finding behind its status.
+{% for cid, cst in s.controls.items() %}
 {% set ctl = ctls[cid] %}
 {% set fs = pqc_findings | selectattr('control_id', 'equalto', cid) | list %}
+{% set met = cst in ['SATISFIED', 'NOT_APPLICABLE'] %}
 
 ### {{ cid }}: {{ ctl.title }}
 
-Severity **{{ ctl.severity }}** · Category {{ ctl.category }}
+Status **{{ cst }}** · Severity **{{ ctl.severity }}** · Category {{ ctl.category }}
 
 - **What is checked:** {{ ctl.checks }}
 - **Why it matters:** {{ ctl.rationale }}
-- **Impact while open:** {{ ctl.impact }}
+- **{{ "Impact if not met" if met else "Impact while open" }}:** {{ ctl.impact }}
 
 | Subject | Status | Observed | Expected | Evidence | Note |
 |---|---|---|---|---|---|
@@ -91,7 +94,7 @@ Severity **{{ ctl.severity }}** · Category {{ ctl.category }}
 {% endfor %}
 {% endif %}
 
-**How to fix:** {{ ctl.remediation.summary }}
+**{{ "Remediation (no action needed now)" if met else "How to fix" }}:** {{ ctl.remediation.summary }}
 {% if ctl.remediation.step %}
 Implementation: {{ ctl.remediation.step }}.
 {% endif %}
@@ -106,7 +109,7 @@ Implementation: {{ ctl.remediation.step }}.
 
 - **Disruption:** {{ ctl.remediation.disruption }}
 - **Rollback:** {{ ctl.remediation.rollback }}
-{% if ctl.remediation.vendor_dependency | default(false) or (c.major | default(0)) in (ctl.remediation.vendor_dependency_on | default([])) %}
+{% if not met and (ctl.remediation.vendor_dependency | default(false) or (c.major | default(0)) in (ctl.remediation.vendor_dependency_on | default([]))) %}
 - **Vendor dependency:** no fix is available in this OpenShift release. Track it as a POA&M item.
 {% endif %}
 {% set refs = ctl.references | selectattr('framework', 'in', pqc_assessment.frameworks) | list %}
@@ -120,7 +123,7 @@ Implementation: {{ ctl.remediation.step }}.
 {% endif %}
 {% else %}
 
-None.
+No controls were assessed.
 {% endfor %}
 {% set accepted = pqc_findings | selectattr('status', 'equalto', 'RISK_ACCEPTED') | list %}
 {% if accepted %}
@@ -142,22 +145,6 @@ None.
 - {{ f.id }}: expired {{ f.exception_expired.expires }} (approved by {{ f.exception_expired.approved_by }})
 {% endfor %}
 {% endif %}
-
-## Checks passed
-
-| Control | Subject | Observed | Note |
-|---|---|---|---|
-{% for f in pqc_findings | selectattr('status', 'equalto', 'PASS') %}
-| {{ f.control_id }} {{ cell(f.title) }} | {{ cell(f.subject) }} | {{ cell(f.observed) }} | {{ cell(f.note) }} |
-{% endfor %}
-
-## Not applicable
-
-| Control | Reason |
-|---|---|
-{% for f in pqc_findings | selectattr('status', 'equalto', 'NOT_APPLICABLE') %}
-| {{ f.control_id }} {{ cell(f.subject) }} | {{ cell(f.note or f.expected) }} |
-{% endfor %}
 
 ## Readiness (not scored)
 

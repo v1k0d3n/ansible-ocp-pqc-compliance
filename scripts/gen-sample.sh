@@ -27,16 +27,19 @@ for c in "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" google-c
   [[ -n $CHROME ]] && break
   if [[ -x $c ]] || command -v "$c" >/dev/null 2>&1; then CHROME=$c; fi
 done
-if [[ -z $CHROME ]] || ! command -v "$CHROME" >/dev/null 2>&1 || ! command -v sips >/dev/null 2>&1; then
-  echo "screenshots skipped (needs Chrome and macOS sips)"; exit 0
+if [[ -z $CHROME ]] || ! command -v "$CHROME" >/dev/null 2>&1; then
+  echo "screenshots skipped (needs Chrome or Chromium)"; exit 0
 fi
+# Chrome captures each view at its exact size: the top of the page for the
+# summary, and a throwaway copy showing only PQC-TLS-04 (TLS 1.1 on ingress).
+sed 's|</style>|main > *:not(#PQC-TLS-04) { display: none; }</style>|' docs/sample/report.html >"$TMP/finding.html"
+shot() { # theme height page output
+  local flag="--blink-settings=preferredColorScheme=1"; [[ $1 == dark ]] && flag="--force-dark-mode"
+  "$CHROME" --headless=new --disable-gpu --hide-scrollbars --user-data-dir="$TMP/chrome-$1-$2" "$flag" \
+    --window-size="1280,$2" --screenshot="$4" "file://$3" >/dev/null 2>&1
+}
 for theme in light dark; do
-  flag="--blink-settings=preferredColorScheme=1"; [[ $theme == dark ]] && flag="--force-dark-mode"
-  "$CHROME" --headless=new --disable-gpu --hide-scrollbars --user-data-dir="$TMP/chrome-$theme" "$flag" \
-    --window-size=1280,4200 --screenshot="$TMP/full-$theme.png" "file://$PWD/docs/sample/report.html" >/dev/null 2>&1
-  cp "$TMP/full-$theme.png" "docs/images/report-summary-$theme.png"
-  sips -c 1260 1280 --cropOffset 0 0 "docs/images/report-summary-$theme.png" >/dev/null
-  cp "$TMP/full-$theme.png" "docs/images/report-finding-$theme.png"
-  sips -c 985 1280 --cropOffset 1280 0 "docs/images/report-finding-$theme.png" >/dev/null
+  shot "$theme" 1260 "$PWD/docs/sample/report.html" "docs/images/report-summary-$theme.png"
+  shot "$theme" 985 "$TMP/finding.html" "docs/images/report-finding-$theme.png"
 done
-echo "screenshots: docs/images/ (check the crops still frame the summary and one finding)"
+echo "screenshots: docs/images/ (check they show the summary and PQC-TLS-04)"

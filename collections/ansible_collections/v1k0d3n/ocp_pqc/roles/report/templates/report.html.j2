@@ -75,16 +75,18 @@ medium <b>{{ s.open_by_severity.medium }}</b>, low <b>{{ s.open_by_severity.low 
 </tbody></table>
 {% endif %}
 
-<h2>Findings that need action</h2>
-{% for cid in open_ids %}
+<h2>Control details</h2>
+<p class="muted small">Every control, in the order of the table above, with every finding behind its status.</p>
+{% for cid, cst in s.controls.items() %}
 {% set ctl = ctls[cid] %}
 {% set fs = pqc_findings | selectattr('control_id', 'equalto', cid) | list %}
+{% set met = cst in ['SATISFIED', 'NOT_APPLICABLE'] %}
 <details class="control" id="{{ cid }}" open>
 <summary><h3>{{ cid }}: {{ ctl.title | e }}</h3><span class="st {{ s.controls[cid] }}">{{ s.controls[cid] | replace('_', ' ') }}</span><span class="muted small">severity {{ ctl.severity }} · {{ ctl.category | e }}</span></summary>
 <dl>
 <dt>What is checked</dt><dd>{{ ctl.checks | e }}</dd>
 <dt>Why it matters</dt><dd>{{ ctl.rationale | e }}</dd>
-<dt>Impact while open</dt><dd>{{ ctl.impact | e }}</dd>
+<dt>{{ "Impact if not met" if met else "Impact while open" }}</dt><dd>{{ ctl.impact | e }}</dd>
 </dl>
 <table><thead><tr><th>Subject</th><th>Status</th><th>Observed</th><th>Expected</th><th>Evidence</th><th>Note</th></tr></thead><tbody>
 {% for f in fs %}
@@ -105,12 +107,12 @@ medium <b>{{ s.open_by_severity.medium }}</b>, low <b>{{ s.open_by_severity.low 
 </ul>
 {% endif %}
 <dl>
-<dt>How to fix</dt><dd>{{ ctl.remediation.summary | e }}{% if ctl.remediation.step %} <span class="muted">({{ ctl.remediation.step | e }})</span>{% endif %}</dd>
+<dt>{{ "Remediation (no action needed now)" if met else "How to fix" }}</dt><dd>{{ ctl.remediation.summary | e }}{% if ctl.remediation.step %} <span class="muted">({{ ctl.remediation.step | e }})</span>{% endif %}</dd>
 {% if ctl.remediation.commands %}<dt>Commands</dt><dd><pre>{% for cmd in ctl.remediation.commands %}{{ cmd | e }}
 {% endfor %}</pre></dd>{% endif %}
 <dt>Disruption</dt><dd>{{ ctl.remediation.disruption | e }}</dd>
 <dt>Rollback</dt><dd>{{ ctl.remediation.rollback | e }}</dd>
-{% if ctl.remediation.vendor_dependency | default(false) or (c.major | default(0)) in (ctl.remediation.vendor_dependency_on | default([])) %}
+{% if not met and (ctl.remediation.vendor_dependency | default(false) or (c.major | default(0)) in (ctl.remediation.vendor_dependency_on | default([]))) %}
 <dt>Vendor dependency</dt><dd>No fix is available in this OpenShift release. Track it as a POA&amp;M item.</dd>
 {% endif %}
 {% set refs = ctl.references | selectattr('framework', 'in', pqc_assessment.frameworks) | list %}
@@ -119,7 +121,7 @@ medium <b>{{ s.open_by_severity.medium }}</b>, low <b>{{ s.open_by_severity.low 
 </dl>
 </details>
 {% else %}
-<p>None.</p>
+<p>No controls were assessed.</p>
 {% endfor %}
 
 {% set accepted = pqc_findings | selectattr('status', 'equalto', 'RISK_ACCEPTED') | list %}
@@ -129,16 +131,6 @@ medium <b>{{ s.open_by_severity.medium }}</b>, low <b>{{ s.open_by_severity.low 
 {% for f in accepted %}<tr><td>{{ f.id | e }}</td><td>{{ f.exception.reason | e }}</td><td>{{ f.exception.approved_by | e }}</td><td>{{ (f.exception.ticket | default('')) | e }}</td><td>{{ f.exception.expires }}</td></tr>{% endfor %}
 </tbody></table>
 {% endif %}
-
-<h2>Checks passed</h2>
-<table><thead><tr><th>Control</th><th>Subject</th><th>Observed</th><th>Note</th></tr></thead><tbody>
-{% for f in pqc_findings | selectattr('status', 'equalto', 'PASS') %}<tr><td>{{ f.control_id }} {{ f.title | e }}</td><td>{{ f.subject | e }}</td><td>{{ (f.observed or '') | e }}</td><td class="small">{{ (f.note or '') | e }}</td></tr>
-{% endfor %}</tbody></table>
-
-<h2>Not applicable</h2>
-<table><thead><tr><th>Control</th><th>Reason</th></tr></thead><tbody>
-{% for f in pqc_findings | selectattr('status', 'equalto', 'NOT_APPLICABLE') %}<tr><td>{{ f.control_id }} {{ f.subject | e }}</td><td>{{ (f.note or f.expected or '') | e }}</td></tr>
-{% endfor %}</tbody></table>
 
 <h2>Readiness (not scored)</h2>
 <table><thead><tr><th>Check</th><th>Subject</th><th>Status</th><th>Observed</th><th>Note</th></tr></thead><tbody>

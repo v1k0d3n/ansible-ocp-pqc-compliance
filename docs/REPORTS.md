@@ -17,6 +17,10 @@ any is MANUAL, **SATISFIED** when every finding passes or is not applicable.
 Readiness checks (cluster operators settled, pool labels) are shown but not
 scored.
 
+report.html and report.md give every control its own section, in control
+order, whatever its status: what is checked, why, every finding, the fix and
+the references. Passing controls show the fix as "no action needed now".
+
 ## Evidence
 
 Each finding names its evidence basis:

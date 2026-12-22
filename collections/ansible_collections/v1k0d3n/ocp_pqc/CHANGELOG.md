@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Reports: every control gets a detail section, passing ones included, so
+  each control ID in the summary table links to its section (11 of 14 links
+  were dead before). The separate "Checks passed" and "Not applicable"
+  tables are gone: those findings appear under their control. The render
+  test fails on any in-page link without a target.
+- README screenshots are captured directly by Chrome (sips ignored the crop
+  offset, so the summary image showed the wrong part of the page).
 - Second independent review fixes:
   - PQC-KEX-01 passes only on surfaces a handshake measured (platform.yml
     mlkem_verified), and only when the groups include X25519MLKEM768.

@@ -54,47 +54,105 @@ Open findings by severity: critical **1**, high **21**, medium **2**, low **2**.
 | 2035-12-31 | NIST IR 8547 | Quantum-vulnerable key establishment disallowed under NIST standards after 2035 | PQC-KEX-01, PQC-TLS-01, PQC-TLS-02, PQC-TLS-03 |
 | 2035-12-31 | NIST IR 8547 | RSA, ECDSA and EdDSA signatures disallowed under NIST standards after 2035 | PQC-PKI-01 |
 
-## Findings that need action
+## Control details
 
-### PQC-TLS-04: TLS 1.2 minimum (no TLS 1.0 or 1.1)
+Every control, in the order of the table above, with every finding behind its status.
 
-Severity **critical** · Category Data in transit
+### PQC-CFG-01: Cluster TLS profile is set explicitly
 
-- **What is checked:** Every TLS surface assessed above has a minimum of TLS 1.2 or later. This is the classical baseline, not a post-quantum requirement: a surface that still accepts TLS 1.2 passes here but is not PQC-ready. PQC needs TLS 1.3 only (PQC-TLS-01 to 03) with ML-KEM key exchange (PQC-KEX-01).
-- **Why it matters:** TLS 1.0 and 1.1 are deprecated (RFC 8996). Under NIST SP 800-52 Rev. 2 (Section 3.1), government-only servers shall not use TLS 1.0 and should not use TLS 1.1; other servers are generally discouraged from both. TLS 1.2 may be disabled on servers that support TLS 1.3, so a TLS 1.3-only surface meets this control. The Old profile enables TLS 1.0 and 1.1 (on the Ingress Controller, TLS 1.1: the operator converts 1.0 to 1.1).
-- **Impact while open:** Exposes connections to known protocol attacks (BEAST on TLS 1.0, weak MD5/SHA-1 handshake constructions) and fails common audit baselines outright.
+Status **OPEN** · Severity **low** · Category Configuration management
+
+- **What is checked:** The APIServer spec.tlsSecurityProfile is set rather than left to the platform default.
+- **Why it matters:** An unset profile follows the platform default (Intermediate on both 4.x and 5.x today, so TLS 1.2 stays enabled). Setting a profile explicitly records intent and keeps the platform default from deciding it. Red Hat notes that a named profile's effective settings can still change between releases; only a Custom profile pins exact settings.
+- **Impact while open:** The documented baseline and the running configuration can drift apart silently.
 
 | Subject | Status | Observed | Expected | Evidence | Note |
 |---|---|---|---|---|---|
-| ingress/default | **FAIL** | TLS 1.1 | TLS 1.2 or later | IngressController status.tlsProfile | Not PQC-ready: PQC needs TLS 1.3 only (PQC-TLS-01 to 03). |
-| etcd | **PASS** | TLS 1.2 | TLS 1.2 or later | operator observedConfig | Classical baseline met. Not PQC-ready: PQC needs TLS 1.3 only (PQC-TLS-01 to 03). |
-| kube-apiserver | **PASS** | TLS 1.2 | TLS 1.2 or later | operator observedConfig | Classical baseline met. Not PQC-ready: PQC needs TLS 1.3 only (PQC-TLS-01 to 03). |
-| kube-controller-manager | **PASS** | TLS 1.2 | TLS 1.2 or later | operator observedConfig | Classical baseline met. Not PQC-ready: PQC needs TLS 1.3 only (PQC-TLS-01 to 03). |
-| kube-scheduler | **PASS** | TLS 1.2 | TLS 1.2 or later | operator observedConfig | Classical baseline met. Not PQC-ready: PQC needs TLS 1.3 only (PQC-TLS-01 to 03). |
-| kubelet/master | **PASS** | TLS 1.2 | TLS 1.2 or later | rendered MachineConfig rendered-master-1 | Classical baseline met. Not PQC-ready: PQC needs TLS 1.3 only (PQC-TLS-01 to 03). |
-| kubelet/worker | **PASS** | TLS 1.2 | TLS 1.2 or later | rendered MachineConfig rendered-worker-1 | Classical baseline met. Not PQC-ready: PQC needs TLS 1.3 only (PQC-TLS-01 to 03). |
-| oauth-apiserver | **PASS** | TLS 1.2 | TLS 1.2 or later | operator observedConfig | Classical baseline met. Not PQC-ready: PQC needs TLS 1.3 only (PQC-TLS-01 to 03). |
-| oauth-server | **PASS** | TLS 1.2 | TLS 1.2 or later | operator observedConfig | Classical baseline met. Not PQC-ready: PQC needs TLS 1.3 only (PQC-TLS-01 to 03). |
-| openshift-apiserver | **PASS** | TLS 1.2 | TLS 1.2 or later | operator observedConfig | Classical baseline met. Not PQC-ready: PQC needs TLS 1.3 only (PQC-TLS-01 to 03). |
+| apiserver/cluster | **FAIL** | unset (platform default Intermediate) | explicit profile |  | The effective profile changes when the platform default changes on upgrade |
 
-**Known weaknesses**
-
-- **Deprecated TLS 1.0 / 1.1**: TLS 1.0 and 1.1 depend on MD5 and SHA-1 in the handshake and lack modern AEAD cipher suites. Deprecated by RFC 8996. NIST SP 800-52 Rev. 2: TLS 1.0 not allowed and TLS 1.1 discouraged for government-only servers; both generally discouraged for public-facing ones.
-
-**How to fix:** Replace the Old (or a Custom TLS 1.0/1.1) profile. Intermediate meets this baseline; PQC needs Modern (TLS 1.3 only), which also meets it.
-Implementation: ocp-pqc-upgrades Steps 1-4.
+**How to fix:** Set the profile you intend explicitly (Modern for PQC).
+Implementation: ocp-pqc-upgrades Step 4.
 
 ```sh
-oc get apiserver cluster -o jsonpath='{.spec.tlsSecurityProfile}'
+oc get apiserver cluster -o jsonpath='{.spec.tlsSecurityProfile}{"\n"}'
 ```
 
-- **Disruption:** Same as the matching TLS 1.3 control for the surface.
-- **Rollback:** Same as the matching TLS 1.3 control for the surface.
-- **References:** NIST SP 800-52 Rev. 2 Section 3.1 (TLS 1.0 not allowed and TLS 1.1 discouraged for government-only servers); RFC 8996 RFC 8996 (Deprecating TLS 1.0 and TLS 1.1); NIST SP 800-53 Rev. 5 SC-8(1) (Cryptographic protection of transmitted information); NIST SP 800-53 Rev. 5 CM-6 (Configuration settings)
+- **Disruption:** See PQC-TLS-01.
+- **Rollback:** See PQC-TLS-01.
+- **References:** NIST SP 800-53 Rev. 5 CM-2 (Baseline configuration); NIST SP 800-53 Rev. 5 CM-6 (Configuration settings)
+
+### PQC-CFG-02: All components adhere to the cluster TLS profile
+
+Status **NOT_APPLICABLE** · Severity **medium** · Category Configuration management
+
+- **What is checked:** APIServer spec.tlsAdherence is StrictAllComponents, where the TLSAdherence feature gate is enabled (Tech Preview on 4.22 and 5.0; otherwise not applicable).
+- **Why it matters:** With the default (LegacyAdheringComponentsOnly), components that never honored the cluster profile keep their own TLS settings, so the cluster profile is not a complete statement of what the cluster accepts.
+- **Impact if not met:** Some components may accept TLS versions or suites the cluster profile does not allow.
+
+| Subject | Status | Observed | Expected | Evidence | Note |
+|---|---|---|---|---|---|
+| apiserver/cluster | **NOT_APPLICABLE** | TLSAdherence feature gate not enabled | StrictAllComponents |  |  |
+
+**Remediation (no action needed now):** Set spec.tlsAdherence to StrictAllComponents.
+Implementation: Not automated.
+
+```sh
+oc patch apiserver cluster --type=merge -p '{"spec":{"tlsAdherence":"StrictAllComponents"}}'
+```
+
+- **Disruption:** Components that start honoring the profile restart. Once set, the field can be changed but not removed.
+- **Rollback:** Set the field to LegacyAdheringComponentsOnly (it cannot be removed).
+- **References:** NIST SP 800-53 Rev. 5 CM-6 (Configuration settings); NIST SP 800-53 Rev. 5 SC-8(1) (Cryptographic protection of transmitted information)
+
+### PQC-DAR-01: etcd data is encrypted at rest
+
+Status **RISK_ACCEPTED** · Severity **medium** · Category Data at rest
+
+- **What is checked:** APIServer spec.encryption.type is aescbc or aesgcm (KMS exists only on Tech Preview clusters), and the Encrypted condition reports EncryptionCompleted on kube-apiserver, openshift-apiserver and the OAuth API server. A requested type with encryption still running fails.
+- **Why it matters:** Secrets, config maps, routes and OAuth tokens are stored in etcd. With aescbc or aesgcm, OpenShift uses a 32-byte (256-bit) AES key. AES-256 keeps adequate strength against known quantum attacks.
+- **Impact while open:** Without encryption, anyone who obtains an etcd backup or disk image can read every secret in the cluster.
+
+| Subject | Status | Observed | Expected | Evidence | Note |
+|---|---|---|---|---|---|
+| apiserver/cluster | **RISK_ACCEPTED** | unset (identity: no encryption) | aescbc, aesgcm or KMS, and encryption completed |  |  |
+
+**How to fix:** Enable etcd encryption (aesgcm or aescbc).
+Implementation: Not automated.
+
+```sh
+oc patch apiserver cluster --type=merge -p '{"spec":{"encryption":{"type":"aesgcm"}}}'
+oc get openshiftapiserver -o=jsonpath='{range .items[0].status.conditions[?(@.type=="Encrypted")]}{.reason}{"\n"}{.message}{"\n"}'
+oc get kubeapiserver -o=jsonpath='{range .items[0].status.conditions[?(@.type=="Encrypted")]}{.reason}{"\n"}{.message}{"\n"}'
+oc get authentication.operator.openshift.io -o=jsonpath='{range .items[0].status.conditions[?(@.type=="Encrypted")]}{.reason}{"\n"}{.message}{"\n"}'
+```
+
+- **Disruption:** Red Hat documents no API outage. Encrypting existing resources takes 20 minutes or longer on large clusters, with extra memory use and backup load while it runs. Take an etcd backup before enabling, and do not take another until every Encrypted condition reports EncryptionCompleted. From then on, an etcd backup restores only together with the static pod resources saved with it (cluster-backup.sh saves both): they hold the encryption keys.
+- **Rollback:** Set spec.encryption.type to identity; the operators decrypt the data again.
+- **References:** NIST SP 800-53 Rev. 5 SC-28(1) (Protection of information at rest (cryptographic protection)); NIST SP 800-53 Rev. 5 SC-12 (Cryptographic key establishment and management)
+
+### PQC-FIPS-01: FIPS mode is enabled consistently
+
+Status **NOT_APPLICABLE** · Severity **high** · Category Cryptographic modules
+
+- **What is checked:** spec.fips of the rendered MachineConfig each pool runs. Scored only when settings require FIPS (pqc_require_fips: true); pools that differ always fail.
+- **Why it matters:** Systems that must use FIPS 140-validated cryptography need FIPS mode on every node. FIPS mode and post-quantum key exchange currently conflict. Red Hat states that the OpenShift control plane's ML-KEM key exchange has no FIPS-mode support and that FIPS mode restricts components to approved classical or hybrid curves such as SecP256r1MLKEM768 (https://access.redhat.com/security/pqc/openshift). OpenShift 5.0 documentation says X25519MLKEM768 is not FIPS-approved and that components in FIPS mode ignore it. In Red Hat's FIPS build of Go (golang-fips 000-fips.patch), FIPS mode limits TLS groups to P-256, P-384 and P-521. With FIPS mode on, PQC-KEX-01 and PQC-KEX-02 report MANUAL instead of PASS.
+- **Impact if not met:** Cryptography on nodes without FIPS mode is not provided by validated modules.
+
+| Subject | Status | Observed | Expected | Evidence | Note |
+|---|---|---|---|---|---|
+| pool/master | **NOT_APPLICABLE** | disabled | not required (require_fips: false) |  |  |
+| pool/worker | **NOT_APPLICABLE** | disabled | not required (require_fips: false) |  |  |
+
+**Remediation (no action needed now):** FIPS mode can only be set at installation. Reinstall with fips: true in install-config.yaml, running a FIPS-capable installation program from a RHEL host that is itself in FIPS mode (see the installation docs for your release).
+Implementation: Not automated (installation time only).
+
+- **Disruption:** Requires a new cluster.
+- **Rollback:** Not applicable.
+- **References:** NIST SP 800-53 Rev. 5 SC-13 (Cryptographic protection (FIPS-validated cryptography))
 
 ### PQC-KEX-01: ML-KEM hybrid key exchange is in effect
 
-Severity **high** · Category Post-quantum key establishment
+Status **OPEN** · Severity **high** · Category Post-quantum key establishment
 
 - **What is checked:** Per surface: TLS 1.3 is the minimum, the configured TLS groups (OpenShift 5.x) include an ML-KEM hybrid group, and this OpenShift release is known to offer X25519MLKEM768. Releases not yet verified by handshake are reported MANUAL, not PASS. So is every surface when FIPS mode is on or cannot be read: in FIPS mode the ML-KEM hybrids may not be offered at all (see PQC-FIPS-01). The result comes from configuration, not from connecting, and it describes what each endpoint accepts. A client that does not offer ML-KEM still gets classical key exchange: Red Hat states that kube-apiserver's connections to etcd use classical key exchange.
 - **Why it matters:** ML-KEM (FIPS 203) hybrid key exchange protects session keys against future quantum attack while keeping classical X25519 security. It only protects connections that negotiate it.
@@ -129,9 +187,94 @@ openssl s_client -connect <host>:<port> -tls1_3 -groups X25519MLKEM768 </dev/nul
 - **References:** FIPS 203 FIPS 203 (Module-Lattice-Based Key-Encapsulation Mechanism (ML-KEM)); NIST IR 8547 Sections 3.2.1 and 4.1.2 (Hybrid key establishment; quantum-vulnerable schemes disallowed after 2035); OMB M-26-15 OMB M-26-15 (High value assets and high-impact systems: PQC key establishment by December 31, 2030); NIST SP 800-53 Rev. 5 SC-12 (Cryptographic key establishment and management); NIST SP 800-53 Rev. 5 SC-13 (Cryptographic protection)
 - **Deadlines:** 2030-01-02: U.S. federal systems: support TLS 1.3 (OMB M-26-15 / EO 14306); 2030-12-31: U.S. federal high value assets and high-impact systems (M-26-15 also prioritizes systems with highly sensitive data): PQC key establishment; not national security systems (EO 14412 Sec. 4(b)(ii), implemented by OMB M-26-15); 2035-12-31: Quantum-vulnerable key establishment disallowed under NIST standards after 2035 (NIST IR 8547)
 
+### PQC-KEX-02: ML-KEM-1024 key establishment (CNSA 2.0)
+
+Status **NOT_APPLICABLE** · Severity **high** · Category Post-quantum key establishment
+
+- **What is checked:** Per surface: TLS 1.3 only, the configured TLS groups are ML-KEM-1024 groups only (SecP384r1MLKEM1024), and the TLSGroupPreferences feature gate is enabled so the groups are applied. Groups come from configuration, not a handshake, so the best result is MANUAL: confirm by handshake that nothing else is accepted.
+- **Why it matters:** CNSA 2.0 specifies ML-KEM-1024 for key establishment in National Security Systems. The default X25519MLKEM768 group uses ML-KEM-768 and does not meet it. The NSA-authored TLS profile (draft-becker-cnsa2-tls-profile, an informational Internet-Draft) requires pure ML-KEM-1024 and says no other algorithm may be accepted. OpenShift offers no pure ML-KEM-1024 group, only the SecP384r1MLKEM1024 hybrid, so no OpenShift configuration meets that profile as written: whether the hybrid is acceptable is for your authorizing official. This control covers key establishment only; the profile's cipher suite (AES-256) and signature (ML-DSA-87) requirements are not checked here.
+- **Impact if not met:** National Security Systems cannot claim CNSA 2.0 key establishment.
+
+| Subject | Status | Observed | Expected | Evidence | Note |
+|---|---|---|---|---|---|
+| cluster | **NOT_APPLICABLE** |  |  |  | only assessed when framework cnsa_2_0 is selected |
+
+**Remediation (no action needed now):** On OpenShift 5.x with the TLSGroupPreferences feature gate (Tech Preview), use a Custom TLS 1.3 profile whose groups list only SecP384r1MLKEM1024. Confirm hybrid use with your authorizing official. Not available on OpenShift 4.x.
+Implementation: Not automated.
+
+- **Disruption:** Same as the matching TLS 1.3 control for the surface.
+- **Rollback:** Restore the previous profile.
+- **References:** NIST SP 800-53 Rev. 5 SC-12 (Cryptographic key establishment and management)
+
+### PQC-PKI-01: Certificates use post-quantum signatures
+
+Status **OPEN** · Severity **medium** · Category Public key infrastructure
+
+- **What is checked:** The signature algorithm of every certificate in the platform CA bundles (configured in pqc_certificate_bundles). ML-DSA (FIPS 204) and SLH-DSA (FIPS 205) count as post-quantum.
+- **Why it matters:** RSA and ECDSA signatures can be forged with a cryptographically relevant quantum computer. NIST IR 8547 (final, October 2026) deprecates RSA, ECDSA and EdDSA after 2030 and disallows them after 2035.
+- **Impact while open:** Until replaced, an adversary with such a computer could impersonate the API server, the router or a node. Unlike key exchange, this is not a risk for recorded traffic; it is a deadline for replacement.
+
+| Subject | Status | Observed | Expected | Evidence | Note |
+|---|---|---|---|---|---|
+| openshift-config-managed/kube-apiserver-server-ca | **FAIL** | 2 classical signature(s): ecdsa-with-SHA256, sha256WithRSAEncryption | ML-DSA or SLH-DSA signatures |  |  |
+| openshift-config/etcd-ca-bundle | **FAIL** | 1 classical signature(s): sha256WithRSAEncryption | ML-DSA or SLH-DSA signatures |  |  |
+
+**Known weaknesses**
+
+- **Quantum-vulnerable signatures**: Shor's algorithm breaks RSA, ECDSA and EdDSA. With a cryptanalytically relevant quantum computer an adversary could forge certificates and impersonate services. NIST IR 8547 deprecates these signatures after 2030 and disallows them after 2035.
+
+**How to fix:** No in-product remediation exists yet: OpenShift issues RSA and ECDSA certificates. Track as a plan of action and milestone (POA&M) item that depends on the vendor, and record the target date from your migration plan.
+Implementation: Not available (vendor dependency).
+
+- **Disruption:** Not applicable.
+- **Rollback:** Not applicable.
+- **Vendor dependency:** no fix is available in this OpenShift release. Track it as a POA&M item.
+- **References:** FIPS 204 FIPS 204 (Module-Lattice-Based Digital Signature Standard (ML-DSA)); FIPS 205 FIPS 205 (Stateless Hash-Based Digital Signature Standard (SLH-DSA)); NIST IR 8547 Section 4.1.1, Table 2 (RSA, ECDSA, EdDSA deprecated after 2030, disallowed after 2035); OMB M-26-15 OMB M-26-15 (High value assets and high-impact systems: PQC signatures by December 31, 2031); NIST SP 800-53 Rev. 5 SC-17 (Public key infrastructure certificates); NIST SP 800-53 Rev. 5 CA-5 (Plan of action and milestones)
+- **Deadlines:** 2031-12-31: U.S. federal high value assets and high-impact systems (M-26-15 also prioritizes systems with highly sensitive data): PQC digital signatures; not national security systems (EO 14412 Sec. 4(b)(iii), implemented by OMB M-26-15); 2035-12-31: RSA, ECDSA and EdDSA signatures disallowed under NIST standards after 2035 (NIST IR 8547)
+
+### PQC-PKI-02: Certificates meet classical minimum strength
+
+Status **SATISFIED** · Severity **high** · Category Public key infrastructure
+
+- **What is checked:** Certificates in the platform CA bundles use RSA or DSA keys of at least 2048 bits, elliptic curves of at least 256 bits, and no SHA-1 or MD5 signatures. The 256-bit curve minimum is stricter than NIST's (224 bits).
+- **Why it matters:** NIST SP 800-131A Rev. 2 disallows RSA keys below 2048 bits and SHA-1 for signature generation (below the 112-bit security minimum).
+- **Impact if not met:** SHA-1 signatures are practically forgeable (collisions shown in 2017). Short RSA keys and small curves give too little margin against classical attack, before any quantum computer.
+
+| Subject | Status | Observed | Expected | Evidence | Note |
+|---|---|---|---|---|---|
+| openshift-config-managed/kube-apiserver-server-ca | **PASS** | 2 certificate(s), none weak | RSA >= 2048, EC >= P-256, SHA-2 or better |  |  |
+| openshift-config/etcd-ca-bundle | **PASS** | 1 certificate(s), none weak | RSA >= 2048, EC >= P-256, SHA-2 or better |  |  |
+
+**Remediation (no action needed now):** Replace the certificate. Custom certificates (named API certificates, the default ingress certificate, a user-provided CA) are yours to reissue; report operator-managed weak certificates to the vendor.
+Implementation: Not automated.
+
+- **Disruption:** Depends on the certificate; replacing the ingress or API certificate rolls the router or API server.
+- **Rollback:** Restore the previous secret.
+- **References:** NIST SP 800-131A Rev. 2 SP 800-131A Rev. 2 (Transitioning the use of cryptographic algorithms and key lengths); NIST SP 800-53 Rev. 5 SC-17 (Public key infrastructure certificates); NIST SP 800-53 Rev. 5 SC-13 (Cryptographic protection)
+
+### PQC-PKI-03: No expired certificates in trust bundles
+
+Status **OPEN** · Severity **low** · Category Public key infrastructure
+
+- **What is checked:** Certificates in the platform CA bundles whose notAfter date has passed.
+- **Why it matters:** Expired CA certificates should be removed so the trust bundle states only what is trusted. Operator-managed bundles prune them on rotation.
+- **Impact while open:** An inaccurate cryptographic inventory, and noise that hides real changes.
+
+| Subject | Status | Observed | Expected | Evidence | Note |
+|---|---|---|---|---|---|
+| openshift-config/etcd-ca-bundle | **FAIL** | 1 expired | no expired certificates |  |  |
+| openshift-config-managed/kube-apiserver-server-ca | **PASS** | none expired | no expired certificates |  |  |
+
+**How to fix:** Remove expired certificates from user-provided bundles; for operator-managed bundles, confirm the operator is healthy.
+Implementation: Not automated.
+
+- **Disruption:** None.
+- **Rollback:** Not applicable.
+- **References:** NIST SP 800-53 Rev. 5 SC-17 (Public key infrastructure certificates)
+
 ### PQC-TLS-01: Control plane accepts TLS 1.3 only
 
-Severity **high** · Category Data in transit
+Status **OPEN** · Severity **high** · Category Data in transit
 
 - **What is checked:** The minimum TLS version each control-plane component actually serves: kube-apiserver, openshift-apiserver, oauth-server, oauth-apiserver, etcd, kube-controller-manager and kube-scheduler. Evidence is the configuration each component's operator has rendered (spec.observedConfig), not the requested profile.
 - **Why it matters:** ML-KEM hybrid key exchange exists only in TLS 1.3. A component that still accepts TLS 1.2 lets any client negotiate classical key exchange (ECDHE, or RSA under Old or Custom profiles), which a cryptographically relevant quantum computer can break.
@@ -166,7 +309,7 @@ oc patch apiserver cluster --type=merge -p '{"spec":{"tlsSecurityProfile":{"type
 
 ### PQC-TLS-02: Ingress (router) accepts TLS 1.3 only
 
-Severity **high** · Category Data in transit
+Status **OPEN** · Severity **high** · Category Data in transit
 
 - **What is checked:** The minimum TLS version each IngressController serves, from the effective profile the ingress operator publishes in status.tlsProfile.
 - **Why it matters:** The router terminates TLS for edge and re-encrypt routes, including the web console. Accepting TLS 1.2 allows classical-only key exchange. (The OAuth login route is passthrough: its TLS ends at oauth-server, covered by PQC-TLS-01.)
@@ -196,7 +339,7 @@ oc patch ingresscontroller <name> -n openshift-ingress-operator --type=merge -p 
 
 ### PQC-TLS-03: Kubelet accepts TLS 1.3 only
 
-Severity **high** · Category Data in transit
+Status **OPEN** · Severity **high** · Category Data in transit
 
 - **What is checked:** tlsMinVersion in /etc/kubernetes/kubelet.conf of the rendered MachineConfig each pool is running.
 - **Why it matters:** The kubelet API (port 10250) serves logs, exec and port-forward sessions and metrics. Accepting TLS 1.2 allows classical-only key exchange.
@@ -224,9 +367,45 @@ oc apply -f kubeletconfig-<pool>.yaml   # spec.tlsSecurityProfile: {type: Modern
 - **References:** NIST SP 800-53 Rev. 5 SC-8(1) (Cryptographic protection of transmitted information); NIST SP 800-53 Rev. 5 SC-13 (Cryptographic protection); NIST SP 800-52 Rev. 2 Section 3.1 (TLS 1.3 support required since January 1, 2024; TLS 1.2 may be disabled where not needed for interoperability (NIST does not require TLS 1.3 only)); NIST IR 8547 Section 4.1.2, Table 4 (Quantum-vulnerable key establishment deprecated after 2030, disallowed after 2035); OMB M-26-15 OMB M-26-15 (Federal systems must support TLS 1.3 by January 2, 2030)
 - **Deadlines:** 2030-01-02: U.S. federal systems: support TLS 1.3 (OMB M-26-15 / EO 14306); 2030-12-31: U.S. federal high value assets and high-impact systems (M-26-15 also prioritizes systems with highly sensitive data): PQC key establishment; not national security systems (EO 14412 Sec. 4(b)(ii), implemented by OMB M-26-15); 2035-12-31: Quantum-vulnerable key establishment disallowed under NIST standards after 2035 (NIST IR 8547)
 
+### PQC-TLS-04: TLS 1.2 minimum (no TLS 1.0 or 1.1)
+
+Status **OPEN** · Severity **critical** · Category Data in transit
+
+- **What is checked:** Every TLS surface assessed above has a minimum of TLS 1.2 or later. This is the classical baseline, not a post-quantum requirement: a surface that still accepts TLS 1.2 passes here but is not PQC-ready. PQC needs TLS 1.3 only (PQC-TLS-01 to 03) with ML-KEM key exchange (PQC-KEX-01).
+- **Why it matters:** TLS 1.0 and 1.1 are deprecated (RFC 8996). Under NIST SP 800-52 Rev. 2 (Section 3.1), government-only servers shall not use TLS 1.0 and should not use TLS 1.1; other servers are generally discouraged from both. TLS 1.2 may be disabled on servers that support TLS 1.3, so a TLS 1.3-only surface meets this control. The Old profile enables TLS 1.0 and 1.1 (on the Ingress Controller, TLS 1.1: the operator converts 1.0 to 1.1).
+- **Impact while open:** Exposes connections to known protocol attacks (BEAST on TLS 1.0, weak MD5/SHA-1 handshake constructions) and fails common audit baselines outright.
+
+| Subject | Status | Observed | Expected | Evidence | Note |
+|---|---|---|---|---|---|
+| ingress/default | **FAIL** | TLS 1.1 | TLS 1.2 or later | IngressController status.tlsProfile | Not PQC-ready: PQC needs TLS 1.3 only (PQC-TLS-01 to 03). |
+| etcd | **PASS** | TLS 1.2 | TLS 1.2 or later | operator observedConfig | Classical baseline met. Not PQC-ready: PQC needs TLS 1.3 only (PQC-TLS-01 to 03). |
+| kube-apiserver | **PASS** | TLS 1.2 | TLS 1.2 or later | operator observedConfig | Classical baseline met. Not PQC-ready: PQC needs TLS 1.3 only (PQC-TLS-01 to 03). |
+| kube-controller-manager | **PASS** | TLS 1.2 | TLS 1.2 or later | operator observedConfig | Classical baseline met. Not PQC-ready: PQC needs TLS 1.3 only (PQC-TLS-01 to 03). |
+| kube-scheduler | **PASS** | TLS 1.2 | TLS 1.2 or later | operator observedConfig | Classical baseline met. Not PQC-ready: PQC needs TLS 1.3 only (PQC-TLS-01 to 03). |
+| kubelet/master | **PASS** | TLS 1.2 | TLS 1.2 or later | rendered MachineConfig rendered-master-1 | Classical baseline met. Not PQC-ready: PQC needs TLS 1.3 only (PQC-TLS-01 to 03). |
+| kubelet/worker | **PASS** | TLS 1.2 | TLS 1.2 or later | rendered MachineConfig rendered-worker-1 | Classical baseline met. Not PQC-ready: PQC needs TLS 1.3 only (PQC-TLS-01 to 03). |
+| oauth-apiserver | **PASS** | TLS 1.2 | TLS 1.2 or later | operator observedConfig | Classical baseline met. Not PQC-ready: PQC needs TLS 1.3 only (PQC-TLS-01 to 03). |
+| oauth-server | **PASS** | TLS 1.2 | TLS 1.2 or later | operator observedConfig | Classical baseline met. Not PQC-ready: PQC needs TLS 1.3 only (PQC-TLS-01 to 03). |
+| openshift-apiserver | **PASS** | TLS 1.2 | TLS 1.2 or later | operator observedConfig | Classical baseline met. Not PQC-ready: PQC needs TLS 1.3 only (PQC-TLS-01 to 03). |
+
+**Known weaknesses**
+
+- **Deprecated TLS 1.0 / 1.1**: TLS 1.0 and 1.1 depend on MD5 and SHA-1 in the handshake and lack modern AEAD cipher suites. Deprecated by RFC 8996. NIST SP 800-52 Rev. 2: TLS 1.0 not allowed and TLS 1.1 discouraged for government-only servers; both generally discouraged for public-facing ones.
+
+**How to fix:** Replace the Old (or a Custom TLS 1.0/1.1) profile. Intermediate meets this baseline; PQC needs Modern (TLS 1.3 only), which also meets it.
+Implementation: ocp-pqc-upgrades Steps 1-4.
+
+```sh
+oc get apiserver cluster -o jsonpath='{.spec.tlsSecurityProfile}'
+```
+
+- **Disruption:** Same as the matching TLS 1.3 control for the surface.
+- **Rollback:** Same as the matching TLS 1.3 control for the surface.
+- **References:** NIST SP 800-52 Rev. 2 Section 3.1 (TLS 1.0 not allowed and TLS 1.1 discouraged for government-only servers); RFC 8996 RFC 8996 (Deprecating TLS 1.0 and TLS 1.1); NIST SP 800-53 Rev. 5 SC-8(1) (Cryptographic protection of transmitted information); NIST SP 800-53 Rev. 5 CM-6 (Configuration settings)
+
 ### PQC-TLS-05: No weak TLS 1.2 cipher suites
 
-Severity **high** · Category Data in transit
+Status **OPEN** · Severity **high** · Category Data in transit
 
 - **What is checked:** The cipher suites each surface accepts. A suite is flagged if it uses 3DES, static RSA key exchange, CBC mode or HMAC-SHA1. Surfaces with a TLS 1.3 minimum pass: TLS 1.2 suites cannot be negotiated there.
 - **Why it matters:** The flags are not all NIST prohibitions. 3DES suites are not allowed by NIST SP 800-52 Rev. 2 (Section 3.3.1.1), and SP 800-131A Rev. 2 disallows 3DES encryption and PKCS#1 v1.5 RSA key transport after 2023 (Tables 1 and 5). SP 800-52 Rev. 2 still permits CBC and HMAC-SHA1 suites but prefers AEAD (GCM or CCM) suites with ephemeral key exchange; they are flagged because OpenShift's Intermediate and Modern profiles exclude them and CBC mode has a long record of padding-oracle attacks. The Old profile includes all four kinds.
@@ -264,118 +443,11 @@ Implementation: ocp-pqc-upgrades Steps 1-4.
 - **Rollback:** Same as the matching TLS 1.3 control for the surface.
 - **References:** NIST SP 800-52 Rev. 2 Section 3.3.1 (Cipher suite selection); NIST SP 800-131A Rev. 2 Tables 1 and 5 (3DES encryption and PKCS#1 v1.5 key transport disallowed after 2023); NIST SP 800-53 Rev. 5 SC-8(1) (Cryptographic protection of transmitted information); NIST SP 800-53 Rev. 5 SC-13 (Cryptographic protection)
 
-### PQC-PKI-01: Certificates use post-quantum signatures
-
-Severity **medium** · Category Public key infrastructure
-
-- **What is checked:** The signature algorithm of every certificate in the platform CA bundles (configured in pqc_certificate_bundles). ML-DSA (FIPS 204) and SLH-DSA (FIPS 205) count as post-quantum.
-- **Why it matters:** RSA and ECDSA signatures can be forged with a cryptographically relevant quantum computer. NIST IR 8547 (final, October 2026) deprecates RSA, ECDSA and EdDSA after 2030 and disallows them after 2035.
-- **Impact while open:** Until replaced, an adversary with such a computer could impersonate the API server, the router or a node. Unlike key exchange, this is not a risk for recorded traffic; it is a deadline for replacement.
-
-| Subject | Status | Observed | Expected | Evidence | Note |
-|---|---|---|---|---|---|
-| openshift-config-managed/kube-apiserver-server-ca | **FAIL** | 2 classical signature(s): ecdsa-with-SHA256, sha256WithRSAEncryption | ML-DSA or SLH-DSA signatures |  |  |
-| openshift-config/etcd-ca-bundle | **FAIL** | 1 classical signature(s): sha256WithRSAEncryption | ML-DSA or SLH-DSA signatures |  |  |
-
-**Known weaknesses**
-
-- **Quantum-vulnerable signatures**: Shor's algorithm breaks RSA, ECDSA and EdDSA. With a cryptanalytically relevant quantum computer an adversary could forge certificates and impersonate services. NIST IR 8547 deprecates these signatures after 2030 and disallows them after 2035.
-
-**How to fix:** No in-product remediation exists yet: OpenShift issues RSA and ECDSA certificates. Track as a plan of action and milestone (POA&M) item that depends on the vendor, and record the target date from your migration plan.
-Implementation: Not available (vendor dependency).
-
-- **Disruption:** Not applicable.
-- **Rollback:** Not applicable.
-- **Vendor dependency:** no fix is available in this OpenShift release. Track it as a POA&M item.
-- **References:** FIPS 204 FIPS 204 (Module-Lattice-Based Digital Signature Standard (ML-DSA)); FIPS 205 FIPS 205 (Stateless Hash-Based Digital Signature Standard (SLH-DSA)); NIST IR 8547 Section 4.1.1, Table 2 (RSA, ECDSA, EdDSA deprecated after 2030, disallowed after 2035); OMB M-26-15 OMB M-26-15 (High value assets and high-impact systems: PQC signatures by December 31, 2031); NIST SP 800-53 Rev. 5 SC-17 (Public key infrastructure certificates); NIST SP 800-53 Rev. 5 CA-5 (Plan of action and milestones)
-- **Deadlines:** 2031-12-31: U.S. federal high value assets and high-impact systems (M-26-15 also prioritizes systems with highly sensitive data): PQC digital signatures; not national security systems (EO 14412 Sec. 4(b)(iii), implemented by OMB M-26-15); 2035-12-31: RSA, ECDSA and EdDSA signatures disallowed under NIST standards after 2035 (NIST IR 8547)
-
-### PQC-CFG-01: Cluster TLS profile is set explicitly
-
-Severity **low** · Category Configuration management
-
-- **What is checked:** The APIServer spec.tlsSecurityProfile is set rather than left to the platform default.
-- **Why it matters:** An unset profile follows the platform default (Intermediate on both 4.x and 5.x today, so TLS 1.2 stays enabled). Setting a profile explicitly records intent and keeps the platform default from deciding it. Red Hat notes that a named profile's effective settings can still change between releases; only a Custom profile pins exact settings.
-- **Impact while open:** The documented baseline and the running configuration can drift apart silently.
-
-| Subject | Status | Observed | Expected | Evidence | Note |
-|---|---|---|---|---|---|
-| apiserver/cluster | **FAIL** | unset (platform default Intermediate) | explicit profile |  | The effective profile changes when the platform default changes on upgrade |
-
-**How to fix:** Set the profile you intend explicitly (Modern for PQC).
-Implementation: ocp-pqc-upgrades Step 4.
-
-```sh
-oc get apiserver cluster -o jsonpath='{.spec.tlsSecurityProfile}{"\n"}'
-```
-
-- **Disruption:** See PQC-TLS-01.
-- **Rollback:** See PQC-TLS-01.
-- **References:** NIST SP 800-53 Rev. 5 CM-2 (Baseline configuration); NIST SP 800-53 Rev. 5 CM-6 (Configuration settings)
-
-### PQC-PKI-03: No expired certificates in trust bundles
-
-Severity **low** · Category Public key infrastructure
-
-- **What is checked:** Certificates in the platform CA bundles whose notAfter date has passed.
-- **Why it matters:** Expired CA certificates should be removed so the trust bundle states only what is trusted. Operator-managed bundles prune them on rotation.
-- **Impact while open:** An inaccurate cryptographic inventory, and noise that hides real changes.
-
-| Subject | Status | Observed | Expected | Evidence | Note |
-|---|---|---|---|---|---|
-| openshift-config/etcd-ca-bundle | **FAIL** | 1 expired | no expired certificates |  |  |
-| openshift-config-managed/kube-apiserver-server-ca | **PASS** | none expired | no expired certificates |  |  |
-
-**How to fix:** Remove expired certificates from user-provided bundles; for operator-managed bundles, confirm the operator is healthy.
-Implementation: Not automated.
-
-- **Disruption:** None.
-- **Rollback:** Not applicable.
-- **References:** NIST SP 800-53 Rev. 5 SC-17 (Public key infrastructure certificates)
-
 ## Risk accepted
 
 | Finding | Reason | Approved by | Ticket | Expires |
 |---|---|---|---|---|
 | PQC-DAR-01:apiserver/cluster | Encryption at rest is scheduled for the next change window. | Test approver | TEST-1 | 2099-12-31 |
-
-## Checks passed
-
-| Control | Subject | Observed | Note |
-|---|---|---|---|
-| PQC-TLS-04 TLS 1.2 minimum (no TLS 1.0 or 1.1) | etcd | TLS 1.2 | Classical baseline met. Not PQC-ready: PQC needs TLS 1.3 only (PQC-TLS-01 to 03). |
-| PQC-TLS-04 TLS 1.2 minimum (no TLS 1.0 or 1.1) | kube-apiserver | TLS 1.2 | Classical baseline met. Not PQC-ready: PQC needs TLS 1.3 only (PQC-TLS-01 to 03). |
-| PQC-TLS-04 TLS 1.2 minimum (no TLS 1.0 or 1.1) | kube-controller-manager | TLS 1.2 | Classical baseline met. Not PQC-ready: PQC needs TLS 1.3 only (PQC-TLS-01 to 03). |
-| PQC-TLS-04 TLS 1.2 minimum (no TLS 1.0 or 1.1) | kube-scheduler | TLS 1.2 | Classical baseline met. Not PQC-ready: PQC needs TLS 1.3 only (PQC-TLS-01 to 03). |
-| PQC-TLS-04 TLS 1.2 minimum (no TLS 1.0 or 1.1) | kubelet/master | TLS 1.2 | Classical baseline met. Not PQC-ready: PQC needs TLS 1.3 only (PQC-TLS-01 to 03). |
-| PQC-TLS-04 TLS 1.2 minimum (no TLS 1.0 or 1.1) | kubelet/worker | TLS 1.2 | Classical baseline met. Not PQC-ready: PQC needs TLS 1.3 only (PQC-TLS-01 to 03). |
-| PQC-TLS-04 TLS 1.2 minimum (no TLS 1.0 or 1.1) | oauth-apiserver | TLS 1.2 | Classical baseline met. Not PQC-ready: PQC needs TLS 1.3 only (PQC-TLS-01 to 03). |
-| PQC-TLS-04 TLS 1.2 minimum (no TLS 1.0 or 1.1) | oauth-server | TLS 1.2 | Classical baseline met. Not PQC-ready: PQC needs TLS 1.3 only (PQC-TLS-01 to 03). |
-| PQC-TLS-04 TLS 1.2 minimum (no TLS 1.0 or 1.1) | openshift-apiserver | TLS 1.2 | Classical baseline met. Not PQC-ready: PQC needs TLS 1.3 only (PQC-TLS-01 to 03). |
-| PQC-PKI-02 Certificates meet classical minimum strength | openshift-config-managed/kube-apiserver-server-ca | 2 certificate(s), none weak |  |
-| PQC-PKI-02 Certificates meet classical minimum strength | openshift-config/etcd-ca-bundle | 1 certificate(s), none weak |  |
-| PQC-TLS-05 No weak TLS 1.2 cipher suites | etcd | 9 suites, none weak |  |
-| PQC-TLS-05 No weak TLS 1.2 cipher suites | kube-apiserver | 9 suites, none weak |  |
-| PQC-TLS-05 No weak TLS 1.2 cipher suites | kube-controller-manager | 9 suites, none weak |  |
-| PQC-TLS-05 No weak TLS 1.2 cipher suites | kube-scheduler | 9 suites, none weak |  |
-| PQC-TLS-05 No weak TLS 1.2 cipher suites | kubelet/master | 9 suites, none weak |  |
-| PQC-TLS-05 No weak TLS 1.2 cipher suites | kubelet/worker | 9 suites, none weak |  |
-| PQC-TLS-05 No weak TLS 1.2 cipher suites | oauth-apiserver | 9 suites, none weak |  |
-| PQC-TLS-05 No weak TLS 1.2 cipher suites | oauth-server | 9 suites, none weak |  |
-| PQC-TLS-05 No weak TLS 1.2 cipher suites | openshift-apiserver | 9 suites, none weak |  |
-| PQC-PKI-03 No expired certificates in trust bundles | openshift-config-managed/kube-apiserver-server-ca | none expired |  |
-| PQC-OPS-01 Cluster operators are settled | clusteroperators | 2 settled |  |
-| PQC-OPS-02 Custom MachineConfigPools carry their selector label | pool/master | label present |  |
-| PQC-OPS-02 Custom MachineConfigPools carry their selector label | pool/worker | label present |  |
-
-## Not applicable
-
-| Control | Reason |
-|---|---|
-| PQC-FIPS-01 pool/master | not required (require_fips: false) |
-| PQC-FIPS-01 pool/worker | not required (require_fips: false) |
-| PQC-KEX-02 cluster | only assessed when framework cnsa_2_0 is selected |
-| PQC-CFG-02 apiserver/cluster | StrictAllComponents |
 
 ## Readiness (not scored)
 

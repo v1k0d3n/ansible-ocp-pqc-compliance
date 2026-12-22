@@ -37,6 +37,23 @@ head -1 "$R/$B/poam.csv" | grep -q '^poam_id,weakness' || fail "poam header"
 [[ $(wc -l < "$R/$B/poam.csv") -gt 5 ]] || fail "poam rows"
 grep -q -i 'auths\|PULL-SECRET' -r "$R" && fail "pull secret material in reports"
 .venv/bin/python -c "import html.parser,sys; html.parser.HTMLParser().feed(open(sys.argv[1]).read())" "$R/$B/report.html"
+# Every in-page link lands on a section, and every control has one, in each scenario.
+for s in "$B" "$O" "$M"; do
+  .venv/bin/python - "$R/$s" <<'PY' || fail "report links or control sections ($s)"
+import json, re, sys
+d = sys.argv[1]
+html, md = open(d + "/report.html").read(), open(d + "/report.md").read()
+ids = set(re.findall(r'\bid="([^"]+)"', html))
+dead = sorted({h for h in re.findall(r'href="#([^"]*)"', html) if h not in ids})
+assert not dead, f"dead in-page links: {dead}"
+controls = json.load(open(d + "/findings.json"))["summary"]["controls"]
+assert controls, "no controls"
+missing = [c for c in controls if f'<details class="control" id="{c}"' not in html]
+assert not missing, f"html lacks sections: {missing}"
+missing = [c for c in controls if not re.search(rf"^### {re.escape(c)}: ", md, re.M)]
+assert not missing, f"md lacks sections: {missing}"
+PY
+done
 .venv/bin/ansible-playbook compare.yml -e pqc_report_dir="$R" -e pqc_compare_before="$B" -e pqc_compare_after="$M" >"$OUT/cmp.log" 2>&1 \
   || { cat "$OUT/cmp.log"; fail "compare"; }
 grep -q 'PQC-TLS-01:kube-apiserver' "$R/$M/changes-since-$B.md" || fail "compare lacks resolved TLS-01"
