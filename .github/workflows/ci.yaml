@@ -43,10 +43,19 @@ jobs:
           else
             PYTHON=python scripts/setup.sh --dev
           fi
+      - name: Install pinned tools (OPA, SHA-256 checked)
+        # setup.sh --dev already ran this on the latest job; running it again changes nothing.
+        run: .venv/bin/ansible-playbook tools.yml
+      - name: Rego policy
+        run: |
+          .venv/bin/python scripts/gen-policy-data.py --check
+          .venv/bin/opa check --strict policy
+          .venv/bin/opa fmt --fail --list policy
+          .venv/bin/opa test policy
       - name: Unit tests
         run: .venv/bin/pytest
       - name: Syntax check
-        run: .venv/bin/ansible-playbook --syntax-check access_check.yml audit.yml compare.yml score_cbom.yml
+        run: .venv/bin/ansible-playbook --syntax-check access_check.yml audit.yml compare.yml score_cbom.yml tools.yml
       - name: ansible-test sanity
         working-directory: collections/ansible_collections/v1k0d3n/ocp_pqc
         run: ../../../../.venv/bin/ansible-test sanity --venv --python ${{ matrix.python }}

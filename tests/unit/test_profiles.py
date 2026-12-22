@@ -173,4 +173,39 @@ def test_our_cbom_has_no_standalone_algorithms(bom5):
 
 def test_grouped_rows_cover_every_result(bom5):
     res = judge(bom5, "bsi-tr-02102", "2026-12-22")
-    assert sum(g["count"] for g in res["groups"]) == len(res["results"])
+    assert sum(g["uses"] for g in res["groups"]) == len(res["results"])
+    assert all(g["count"] == len(g["subjects"]) for g in res["groups"])
+
+
+def test_suites_and_groups_are_judged_per_tls_version(platform):
+    bom = bom_for(make_raw(ingress_min="VersionTLS11", ingress_ciphers=["ECDHE-RSA-AES128-SHA", "AES128-SHA"]),
+                  platform)
+    rows = [r for r in judge(bom, "bsi-tr-02102", "2026-12-22")["results"]
+            if r["subject"] == "ingress/default" and r["kind"] == "tls-suite"]
+    assert sorted((r["name"], r.get("version")) for r in rows) == [
+        ("TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA", "1.1"), ("TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA", "1.2"),
+        ("TLS_RSA_WITH_AES_128_CBC_SHA", "1.1"), ("TLS_RSA_WITH_AES_128_CBC_SHA", "1.2")]
+
+
+def test_dependency_order_does_not_change_results(bom5):
+    shuffled = copy.deepcopy(bom5)
+    for d in shuffled["dependencies"]:
+        d["dependsOn"] = list(reversed(d.get("dependsOn", [])))
+    shuffled["components"] = list(reversed(shuffled["components"]))
+    a, b = judge(bom5, "bsi-tr-02102", "2026-12-22"), judge(shuffled, "bsi-tr-02102", "2026-12-22")
+    assert a["results"] == b["results"]
+
+
+def test_vendor_cbom_with_only_keys_is_judged(platform):
+    """A vendor CBOM listing keys with no service or certificate around them."""
+    bom = bom_for(make_raw(bundles={"openshift-config/x": CERTS["rsa2048"]}), platform)
+    keys = [c for c in bom["components"] if c["cryptoProperties"]["assetType"] == "related-crypto-material"]
+    algs = {r["ref"] for k in keys for r in k["cryptoProperties"]["relatedCryptoMaterialProperties"].get(
+        "relatedCryptographicAssets", [])}
+    vendor = {"bomFormat": "CycloneDX", "specVersion": "1.7", "components": keys + [
+        c for c in bom["components"] if c["bom-ref"] in algs], "dependencies": []}
+    res = judge(vendor, "nist-ir-8547", "2026-12-22")
+    kinds = {(r["kind"], r["name"]) for r in res["results"]}
+    assert ("public-key", "RSA-2048") in kinds
+    assert not [r for r in res["results"] if r["kind"] == "algorithm" or r["subject"].startswith("algorithm ")], \
+        "a key's own algorithm must not be counted again as a standalone algorithm"

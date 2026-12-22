@@ -592,17 +592,17 @@ meeting the framework.
 
 | Profile | Worst result | Counts | Next change |
 |---|---|---|---|
-| [NIST IR 8547 transition to post-quantum cryptography](#profile-nist-ir-8547) | needs evidence | needs evidence: 9; approved: 20 | 2031-01-01: 20 → deprecated |
-| [U.S. federal PQC migration (OMB M-26-15, EO 14412)](#profile-us-federal) | needs evidence | needs evidence: 9; migrate by the deadline: 21; meets: 9 | 2030-01-03: 1 → past the deadline |
-| [BSI TR-02102 (Germany) cryptographic recommendations](#profile-bsi-tr-02102) | not recommended | not recommended: 37; needs review: 19; recommended: 77 | 2032-01-01: 47 → not recommended |
-| [EU PQC roadmap, high-risk use cases](#profile-eu-pqc-high-risk) | needs evidence | needs evidence: 9; transition due: 20 | 2031-01-01: 20 → not to be used alone |
+| [NIST IR 8547 transition to post-quantum cryptography](#profile-nist-ir-8547) | needs evidence | needs evidence: 9; approved: 21 | 2031-01-01: 21 → deprecated |
+| [U.S. federal PQC migration (OMB M-26-15, EO 14412)](#profile-us-federal) | needs evidence | needs evidence: 9; migrate by the deadline: 22; meets: 9 | 2030-01-03: 1 → past the deadline |
+| [BSI TR-02102 (Germany) cryptographic recommendations](#profile-bsi-tr-02102) | not recommended | not recommended: 40; needs review: 19; recommended: 77 | 2032-01-01: 47 → not recommended |
+| [EU PQC roadmap, high-risk use cases](#profile-eu-pqc-high-risk) | needs evidence | needs evidence: 9; transition due: 21 | 2031-01-01: 21 → not to be used alone |
 
 ### <a id="profile-nist-ir-8547"></a>NIST IR 8547 transition to post-quantum cryptography
 
 - Source: [NIST IR 8547](https://csrc.nist.gov/pubs/ir/8547/final) (Final, October 2026, checked 2026-12-22)
 - Binding: NIST guidance for NIST standards. "Deprecated" means usable with accepted risk; "disallowed" means no longer allowed under NIST standards and guidelines.
 - Applies to: Systems that follow NIST standards, including U.S. federal systems. Earlier federal deadlines apply to high value assets and high-impact systems (see the us-federal profile).
-- Coming changes: 2031-01-01: 20 → deprecated
+- Coming changes: 2031-01-01: 21 → deprecated
 
 | Result | Kind | Algorithm or item | Where | Next change | Source | Note |
 |---|---|---|---|---|---|---|
@@ -621,7 +621,7 @@ meeting the framework.
 - Source: [OMB M-26-15](https://www.whitehouse.gov/wp-content/uploads/2026/06/M-26-15-Execution-of-the-Migration-to-Post-Quantum-Cryptography.pdf) (June 24, 2026, checked 2026-12-22); [Executive Order 14412](https://www.whitehouse.gov/presidential-actions/2026/06/securing-the-nation-against-advanced-cryptographic-attacks/) (June 2026, checked 2026-12-22)
 - Binding: Mandatory for U.S. federal agencies. The key-establishment and signature deadlines apply to high value assets (HVAs), high-impact systems and other systems an agency prioritizes. Other systems complete migration by 2035. Does not apply to national security systems.
 - Applies to: U.S. federal HVAs and high-impact systems. Not national security systems.
-- Coming changes: 2030-01-03: 1 → past the deadline; 2031-01-01: 11 → past the deadline; 2032-01-01: 9 → past the deadline
+- Coming changes: 2030-01-03: 1 → past the deadline; 2031-01-01: 12 → past the deadline; 2032-01-01: 9 → past the deadline
 
 | Result | Kind | Algorithm or item | Where | Next change | Source | Note |
 |---|---|---|---|---|---|---|
@@ -675,7 +675,7 @@ meeting the framework.
 - Source: [A Coordinated Implementation Roadmap for the Transition to Post-Quantum Cryptography](https://digital-strategy.ec.europa.eu/en/library/coordinated-implementation-roadmap-transition-post-quantum-cryptography) (Part 1, version 1.1 (11.06.2025), checked 2026-12-22)
 - Binding: Coordinated roadmap of the EU Member States (NIS Cooperation Group), following Commission Recommendation (EU) 2024/1101. A recommendation, not law.
 - Applies to: Systems your risk assessment classes as high-risk under the roadmap.
-- Coming changes: 2031-01-01: 20 → not to be used alone
+- Coming changes: 2031-01-01: 21 → not to be used alone
 
 | Result | Kind | Algorithm or item | Where | Next change | Source | Note |
 |---|---|---|---|---|---|---|

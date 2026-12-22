@@ -119,7 +119,9 @@ class _Uses:
         self.items = {}
 
     def add(self, subject, kind, name, **facts):
-        key = (subject, kind, str(name))
+        # A suite or group is judged once per TLS version it is used in.
+        version = facts.get("version") if kind in ("tls-suite", "key-exchange") else None
+        key = (subject, kind, str(name), version)
         if key not in self.items:
             use = {"subject": subject, "kind": kind, "name": name}
             use.update({k: v for k, v in facts.items() if v is not None})
@@ -190,7 +192,7 @@ def extract_uses(bom):
     for svc in services:
         subject = svc.get("name") or svc.get("bom-ref")
         tls_versions = []
-        for ref in deps.get(svc.get("bom-ref"), []):
+        for ref in sorted(deps.get(svc.get("bom-ref"), [])):
             comp = comps.get(ref)
             if not comp:
                 continue
@@ -234,37 +236,46 @@ def extract_uses(bom):
         if key in comps:
             public_key(subject, key, "certificate")
 
-    # Algorithms nothing above reached (vendor CBOMs without services or
-    # certificates). Anything a service, protocol, certificate or key depends
-    # on, directly or through other components, counts as reached.
-    stack = [s.get("bom-ref") for s in services] + [r for r, c in comps.items() if (
-        c.get("cryptoProperties") or {}).get("assetType") in ("protocol", "certificate", "related-crypto-material")]
-    for r, c in comps.items():
-        cp = c.get("cryptoProperties") or {}
-        for section in cp.values():
-            if isinstance(section, dict):
-                stack += [x.get("ref") for x in section.get("relatedCryptographicAssets") or []]
-                stack += [a for su in section.get("cipherSuites") or [] for a in su.get("algorithms") or []]
-    visited = set()
-    while stack:
-        r = stack.pop()
-        if r in visited:
-            continue
-        visited.add(r)
-        stack += deps.get(r, [])
-    reached |= visited
+    # What nothing above judged (vendor CBOMs without services or
+    # certificates). A component is covered when something judged reaches
+    # it: through dependencies, related assets or cipher suite algorithms.
+    graph = _graph(bom, comps, deps)
+    covered = _closure(graph, [s.get("bom-ref") for s in services] + sorted(reached))
     for ref, comp in sorted(comps.items()):
         cp = comp.get("cryptoProperties") or {}
-        if cp.get("assetType") == "algorithm" and ref not in reached:
+        rcm = cp.get("relatedCryptoMaterialProperties") or {}
+        if cp.get("assetType") == "related-crypto-material" and rcm.get("type") == "public-key" and ref not in covered:
+            public_key("key %s" % (comp.get("name") or ref), ref, "standalone key")
+    covered = _closure(graph, sorted(covered | reached))
+    for ref, comp in sorted(comps.items()):
+        cp = comp.get("cryptoProperties") or {}
+        if cp.get("assetType") == "algorithm" and ref not in covered:
             f = alg(ref)
             kind = STANDALONE_KIND.get(f.get("primitive"), "algorithm")
             uses.add("algorithm %s" % (comp.get("name") or ref), kind, f["name"], source="standalone algorithm",
                      **_strip(f))
-        elif cp.get("assetType") == "related-crypto-material" and ref not in reached:
-            rcm = cp.get("relatedCryptoMaterialProperties") or {}
-            if rcm.get("type") == "public-key":
-                public_key("key %s" % (comp.get("name") or ref), ref, "standalone key")
-    return sorted(uses.items.values(), key=lambda u: (u["subject"], u["kind"], str(u["name"])))
+    return sorted(uses.items.values(), key=lambda u: (u["subject"], u["kind"], str(u["name"]), u.get("version") or ""))
+
+
+def _graph(bom, comps, deps):
+    """ref -> refs it points to (dependencies, related assets, suite algorithms)."""
+    graph = {r: set(d) for r, d in deps.items()}
+    for r, c in comps.items():
+        for section in (c.get("cryptoProperties") or {}).values():
+            if isinstance(section, dict):
+                graph.setdefault(r, set()).update(x.get("ref") for x in section.get("relatedCryptographicAssets") or [])
+                graph[r].update(a for su in section.get("cipherSuites") or [] for a in su.get("algorithms") or [])
+    return graph
+
+
+def _closure(graph, roots):
+    seen, stack = set(), [r for r in roots if r]
+    while stack:
+        r = stack.pop()
+        if r not in seen:
+            seen.add(r)
+            stack += [x for x in graph.get(r, ()) if x]
+    return seen
 
 
 def _strip(facts):
@@ -326,6 +337,8 @@ def judge(profile, uses, on):
                      if (not use.get("unknown") or (r.get("match") or {}).get("unknown") is True)
                      and _matches(r.get("match") or {}, use)), None)
         res = {"subject": use["subject"], "kind": use["kind"], "name": use["name"]}
+        if use["kind"] in ("tls-suite", "key-exchange") and use.get("version"):
+            res["version"] = use["version"]
         if rule is None:
             if use.get("unknown"):
                 res.update(verdict="unknown", note=_sentence(use.get("unknown_detail") or "Evidence missing"))
@@ -342,7 +355,8 @@ def judge(profile, uses, on):
                                "label": labels.get(nxt["verdict"], nxt["verdict"])}
         res["label"] = labels.get(res["verdict"], res["verdict"].replace("_", " "))
         results.append(res)
-    results.sort(key=lambda r: (VERDICTS.index(r["verdict"]), r["subject"], r["kind"], str(r["name"])))
+    results.sort(key=lambda r: (VERDICTS.index(r["verdict"]), r["subject"], r["kind"], str(r["name"]),
+                                r.get("version") or ""))
     summary = {v: sum(1 for r in results if r["verdict"] == v) for v in VERDICTS}
     worst = next((v for v in VERDICTS if summary[v]), "not_judged")
     upcoming = sorted({(r["next"]["date"], r["next"]["verdict"]) for r in results if r.get("next")})
@@ -370,6 +384,7 @@ def _group(results):
         row.setdefault("subjects", []).append(r["subject"])
     out = list(rows.values())
     for row in out:
+        row["uses"] = len(row["subjects"])  # one per subject and TLS version
         row["subjects"] = sorted(set(row["subjects"]))
         row["count"] = len(row["subjects"])
     out.sort(key=lambda g: (VERDICTS.index(g["verdict"]), g["kind"], str(g["name"])))

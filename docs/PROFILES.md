@@ -75,4 +75,5 @@ reference to a component it does not define is refused.
 3. Rules are checked in order; the first match decides. `from` is the first
    day a verdict applies ("after 2030" means `from: "2031-01-01"`).
 4. Add a test in `tests/unit/test_profiles.py` for each date boundary.
-5. Run `just check`.
+5. Run `just policy-data` so the Rego policy ([POLICY.md](POLICY.md)) gets the change.
+6. Run `just check`.

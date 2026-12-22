@@ -139,6 +139,7 @@ and rollback, use [ocp-pqc-upgrades](https://github.com/v1k0d3n/ocp-pqc-upgrades
 | Understand statuses, accept a risk, compare runs | [docs/REPORTS.md](docs/REPORTS.md) |
 | See every control and its references | [docs/CONTROLS.md](docs/CONTROLS.md) |
 | Choose framework profiles, score a vendor's CBOM | [docs/PROFILES.md](docs/PROFILES.md) |
+| Gate a pipeline on a CBOM with OPA (Rego) | [docs/POLICY.md](docs/POLICY.md) |
 | Measure what endpoints actually accept (opt-in) | [docs/MEASURE.md](docs/MEASURE.md) |
 | Recover from a change that went wrong | [docs/BREAK-GLASS.md](docs/BREAK-GLASS.md) |
 | Confirm a result with `openssl` on a node | [docs/VERIFY.md](docs/VERIFY.md) |

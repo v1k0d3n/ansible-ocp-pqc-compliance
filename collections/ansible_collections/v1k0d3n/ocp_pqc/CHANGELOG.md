@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- Rego policy for OPA (`policy/`, see docs/POLICY.md): judges
+  any CycloneDX CBOM against the same dated profiles as the audit, with
+  `summary`, `deny` and `warn` for pipelines. Tests compare it with the
+  Python engine on every test CBOM, profile and deadline date.
+- `tools.yml` (`just tools`, also run by `just setup-dev`) installs pinned
+  OPA into `.venv/bin` after checking its SHA-256. `just doctor` reports it.
+- Profiles judge a cipher suite or group once per TLS version it is used in,
+  and judge public keys listed without a service or certificate. Grouped
+  rows give `uses` next to `count` (subjects). Results no longer depend on
+  the order of the CBOM.
+
 - Opt-in handshake measurement: `just audit-measure` (`pqc_measure: true`).
   The controller reads what each endpoint accepts: no login and no completed
   handshake.

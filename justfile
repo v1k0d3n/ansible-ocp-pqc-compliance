@@ -147,11 +147,25 @@ sanity: _venv
 public-safe:
     scripts/check-public-safe.sh
 
+# Rego policy: compile, format, unit tests, data current (needs: just tools)
+[group('develop')]
+policy-test: _venv
+    @[[ -x {{ venv }}/opa ]] || { echo "No .venv/bin/opa. Run: just tools"; exit 1; }
+    {{ venv }}/python scripts/gen-policy-data.py --check
+    {{ venv }}/opa check --strict policy
+    {{ venv }}/opa fmt --fail --list policy >/dev/null || { echo "Run: .venv/bin/opa fmt -w policy"; exit 1; }
+    {{ venv }}/opa test policy
+
+# Regenerate policy/data.json after a profile or registry change
+[group('develop')]
+policy-data: _venv
+    {{ venv }}/python scripts/gen-policy-data.py
+
 # Everything CI runs
 [group('develop')]
-check: public-safe test lint
+check: public-safe test lint policy-test
     {{ venv }}/python scripts/gen-controls-doc.py --check
-    {{ play }} --syntax-check access_check.yml audit.yml compare.yml score_cbom.yml
+    {{ play }} --syntax-check access_check.yml audit.yml compare.yml score_cbom.yml tools.yml
 
 # Regenerate docs/sample/ and the README screenshots from synthetic data
 [group('develop')]
@@ -162,6 +176,11 @@ sample: _venv
 [group('develop')]
 setup-dev:
     scripts/setup.sh --dev
+
+# Install pinned developer tools (OPA) into .venv/bin, SHA-256 checked
+[group('develop')]
+tools: _venv
+    {{ play }} tools.yml
 
 [private]
 _venv:

@@ -1,0 +1,1334 @@
+{
+ "ocp_pqc_registry": {
+  "curve_strength": {
+   "Curve25519": 128,
+   "Curve448": 224,
+   "Ed25519": 128,
+   "Ed448": 224,
+   "P-256": 128,
+   "P-384": 192,
+   "P-521": 256,
+   "brainpoolP256r1": 128,
+   "brainpoolP384r1": 192,
+   "brainpoolP512r1": 256,
+   "secp256r1": 128,
+   "secp384r1": 192,
+   "secp521r1": 256
+  },
+  "default_profiles": [
+   "nist-ir-8547",
+   "us-federal",
+   "bsi-tr-02102",
+   "eu-pqc-high-risk"
+  ],
+  "generated_from": "scripts/gen-policy-data.py (do not edit by hand)",
+  "groups": {
+   "brainpoolp256r1tls13": {
+    "curve": "brainpoolP256r1",
+    "family": "ECDH",
+    "hybrid": false,
+    "pq": false,
+    "primitive": "key-agree",
+    "quantum_vulnerable": true,
+    "strength": 128
+   },
+   "brainpoolp384r1tls13": {
+    "curve": "brainpoolP384r1",
+    "family": "ECDH",
+    "hybrid": false,
+    "pq": false,
+    "primitive": "key-agree",
+    "quantum_vulnerable": true,
+    "strength": 192
+   },
+   "brainpoolp512r1tls13": {
+    "curve": "brainpoolP512r1",
+    "family": "ECDH",
+    "hybrid": false,
+    "pq": false,
+    "primitive": "key-agree",
+    "quantum_vulnerable": true,
+    "strength": 256
+   },
+   "ffdhe2048": {
+    "family": "FFDH",
+    "hybrid": false,
+    "param": "2048",
+    "pq": false,
+    "primitive": "key-agree",
+    "quantum_vulnerable": true,
+    "size": 2048,
+    "strength": 112
+   },
+   "ffdhe3072": {
+    "family": "FFDH",
+    "hybrid": false,
+    "param": "3072",
+    "pq": false,
+    "primitive": "key-agree",
+    "quantum_vulnerable": true,
+    "size": 3072,
+    "strength": 128
+   },
+   "ffdhe4096": {
+    "family": "FFDH",
+    "hybrid": false,
+    "param": "4096",
+    "pq": false,
+    "primitive": "key-agree",
+    "quantum_vulnerable": true,
+    "size": 4096
+   },
+   "mlkem1024": {
+    "family": "ML-KEM",
+    "hybrid": false,
+    "param": "1024",
+    "pq": true,
+    "primitive": "kem",
+    "quantum_vulnerable": false,
+    "size": 1024
+   },
+   "mlkem512": {
+    "family": "ML-KEM",
+    "hybrid": false,
+    "param": "512",
+    "pq": true,
+    "primitive": "kem",
+    "quantum_vulnerable": false,
+    "size": 512
+   },
+   "mlkem768": {
+    "family": "ML-KEM",
+    "hybrid": false,
+    "param": "768",
+    "pq": true,
+    "primitive": "kem",
+    "quantum_vulnerable": false,
+    "size": 768
+   },
+   "p-256": {
+    "curve": "P-256",
+    "family": "ECDH",
+    "hybrid": false,
+    "pq": false,
+    "primitive": "key-agree",
+    "quantum_vulnerable": true,
+    "strength": 128
+   },
+   "p-384": {
+    "curve": "P-384",
+    "family": "ECDH",
+    "hybrid": false,
+    "pq": false,
+    "primitive": "key-agree",
+    "quantum_vulnerable": true,
+    "strength": 192
+   },
+   "p-521": {
+    "curve": "P-521",
+    "family": "ECDH",
+    "hybrid": false,
+    "pq": false,
+    "primitive": "key-agree",
+    "quantum_vulnerable": true,
+    "strength": 256
+   },
+   "prime256v1": {
+    "curve": "P-256",
+    "family": "ECDH",
+    "hybrid": false,
+    "pq": false,
+    "primitive": "key-agree",
+    "quantum_vulnerable": true,
+    "strength": 128
+   },
+   "secp256r1": {
+    "curve": "P-256",
+    "family": "ECDH",
+    "hybrid": false,
+    "pq": false,
+    "primitive": "key-agree",
+    "quantum_vulnerable": true,
+    "strength": 128
+   },
+   "secp256r1mlkem768": {
+    "components": [
+     "ML-KEM-768",
+     "ECDH P-256"
+    ],
+    "hybrid": true,
+    "pq": true,
+    "primitive": "combiner",
+    "quantum_vulnerable": false
+   },
+   "secp384r1": {
+    "curve": "P-384",
+    "family": "ECDH",
+    "hybrid": false,
+    "pq": false,
+    "primitive": "key-agree",
+    "quantum_vulnerable": true,
+    "strength": 192
+   },
+   "secp384r1mlkem1024": {
+    "components": [
+     "ML-KEM-1024",
+     "ECDH P-384"
+    ],
+    "hybrid": true,
+    "pq": true,
+    "primitive": "combiner",
+    "quantum_vulnerable": false
+   },
+   "secp521r1": {
+    "curve": "P-521",
+    "family": "ECDH",
+    "hybrid": false,
+    "pq": false,
+    "primitive": "key-agree",
+    "quantum_vulnerable": true,
+    "strength": 256
+   },
+   "x25519": {
+    "curve": "Curve25519",
+    "family": "ECDH",
+    "hybrid": false,
+    "pq": false,
+    "primitive": "key-agree",
+    "quantum_vulnerable": true,
+    "strength": 128
+   },
+   "x25519mlkem768": {
+    "components": [
+     "ML-KEM-768",
+     "X25519"
+    ],
+    "hybrid": true,
+    "pq": true,
+    "primitive": "combiner",
+    "quantum_vulnerable": false
+   },
+   "x448": {
+    "curve": "Curve448",
+    "family": "ECDH",
+    "hybrid": false,
+    "pq": false,
+    "primitive": "key-agree",
+    "quantum_vulnerable": true,
+    "strength": 224
+   }
+  },
+  "kex_facts": {
+   "ffdhe": {
+    "family": "FFDH",
+    "hybrid": false,
+    "name": "DHE",
+    "pq": false,
+    "primitive": "key-agree",
+    "quantum_vulnerable": true
+   },
+   "rsa-kt": {
+    "family": "RSAES-PKCS1",
+    "hybrid": false,
+    "name": "RSA key transport",
+    "pq": false,
+    "primitive": "pke",
+    "quantum_vulnerable": true
+   }
+  },
+  "pq_families": [
+   "Classic-McEliece",
+   "FrodoKEM",
+   "HQC",
+   "LMS",
+   "ML-DSA",
+   "ML-KEM",
+   "SLH-DSA",
+   "XMSS"
+  ],
+  "pq_name_prefixes": [
+   "ML-KEM",
+   "ML-DSA",
+   "SLH-DSA",
+   "LMS",
+   "HSS",
+   "XMSS",
+   "HQC"
+  ],
+  "profiles": [
+   {
+    "applies_to": "Systems that follow BSI recommendations.",
+    "binding": "Technical guideline from Germany's Federal Office for Information Security (BSI). Recommendations, not law; often required by German federal and regulated-sector contracts.",
+    "documents": [
+     {
+      "checked": "2026-12-22",
+      "name": "BSI TR-02102-1 (Cryptographic Mechanisms, Recommendations and Key Lengths)",
+      "url": "https://www.bsi.bund.de/EN/Themen/Unternehmen-und-Organisationen/Standards-und-Zertifizierung/Technische-Richtlinien/TR-nach-Thema-sortiert/tr02102/tr02102_node.html",
+      "version": "2026-01 (January 23, 2026)"
+     },
+     {
+      "checked": "2026-12-22",
+      "name": "BSI TR-02102-2 (Use of TLS)",
+      "url": "https://www.bsi.bund.de/EN/Themen/Unternehmen-und-Organisationen/Standards-und-Zertifizierung/Technische-Richtlinien/TR-nach-Thema-sortiert/tr02102/tr02102_node.html",
+      "version": "2026-01"
+     }
+    ],
+    "id": "bsi-tr-02102",
+    "kinds": [
+     "tls-version",
+     "tls-suite",
+     "key-exchange",
+     "certificate-signature",
+     "public-key"
+    ],
+    "labels": {
+     "allowed": "recommended",
+     "deprecated": "recommended until the date shown",
+     "disallowed": "not recommended",
+     "unknown": "needs review"
+    },
+    "rules": [
+     {
+      "id": "tls13",
+      "match": {
+       "kind": "tls-version",
+       "version": "1.3"
+      },
+      "ref": "TR-02102-2 Section 3.2, Table 2",
+      "verdicts": [
+       {
+        "verdict": "allowed"
+       }
+      ]
+     },
+     {
+      "id": "tls12",
+      "match": {
+       "kind": "tls-version",
+       "version": "1.2"
+      },
+      "note": "TLS 1.2 is recommended only until the end of 2031.",
+      "ref": "TR-02102-2 Section 3.2, Table 2",
+      "verdicts": [
+       {
+        "verdict": "allowed"
+       },
+       {
+        "from": "2032-01-01",
+        "verdict": "disallowed"
+       }
+      ]
+     },
+     {
+      "id": "tls-old",
+      "match": {
+       "kind": "tls-version"
+      },
+      "note": "TLS 1.0 and 1.1 are not recommended.",
+      "ref": "TR-02102-2 Section 3.2",
+      "verdicts": [
+       {
+        "verdict": "disallowed"
+       }
+      ]
+     },
+     {
+      "id": "tls13-suites",
+      "match": {
+       "kind": "tls-suite",
+       "name": [
+        "TLS_AES_128_GCM_SHA256",
+        "TLS_AES_256_GCM_SHA384",
+        "TLS_AES_128_CCM_SHA256"
+       ],
+       "version": "1.3"
+      },
+      "ref": "TR-02102-2 Section 3.4.4, Table 13",
+      "verdicts": [
+       {
+        "verdict": "allowed"
+       }
+      ]
+     },
+     {
+      "id": "tls13-other-suites",
+      "match": {
+       "kind": "tls-suite",
+       "version": "1.3"
+      },
+      "note": "Not in BSI's list (TLS_CHACHA20_POLY1305_SHA256 is not listed).",
+      "ref": "TR-02102-2 Section 3.4.4, Table 13",
+      "verdicts": [
+       {
+        "verdict": "disallowed"
+       }
+      ]
+     },
+     {
+      "id": "tls12-ecdhe-suites",
+      "match": {
+       "kind": "tls-suite",
+       "name": [
+        "TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA256",
+        "TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA384",
+        "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256",
+        "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384",
+        "TLS_ECDHE_ECDSA_WITH_AES_128_CCM",
+        "TLS_ECDHE_ECDSA_WITH_AES_256_CCM",
+        "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256",
+        "TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA384",
+        "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256",
+        "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384"
+       ],
+       "version": "1.2"
+      },
+      "note": "CBC suites only with the Encrypt-then-MAC extension (not checked here).",
+      "ref": "TR-02102-2 Section 3.3.1.1, Table 3",
+      "verdicts": [
+       {
+        "verdict": "allowed"
+       },
+       {
+        "from": "2032-01-01",
+        "verdict": "disallowed"
+       }
+      ]
+     },
+     {
+      "id": "tls12-dhe-suites",
+      "match": {
+       "kind": "tls-suite",
+       "name": [
+        "TLS_DHE_DSS_WITH_AES_128_CBC_SHA256",
+        "TLS_DHE_DSS_WITH_AES_256_CBC_SHA256",
+        "TLS_DHE_DSS_WITH_AES_128_GCM_SHA256",
+        "TLS_DHE_DSS_WITH_AES_256_GCM_SHA384",
+        "TLS_DHE_RSA_WITH_AES_128_CBC_SHA256",
+        "TLS_DHE_RSA_WITH_AES_256_CBC_SHA256",
+        "TLS_DHE_RSA_WITH_AES_128_GCM_SHA256",
+        "TLS_DHE_RSA_WITH_AES_256_GCM_SHA384",
+        "TLS_DHE_RSA_WITH_AES_128_CCM",
+        "TLS_DHE_RSA_WITH_AES_256_CCM"
+       ],
+       "version": "1.2"
+      },
+      "ref": "TR-02102-2 Section 3.3.1.1, Table 3",
+      "verdicts": [
+       {
+        "verdict": "allowed"
+       },
+       {
+        "from": "2030-01-01",
+        "verdict": "disallowed"
+       }
+      ]
+     },
+     {
+      "id": "tls-other-suites",
+      "match": {
+       "kind": "tls-suite"
+      },
+      "note": "Not in BSI's lists (for example ChaCha20, SHA-1 MAC, RSA key transport or 3DES suites).",
+      "ref": "TR-02102-2 Section 3.3.1, Tables 3 to 5",
+      "verdicts": [
+       {
+        "verdict": "disallowed"
+       }
+      ]
+     },
+     {
+      "id": "hybrid-intended",
+      "match": {
+       "kind": "key-exchange",
+       "name": [
+        "SecP256r1MLKEM768",
+        "SecP384r1MLKEM1024"
+       ]
+      },
+      "note": "BSI intends to recommend this hybrid once its RFC is adopted. Until then it is not in BSI's list; review with your assessor.",
+      "ref": "TR-02102-2 Section 3.4.2, note to Table 10",
+      "verdicts": [
+       {
+        "verdict": "unknown"
+       }
+      ]
+     },
+     {
+      "id": "listed-classical-groups",
+      "match": {
+       "kind": "key-exchange",
+       "name": [
+        "secp256r1",
+        "secp384r1",
+        "secp521r1",
+        "brainpoolP256r1",
+        "brainpoolP384r1",
+        "brainpoolP512r1",
+        "brainpoolP256r1tls13",
+        "brainpoolP384r1tls13",
+        "brainpoolP512r1tls13",
+        "ffdhe3072",
+        "ffdhe4096"
+       ]
+      },
+      "note": "Classical key agreement alone is recommended only until the end of 2031 (very high protection needs: transition by the end of 2030).",
+      "ref": "TR-02102-2 Tables 6 and 10; TR-02102-1 Section 2.1",
+      "verdicts": [
+       {
+        "verdict": "allowed"
+       },
+       {
+        "from": "2032-01-01",
+        "verdict": "disallowed"
+       }
+      ]
+     },
+     {
+      "id": "curve-not-recorded",
+      "match": {
+       "kind": "key-exchange",
+       "name": "ECDHE (curve not recorded)"
+      },
+      "note": "BSI lists some curves and not others; the curve is not in the evidence.",
+      "ref": "TR-02102-2 Table 6",
+      "verdicts": [
+       {
+        "verdict": "unknown"
+       }
+      ]
+     },
+     {
+      "id": "unlisted-groups",
+      "match": {
+       "kind": "key-exchange"
+      },
+      "note": "Not in BSI's list. X25519 and X25519MLKEM768 are not listed; neither is RSA key transport or DHE with an unlisted group.",
+      "ref": "TR-02102-2 Tables 6 and 10",
+      "verdicts": [
+       {
+        "verdict": "disallowed"
+       }
+      ]
+     },
+     {
+      "id": "pq-signature",
+      "match": {
+       "kind": "certificate-signature",
+       "pq": true
+      },
+      "note": "BSI recommends post-quantum signatures in combination with a classical one; TR-02102-2 does not yet list them for TLS certificates.",
+      "ref": "TR-02102-1 Sections 2.1 and 5.3.4; TR-02102-2 Table 12",
+      "verdicts": [
+       {
+        "verdict": "unknown"
+       }
+      ]
+     },
+     {
+      "id": "rsa-pkcs1-signature",
+      "match": {
+       "family": "RSASSA-PKCS1",
+       "kind": "certificate-signature"
+      },
+      "note": "RSA with PKCS#1 v1.5 padding (sha256WithRSAEncryption and similar) was recommended only up to 2025.",
+      "ref": "TR-02102-2 Table 12 and note; TR-02102-1 Table 5.4",
+      "verdicts": [
+       {
+        "verdict": "disallowed"
+       }
+      ]
+     },
+     {
+      "id": "rsa-pss-ecdsa-signature",
+      "match": {
+       "family": [
+        "RSASSA-PSS",
+        "ECDSA"
+       ],
+       "kind": "certificate-signature"
+      },
+      "note": "Classical signatures are recommended until the end of 2035. ECDSA with SHA-1 is not listed.",
+      "ref": "TR-02102-2 Table 12; TR-02102-1 Section 2.1",
+      "verdicts": [
+       {
+        "verdict": "allowed"
+       },
+       {
+        "from": "2036-01-01",
+        "verdict": "disallowed"
+       }
+      ]
+     },
+     {
+      "id": "other-signatures",
+      "match": {
+       "kind": "certificate-signature"
+      },
+      "note": "Not in BSI's list (for example Ed25519 or SHA-1 signatures).",
+      "ref": "TR-02102-2 Table 12",
+      "verdicts": [
+       {
+        "verdict": "disallowed"
+       }
+      ]
+     },
+     {
+      "id": "pq-key",
+      "match": {
+       "kind": "public-key",
+       "pq": true
+      },
+      "note": "Recommended in combination with a classical signature; check how it is used.",
+      "ref": "TR-02102-1 Sections 2.1 and 5.3.4",
+      "verdicts": [
+       {
+        "verdict": "unknown"
+       }
+      ]
+     },
+     {
+      "id": "rsa-3000",
+      "match": {
+       "kind": "public-key",
+       "name": "RSA*",
+       "size_gte": 3000
+      },
+      "note": "RSA modulus of at least 3000 bits; signatures recommended until the end of 2035.",
+      "ref": "TR-02102-1 Section 5.3.1; TR-02102-2 Table 14",
+      "verdicts": [
+       {
+        "verdict": "allowed"
+       },
+       {
+        "from": "2036-01-01",
+        "verdict": "disallowed"
+       }
+      ]
+     },
+     {
+      "id": "rsa-small",
+      "match": {
+       "kind": "public-key",
+       "name": "RSA*"
+      },
+      "note": "RSA keys must be at least 3000 bits (required since 2023).",
+      "ref": "TR-02102-1 Section 5.3.1; TR-02102-2 Table 14",
+      "verdicts": [
+       {
+        "verdict": "disallowed"
+       }
+      ]
+     },
+     {
+      "id": "ec-listed-curves",
+      "match": {
+       "curve": [
+        "P-256",
+        "P-384",
+        "P-521",
+        "brainpoolP256r1",
+        "brainpoolP384r1",
+        "brainpoolP512r1"
+       ],
+       "family": "ECDSA",
+       "kind": "public-key"
+      },
+      "note": "Brainpool curves are preferred; the NIST P curves may be used when they are not available.",
+      "ref": "TR-02102-2 Section 3.6.2 and Table 14; TR-02102-1 Table B.3",
+      "verdicts": [
+       {
+        "verdict": "allowed"
+       },
+       {
+        "from": "2036-01-01",
+        "verdict": "disallowed"
+       }
+      ]
+     },
+     {
+      "id": "dsa-3000",
+      "match": {
+       "family": "DSA",
+       "kind": "public-key",
+       "size_gte": 3000
+      },
+      "note": "DSA (at least 3000 bits) is recommended only until 2029.",
+      "ref": "TR-02102-2 Table 14; TR-02102-1 Table 5.3, note 1",
+      "verdicts": [
+       {
+        "verdict": "allowed"
+       },
+       {
+        "from": "2030-01-01",
+        "verdict": "disallowed"
+       }
+      ]
+     },
+     {
+      "id": "other-keys",
+      "match": {
+       "kind": "public-key"
+      },
+      "note": "Not in BSI's lists (for example Ed25519, DSA, or an unlisted curve).",
+      "ref": "TR-02102-2 Section 3.6; TR-02102-1 Section 5.3",
+      "verdicts": [
+       {
+        "verdict": "disallowed"
+       }
+      ]
+     }
+    ],
+    "title": "BSI TR-02102 (Germany) cryptographic recommendations"
+   },
+   {
+    "applies_to": "Systems your risk assessment classes as high-risk under the roadmap.",
+    "binding": "Coordinated roadmap of the EU Member States (NIS Cooperation Group), following Commission Recommendation (EU) 2024/1101. A recommendation, not law.",
+    "documents": [
+     {
+      "checked": "2026-12-22",
+      "name": "A Coordinated Implementation Roadmap for the Transition to Post-Quantum Cryptography",
+      "url": "https://digital-strategy.ec.europa.eu/en/library/coordinated-implementation-roadmap-transition-post-quantum-cryptography",
+      "version": "Part 1, version 1.1 (11.06.2025)"
+     }
+    ],
+    "id": "eu-pqc-high-risk",
+    "kinds": [
+     "key-exchange",
+     "certificate-signature",
+     "public-key"
+    ],
+    "labels": {
+     "allowed": "meets",
+     "deprecated": "transition due",
+     "disallowed": "not to be used alone",
+     "unknown": "needs evidence"
+    },
+    "rules": [
+     {
+      "id": "pq-or-hybrid-key-exchange",
+      "match": {
+       "kind": "key-exchange",
+       "pq": true
+      },
+      "note": "Post-quantum, or a hybrid that includes PQC.",
+      "ref": "Roadmap Section 4.1 (standardised hybrid solutions recommended where feasible)",
+      "verdicts": [
+       {
+        "verdict": "allowed"
+       }
+      ]
+     },
+     {
+      "id": "quantum-vulnerable-key-exchange",
+      "match": {
+       "kind": "key-exchange",
+       "quantum_vulnerable": true
+      },
+      "note": "Quantum-vulnerable public-key mechanisms shall not be used stand-alone after the end of 2030 for high-risk use cases. A server that also offers this group lets clients use it stand-alone.",
+      "ref": "Roadmap Section 4.1; Section 4.2, Milestone 2 (31.12.2030)",
+      "verdicts": [
+       {
+        "verdict": "deprecated"
+       },
+       {
+        "from": "2031-01-01",
+        "verdict": "disallowed"
+       }
+      ]
+     },
+     {
+      "id": "pq-signature",
+      "match": {
+       "kind": [
+        "certificate-signature",
+        "public-key"
+       ],
+       "pq": true
+      },
+      "ref": "Roadmap Section 4.1",
+      "verdicts": [
+       {
+        "verdict": "allowed"
+       }
+      ]
+     },
+     {
+      "id": "quantum-vulnerable-signature",
+      "match": {
+       "kind": [
+        "certificate-signature",
+        "public-key"
+       ],
+       "quantum_vulnerable": true
+      },
+      "note": "Quantum-vulnerable public-key mechanisms shall not be used stand-alone after the end of 2030 for high-risk use cases.",
+      "ref": "Roadmap Section 4.1; Section 4.2, Milestone 2 (31.12.2030)",
+      "verdicts": [
+       {
+        "verdict": "deprecated"
+       },
+       {
+        "from": "2031-01-01",
+        "verdict": "disallowed"
+       }
+      ]
+     }
+    ],
+    "title": "EU PQC roadmap, high-risk use cases"
+   },
+   {
+    "applies_to": "Systems your risk assessment classes as medium-risk under the roadmap.",
+    "binding": "Coordinated roadmap of the EU Member States (NIS Cooperation Group), following Commission Recommendation (EU) 2024/1101. A recommendation, not law.",
+    "documents": [
+     {
+      "checked": "2026-12-22",
+      "name": "A Coordinated Implementation Roadmap for the Transition to Post-Quantum Cryptography",
+      "url": "https://digital-strategy.ec.europa.eu/en/library/coordinated-implementation-roadmap-transition-post-quantum-cryptography",
+      "version": "Part 1, version 1.1 (11.06.2025)"
+     }
+    ],
+    "id": "eu-pqc-medium-risk",
+    "kinds": [
+     "key-exchange",
+     "certificate-signature",
+     "public-key"
+    ],
+    "labels": {
+     "allowed": "meets",
+     "deprecated": "transition due",
+     "disallowed": "not to be used alone",
+     "unknown": "needs evidence"
+    },
+    "rules": [
+     {
+      "id": "pq-or-hybrid-key-exchange",
+      "match": {
+       "kind": "key-exchange",
+       "pq": true
+      },
+      "note": "Post-quantum, or a hybrid that includes PQC.",
+      "ref": "Roadmap Section 4.1 (standardised hybrid solutions recommended where feasible)",
+      "verdicts": [
+       {
+        "verdict": "allowed"
+       }
+      ]
+     },
+     {
+      "id": "quantum-vulnerable-key-exchange",
+      "match": {
+       "kind": "key-exchange",
+       "quantum_vulnerable": true
+      },
+      "note": "Quantum-vulnerable public-key mechanisms shall not be used stand-alone after the end of 2035 for medium-risk use cases. A server that also offers this group lets clients use it stand-alone.",
+      "ref": "Roadmap Section 4.1; Section 4.2, Milestone 3 (31.12.2035)",
+      "verdicts": [
+       {
+        "verdict": "deprecated"
+       },
+       {
+        "from": "2036-01-01",
+        "verdict": "disallowed"
+       }
+      ]
+     },
+     {
+      "id": "pq-signature",
+      "match": {
+       "kind": [
+        "certificate-signature",
+        "public-key"
+       ],
+       "pq": true
+      },
+      "ref": "Roadmap Section 4.1",
+      "verdicts": [
+       {
+        "verdict": "allowed"
+       }
+      ]
+     },
+     {
+      "id": "quantum-vulnerable-signature",
+      "match": {
+       "kind": [
+        "certificate-signature",
+        "public-key"
+       ],
+       "quantum_vulnerable": true
+      },
+      "note": "Quantum-vulnerable public-key mechanisms shall not be used stand-alone after the end of 2035 for medium-risk use cases.",
+      "ref": "Roadmap Section 4.1; Section 4.2, Milestone 3 (31.12.2035)",
+      "verdicts": [
+       {
+        "verdict": "deprecated"
+       },
+       {
+        "from": "2036-01-01",
+        "verdict": "disallowed"
+       }
+      ]
+     }
+    ],
+    "title": "EU PQC roadmap, medium-risk use cases"
+   },
+   {
+    "applies_to": "Systems that follow NIST standards, including U.S. federal systems. Earlier federal deadlines apply to high value assets and high-impact systems (see the us-federal profile).",
+    "binding": "NIST guidance for NIST standards. \"Deprecated\" means usable with accepted risk; \"disallowed\" means no longer allowed under NIST standards and guidelines.",
+    "documents": [
+     {
+      "checked": "2026-12-22",
+      "name": "NIST IR 8547",
+      "url": "https://csrc.nist.gov/pubs/ir/8547/final",
+      "version": "Final, October 2026"
+     }
+    ],
+    "id": "nist-ir-8547",
+    "kinds": [
+     "key-exchange",
+     "certificate-signature",
+     "public-key",
+     "algorithm"
+    ],
+    "labels": {
+     "allowed": "approved",
+     "deprecated": "deprecated",
+     "disallowed": "disallowed",
+     "unknown": "needs evidence"
+    },
+    "rules": [
+     {
+      "id": "pq-key-establishment",
+      "match": {
+       "kind": "key-exchange",
+       "pq": true
+      },
+      "note": "ML-KEM, or a hybrid that includes ML-KEM (a composite allowed under SP 800-56C when one component is approved).",
+      "ref": "Section 4.1.2, Table 5; Section 3.2.1",
+      "verdicts": [
+       {
+        "verdict": "allowed"
+       }
+      ]
+     },
+     {
+      "id": "quantum-vulnerable-key-establishment",
+      "match": {
+       "kind": "key-exchange",
+       "quantum_vulnerable": true
+      },
+      "note": "Quantum-vulnerable key establishment: deprecated after 2030, disallowed after 2035.",
+      "ref": "Section 4.1.2, Table 4",
+      "verdicts": [
+       {
+        "verdict": "allowed"
+       },
+       {
+        "from": "2031-01-01",
+        "verdict": "deprecated"
+       },
+       {
+        "from": "2036-01-01",
+        "verdict": "disallowed"
+       }
+      ]
+     },
+     {
+      "id": "pq-signature",
+      "match": {
+       "kind": [
+        "certificate-signature",
+        "public-key"
+       ],
+       "pq": true
+      },
+      "note": "ML-DSA, SLH-DSA, LMS/HSS or XMSS/XMSS^MT.",
+      "ref": "Section 4.1.1, Table 3",
+      "verdicts": [
+       {
+        "verdict": "allowed"
+       }
+      ]
+     },
+     {
+      "id": "eddsa",
+      "match": {
+       "family": "EdDSA",
+       "kind": "public-key",
+       "strength_gte": 128
+      },
+      "note": "EdDSA with at least 128-bit classical strength: deprecated after 2030, disallowed after 2035.",
+      "ref": "Section 4.1.1, Table 2",
+      "verdicts": [
+       {
+        "verdict": "allowed"
+       },
+       {
+        "from": "2031-01-01",
+        "verdict": "deprecated"
+       },
+       {
+        "from": "2036-01-01",
+        "verdict": "disallowed"
+       }
+      ]
+     },
+     {
+      "id": "ecdsa-rsa-keys",
+      "match": {
+       "kind": "public-key",
+       "quantum_vulnerable": true,
+       "strength_gte": 112
+      },
+      "note": "ECDSA or RSA with at least 112-bit classical strength: deprecated after 2030, disallowed after 2035. Weaker keys are outside this table; see PQC-PKI-02.",
+      "ref": "Section 4.1.1, Table 2",
+      "verdicts": [
+       {
+        "verdict": "allowed"
+       },
+       {
+        "from": "2031-01-01",
+        "verdict": "deprecated"
+       },
+       {
+        "from": "2036-01-01",
+        "verdict": "disallowed"
+       }
+      ]
+     },
+     {
+      "id": "classical-certificate-signature",
+      "match": {
+       "family": [
+        "ECDSA",
+        "EdDSA",
+        "RSASSA-PKCS1",
+        "RSASSA-PSS"
+       ],
+       "kind": "certificate-signature"
+      },
+      "note": "Quantum-vulnerable signature: deprecated after 2030, disallowed after 2035. The signing key's size is judged on the issuer's own certificate.",
+      "ref": "Section 4.1.1, Table 2",
+      "verdicts": [
+       {
+        "verdict": "allowed"
+       },
+       {
+        "from": "2031-01-01",
+        "verdict": "deprecated"
+       },
+       {
+        "from": "2036-01-01",
+        "verdict": "disallowed"
+       }
+      ]
+     },
+     {
+      "id": "aes",
+      "match": {
+       "family": "AES",
+       "kind": "algorithm"
+      },
+      "note": "AES-128, AES-192 and AES-256 meet post-quantum security categories 1, 3 and 5.",
+      "ref": "Section 4.1.3, Table 6",
+      "verdicts": [
+       {
+        "verdict": "allowed"
+       }
+      ]
+     }
+    ],
+    "title": "NIST IR 8547 transition to post-quantum cryptography"
+   },
+   {
+    "applies_to": "Cryptography used to meet PCI DSS: protecting card data when stored and sent, protecting passwords, and authenticating access.",
+    "binding": "Required for entities in scope of PCI DSS since March 31, 2025. Assessed by examining documentation and interviewing staff; this profile supplies evidence only.",
+    "documents": [
+     {
+      "checked": "2026-12-22",
+      "name": "PCI DSS v4.0.1, requirement 12.3.3",
+      "url": "https://www.pcisecuritystandards.org/document_library/",
+      "version": "June 2024"
+     }
+    ],
+    "id": "pci-dss-12.3.3",
+    "kinds": [
+     "inventory"
+    ],
+    "labels": {
+     "allowed": "in the inventory",
+     "disallowed": "missing from the inventory",
+     "unknown": "inventory incomplete"
+    },
+    "manual": [
+     {
+      "detail": "Show that someone actively follows whether the cipher suites and protocols in use are still considered sound. The dated profiles in this report (NIST IR 8547, BSI, EU) can support this; they do not replace it.",
+      "id": "monitoring",
+      "title": "Monitor industry trends"
+     },
+     {
+      "detail": "Keep a written plan for responding to expected changes in cryptographic weaknesses, such as the move to post-quantum algorithms. This report's POA&M (poam.csv) can feed it.",
+      "id": "plan",
+      "title": "Written plan for expected weaknesses"
+     },
+     {
+      "detail": "Review the documented inventory, monitoring and plan at least once every 12 months, and keep a record of the review. The date of this CBOM shows when the inventory was taken, not that it was reviewed.",
+      "id": "annual-review",
+      "title": "Review at least every 12 months"
+     }
+    ],
+    "rules": [
+     {
+      "id": "endpoint-not-read",
+      "match": {
+       "kind": "inventory",
+       "not_assessed": "*"
+      },
+      "note": "The audit could not read this endpoint, so its protocols and cipher suites are not in the inventory.",
+      "ref": "PCI DSS 12.3.3, first bullet",
+      "verdicts": [
+       {
+        "verdict": "unknown"
+       }
+      ]
+     },
+     {
+      "id": "protocol-not-read",
+      "match": {
+       "kind": "inventory",
+       "protocol_detail": "no"
+      },
+      "note": "Listed, but its protocol settings were not read (for sshd, the key exchange the server offers). Measure it or document it by hand.",
+      "ref": "PCI DSS 12.3.3, first bullet",
+      "verdicts": [
+       {
+        "verdict": "unknown"
+       }
+      ]
+     },
+     {
+      "id": "documented",
+      "match": {
+       "has_purpose": true,
+       "has_where_used": true,
+       "kind": "inventory"
+      },
+      "note": "Listed with its purpose and where it is used, and its protocols and cipher suites where it has them.",
+      "ref": "PCI DSS 12.3.3, first bullet",
+      "verdicts": [
+       {
+        "verdict": "allowed"
+       }
+      ]
+     },
+     {
+      "id": "missing-purpose-or-location",
+      "match": {
+       "kind": "inventory"
+      },
+      "note": "The inventory entry has no purpose or no location.",
+      "ref": "PCI DSS 12.3.3, first bullet",
+      "verdicts": [
+       {
+        "verdict": "disallowed"
+       }
+      ]
+     }
+    ],
+    "title": "PCI DSS v4.0.1 requirement 12.3.3 (cryptography inventory)"
+   },
+   {
+    "applies_to": "U.S. federal HVAs and high-impact systems. Not national security systems.",
+    "binding": "Mandatory for U.S. federal agencies. The key-establishment and signature deadlines apply to high value assets (HVAs), high-impact systems and other systems an agency prioritizes. Other systems complete migration by 2035. Does not apply to national security systems.",
+    "documents": [
+     {
+      "checked": "2026-12-22",
+      "name": "OMB M-26-15",
+      "url": "https://www.whitehouse.gov/wp-content/uploads/2026/06/M-26-15-Execution-of-the-Migration-to-Post-Quantum-Cryptography.pdf",
+      "version": "June 24, 2026"
+     },
+     {
+      "checked": "2026-12-22",
+      "name": "Executive Order 14412",
+      "url": "https://www.whitehouse.gov/presidential-actions/2026/06/securing-the-nation-against-advanced-cryptographic-attacks/",
+      "version": "June 2026"
+     }
+    ],
+    "id": "us-federal",
+    "kinds": [
+     "tls-support",
+     "key-exchange",
+     "certificate-signature",
+     "public-key"
+    ],
+    "labels": {
+     "allowed": "meets",
+     "deprecated": "migrate by the deadline",
+     "disallowed": "past the deadline",
+     "unknown": "needs evidence"
+    },
+    "rules": [
+     {
+      "id": "tls13-supported",
+      "match": {
+       "has_tls13": true,
+       "kind": "tls-support"
+      },
+      "note": "TLS 1.3 is supported.",
+      "ref": "M-26-15 Section 4 (EO 14306)",
+      "verdicts": [
+       {
+        "verdict": "allowed"
+       }
+      ]
+     },
+     {
+      "id": "tls13-missing",
+      "match": {
+       "has_tls13": false,
+       "kind": "tls-support"
+      },
+      "note": "Agencies must support TLS 1.3 no later than January 2, 2030.",
+      "ref": "M-26-15 Section 4 (EO 14306)",
+      "verdicts": [
+       {
+        "verdict": "deprecated"
+       },
+       {
+        "from": "2030-01-03",
+        "verdict": "disallowed"
+       }
+      ]
+     },
+     {
+      "id": "pq-key-establishment",
+      "match": {
+       "kind": "key-exchange",
+       "pq": true
+      },
+      "note": "ML-KEM, alone or in a hybrid.",
+      "ref": "M-26-15 Section 3 (hybrid architecture is optional); EO 14412 Sec. 4(b)(ii)",
+      "verdicts": [
+       {
+        "verdict": "allowed"
+       }
+      ]
+     },
+     {
+      "id": "quantum-vulnerable-key-establishment",
+      "match": {
+       "kind": "key-exchange",
+       "quantum_vulnerable": true
+      },
+      "note": "Migrate key establishment to PQC by December 31, 2030.",
+      "ref": "M-26-15 Phase 3 (2028-2030); EO 14412 Sec. 4(b)(ii)",
+      "verdicts": [
+       {
+        "verdict": "deprecated"
+       },
+       {
+        "from": "2031-01-01",
+        "verdict": "disallowed"
+       }
+      ]
+     },
+     {
+      "id": "pq-signature",
+      "match": {
+       "kind": [
+        "certificate-signature",
+        "public-key"
+       ],
+       "pq": true
+      },
+      "note": "ML-DSA, SLH-DSA, LMS or XMSS.",
+      "ref": "M-26-15 Phase 4; EO 14412 Sec. 4(b)(iii)",
+      "verdicts": [
+       {
+        "verdict": "allowed"
+       }
+      ]
+     },
+     {
+      "id": "quantum-vulnerable-signature",
+      "match": {
+       "kind": [
+        "certificate-signature",
+        "public-key"
+       ],
+       "quantum_vulnerable": true
+      },
+      "note": "Migrate digital signatures to PQC by December 31, 2031.",
+      "ref": "M-26-15 Phase 4 (2031); EO 14412 Sec. 4(b)(iii)",
+      "verdicts": [
+       {
+        "verdict": "deprecated"
+       },
+       {
+        "from": "2032-01-01",
+        "verdict": "disallowed"
+       }
+      ]
+     }
+    ],
+    "title": "U.S. federal PQC migration (OMB M-26-15, EO 14412)"
+   }
+  ],
+  "prop_prefix": "ocp-pqc:",
+  "qv_families": [
+   "DSA",
+   "ECDH",
+   "ECDSA",
+   "ECIES",
+   "EdDSA",
+   "ElGamal",
+   "FFDH",
+   "MQV",
+   "RSAES-OAEP",
+   "RSAES-PKCS1",
+   "RSASSA-PKCS1",
+   "RSASSA-PSS",
+   "SM2"
+  ],
+  "rsa_rows": [
+   [
+    15360,
+    256
+   ],
+   [
+    7680,
+    192
+   ],
+   [
+    3072,
+    128
+   ],
+   [
+    2048,
+    112
+   ],
+   [
+    1024,
+    80
+   ]
+  ],
+  "standalone_kind": {
+   "combiner": "key-exchange",
+   "kem": "key-exchange",
+   "key-agree": "key-exchange",
+   "signature": "public-key"
+  },
+  "suite_kex_prefix": {
+   "TLS_DHE_": "ffdhe",
+   "TLS_ECDHE_": "ecdhe",
+   "TLS_RSA_": "rsa-kt"
+  },
+  "verdicts": [
+   "disallowed",
+   "unknown",
+   "deprecated",
+   "not_judged",
+   "allowed"
+  ]
+ }
+}
