@@ -1,7 +1,9 @@
 # Break-glass recovery
 
 Use this when a TLS change made from a report's remediation breaks access to
-the cluster. The audit itself changes nothing.
+the cluster. The audit itself changes nothing. If you applied the change with
+[ocp-pqc-upgrades](https://github.com/v1k0d3n/ocp-pqc-upgrades), use its
+rollback first.
 
 ## Before you change anything
 

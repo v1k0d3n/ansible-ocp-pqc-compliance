@@ -84,3 +84,14 @@ test_disallowed_rows_deny_and_deprecated_rows_warn if {
 	some m in d
 	startswith(m, "nist-ir-8547: ")
 }
+
+test_default_date_is_the_cbom_timestamp if {
+	bom := object.union(tls13_service({"tlsGroups": ["X25519"]}), {"metadata": {"timestamp": "2036-01-02T03:04:05Z"}})
+	s := profiles.summary with input as bom
+	s.assessed_on == "2036-01-02"
+}
+
+test_default_date_without_a_timestamp_is_today if {
+	s := profiles.summary with input as tls13_service({})
+	s.assessed_on == time.format([time.now_ns(), "UTC", "2006-01-02"])
+}

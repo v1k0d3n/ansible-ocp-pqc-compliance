@@ -4,8 +4,10 @@
 audit ([PROFILES.md](PROFILES.md)), in Open Policy Agent. Use it to gate a
 pipeline on a CBOM, from this project or a vendor.
 
-It gives the same answer as the audit. The tests compare the two on every
-test CBOM, every profile and dates either side of each deadline.
+It gives the same answer as the audit for the same date. By default both
+judge as of the CBOM's own timestamp (when the evidence was collected). The
+tests compare the two on every test CBOM, every profile and dates either side
+of each deadline.
 
 ## 1. Install OPA
 
@@ -27,7 +29,7 @@ CycloneDX 1.6/1.7 CBOM.
 ## 3. Run it
 
 ```sh
-# Worst verdict and counts per profile (today, the audit's default profiles)
+# Worst verdict and counts per profile (as of the CBOM's timestamp, the audit's default profiles)
 .venv/bin/opa eval -f pretty -d policy -i reports/<time>/cbom.json 'data.ocp_pqc.profiles.summary'
 
 # Rows that fail (disallowed) and rows to plan for (deprecated, needs evidence)
@@ -62,7 +64,7 @@ echo '{"ocp_pqc_params": {"on": "2031-01-01", "selected": ["nist-ir-8547"]}}' > 
 
 | Rule | What |
 |---|---|
-| `summary` | Date, and per profile: worst verdict, its label, counts |
+| `summary` | Date judged, and per profile: worst verdict, its label, counts |
 | `evaluation` | Full results: every use, grouped rows, next change and source section per row |
 | `evaluate_at(date, ids)` | `evaluation` for another date and profiles |
 | `uses` | Every use of cryptography found in the CBOM |

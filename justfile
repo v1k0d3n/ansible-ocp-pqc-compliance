@@ -46,7 +46,7 @@ whoami:
 access: _venv
     {{ play }} access_check.yml
 
-# Check the permissions remediation will need (read-only check)
+# Check the permissions needed to apply the report's TLS fixes (read-only check)
 [group('cluster access')]
 access-remediate: _venv
     {{ play }} access_check.yml -e pqc_access_profile=remediate
@@ -161,7 +161,7 @@ policy-test: _venv
 policy-data: _venv
     {{ venv }}/python scripts/gen-policy-data.py
 
-# Everything CI runs
+# The fast CI checks (CI also runs sanity, the render test and the sample check)
 [group('develop')]
 check: public-safe test lint policy-test
     {{ venv }}/python scripts/gen-controls-doc.py --check

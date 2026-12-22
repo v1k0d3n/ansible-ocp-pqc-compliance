@@ -42,8 +42,11 @@ just score-cbom /path/to/cbom.json
 just score-cbom /path/to/cbom.json -e '{"pqc_profiles": ["bsi-tr-02102"]}'
 ```
 
-The result is in `reports/cbom-score-<time>/profiles.md`. A CBOM with a
-reference to a component it does not define is refused.
+The result is in `reports/cbom-score-<time>/`: `profiles.md`, `profiles.json`
+and `SHA256SUMS.txt`. A CBOM that is not CycloneDX 1.6/1.7, or that refers to
+a component it does not define, is refused.
+
+To do the same in a pipeline with Open Policy Agent: [POLICY.md](POLICY.md).
 
 ## Read the results
 
@@ -56,7 +59,10 @@ reference to a component it does not define is refused.
 | Not judged | No rule in the profile covers it. Never counted as allowed |
 
 - Missing evidence is never counted as allowed. On OpenShift 4.x the TLS 1.3
-  key exchange is not in the configuration, so it shows "needs evidence".
+  key exchange is not in the configuration, so it shows "needs evidence"
+  unless you run `just audit-measure` ([MEASURE.md](MEASURE.md)).
+- A cipher suite or group allowed at two TLS versions is judged once per
+  version. A row's "Where" lists each endpoint once.
 - Results are as of the day the evidence was collected (the CBOM's
   timestamp). To judge on another date, for example to see what 2031 looks
   like: `just audit -e pqc_assess_at=2031-01-01T00:00:00Z`.

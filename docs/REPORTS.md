@@ -6,13 +6,20 @@
 |---|---|---|
 | FAIL | Evidence shows the control is not met | yes |
 | ERROR | Evidence could not be read. Treated as not met: fix access, then re-run | yes |
-| MANUAL | Configuration looks right but needs a measurement or review ([VERIFY.md](VERIFY.md)) | yes |
+| MANUAL | Configuration looks right but needs a measurement or review (`just audit-measure`, [MEASURE.md](MEASURE.md), or by hand: [VERIFY.md](VERIFY.md)) | yes |
 | RISK_ACCEPTED | Not met, covered by an approved, unexpired risk acceptance | no |
 | PASS | Evidence shows the control is met | no |
 | NOT_APPLICABLE | Does not apply to this OpenShift version or the selected frameworks | no |
 
-A control is **OPEN** if any finding is FAIL or ERROR, **NEEDS_REVIEW** if
-any is MANUAL, **SATISFIED** when every finding passes or is not applicable.
+A control's status, first match wins:
+
+| Control status | When |
+|---|---|
+| OPEN | Any finding is FAIL or ERROR |
+| NEEDS_REVIEW | Any finding is MANUAL |
+| NOT_APPLICABLE | Every finding is NOT_APPLICABLE |
+| RISK_ACCEPTED | Any finding is RISK_ACCEPTED |
+| SATISFIED | Every finding passes or is not applicable |
 
 Readiness checks (cluster operators settled, pool labels) are shown but not
 scored.
@@ -31,6 +38,9 @@ Each finding names its evidence basis:
 | IngressController status.tlsProfile | The profile the ingress operator applied to the router |
 | rendered MachineConfig | `kubelet.conf` and FIPS mode in the configuration a pool runs |
 | resolved from spec | Profile inheritance, used only when the operator publishes no status |
+
+A finding that used the opt-in measurement also shows `measured:` in
+Observed, with the details under `evidence.measured`.
 
 `evidence.json` holds the extracted values for every finding.
 
@@ -60,7 +70,7 @@ What it lists:
 
 | Item | CycloneDX type | Where it comes from |
 |---|---|---|
-| Each TLS endpoint (API servers, etcd, ingress, kubelet) | `services[]` | Operator status and rendered MachineConfigs |
+| Each TLS endpoint (API servers, etcd, ingress, kubelet), sshd per pool, image signature policies | `services[]` | Operator status, rendered MachineConfigs, image policies |
 | TLS versions and cipher suites each endpoint allows | `protocol` components | Same |
 | Algorithms (AES, ECDHE, RSA, ML-KEM...) | `algorithm` components | Derived from the suites, groups, certificates and keys |
 | CA certificates in the platform, proxy and registry bundles | `certificate` components | The ConfigMaps the audit reads |
@@ -70,12 +80,16 @@ Every endpoint has `ocp-pqc:purpose` and `ocp-pqc:where-used` properties.
 
 How to read it:
 
-- It is built from cluster configuration, not a network scan. A component
-  that uses its built-in TLS groups has no `tlsGroups`, and its service says
-  so in `ocp-pqc:tls-groups`.
+- By default it is built from cluster configuration, not a network scan. A
+  component that uses its built-in TLS groups has no `tlsGroups`, and its
+  service says so in `ocp-pqc:tls-groups`.
+- After `just audit-measure`, a measured endpoint lists the groups it
+  accepted per TLS version, and `ocp-pqc:measured` says when and from where.
+  A failed measurement is in `ocp-pqc:measurement-failed`.
 - `ocp-pqc:mlkem-reference-test` records what the project's own handshake
   test found on that OpenShift release. It is not a measurement of your
-  cluster, and it is withdrawn when FIPS mode is on or unknown.
+  cluster. It is left out when FIPS mode is on or unknown, and when the
+  endpoint was measured.
 - An endpoint the audit could not read has no protocol and an
   `ocp-pqc:not-assessed` property with the reason.
 - It contains public material only. No private keys, key bytes, SSH key
@@ -123,5 +137,18 @@ just compare                                       # two newest runs
 just compare -e pqc_compare_before=<run> -e pqc_compare_after=<run>
 ```
 
-Writes `changes-since-<run>.md` and `.json` into the newer run: resolved,
-regressed, new and still-open findings. Use it as the record that a fix worked.
+Writes `changes-since-<run>.md` and `.json` into the newer run:
+
+| Group | Means |
+|---|---|
+| Resolved | Was open, now PASS |
+| Accepted | Was open, now RISK_ACCEPTED |
+| Regressed | Was closed, now open |
+| New | Not in the older run |
+| Still open | Open in both |
+| Changed | Another status change (for example FAIL to ERROR) |
+| No longer assessed | Lost coverage: not assessed now, or missing from the newer run |
+
+Use it as the record that a fix worked. Only PASS counts as resolved.
+Runs from different clusters are refused unless you set
+`pqc_compare_allow_other_cluster=true`.

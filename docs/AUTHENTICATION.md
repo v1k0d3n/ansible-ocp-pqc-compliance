@@ -48,14 +48,15 @@ export K8S_AUTH_CONTEXT=<context>
 
 The auditor role can read rendered MachineConfigs, which contain the cluster
 pull secret. If your policy forbids that, delete the `machineconfigs` rule from
-`rbac/auditor.yaml` and set `pqc_read_machineconfigs: false`. The kubelet and
-FIPS controls then report ERROR (evidence not collected).
+`rbac/auditor.yaml` and set `pqc_read_machineconfigs: false`. The kubelet,
+FIPS and SSH controls then report ERROR (evidence not collected).
 
 ## Check access before auditing
 
 ```sh
 just access          # Ansible: SelfSubjectAccessReview for every required read
 just can-i           # same list with plain oc auth can-i
+just can-i remediate # writes the report's TLS fixes need (still a read-only check)
 ```
 
 Each missing permission is printed with the `oc auth can-i` command that checks it.
