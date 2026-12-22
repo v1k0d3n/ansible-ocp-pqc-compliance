@@ -44,15 +44,15 @@ dt { color: var(--muted); } dd { margin: 0; }
 Tool ocp_pqc 0.1.0, catalog 2026.12.1.</p>
 
 <div class="tiles">
-  <div class="tile"><span class="st FAIL">FAIL</span><b>26</b></div>
+  <div class="tile"><span class="st FAIL">FAIL</span><b>30</b></div>
   <div class="tile"><span class="st ERROR">ERROR</span><b>0</b></div>
-  <div class="tile"><span class="st MANUAL">MANUAL</span><b>0</b></div>
+  <div class="tile"><span class="st MANUAL">MANUAL</span><b>6</b></div>
   <div class="tile"><span class="st RISK_ACCEPTED">RISK ACCEPTED</span><b>1</b></div>
-  <div class="tile"><span class="st PASS">PASS</span><b>21</b></div>
+  <div class="tile"><span class="st PASS">PASS</span><b>23</b></div>
   <div class="tile"><span class="st NOT_APPLICABLE">NOT APPLICABLE</span><b>4</b></div>
 </div>
-<p>Open findings by severity: critical <b>1</b>, high <b>21</b>,
-medium <b>2</b>, low <b>2</b>.</p>
+<p>Open findings by severity: critical <b>1</b>, high <b>25</b>,
+medium <b>8</b>, low <b>2</b>.</p>
 
 <h2>Controls</h2>
 <table><thead><tr><th>Control</th><th>Title</th><th>Severity</th><th>Status</th><th class="num">Open</th></tr></thead><tbody>
@@ -68,12 +68,22 @@ medium <b>2</b>, low <b>2</b>.</p>
 <td class="num">10</td></tr>
 <tr><td><a href="#PQC-KEX-02">PQC-KEX-02</a></td><td>ML-KEM-1024 key establishment (CNSA 2.0)</td><td>high</td><td class="st NOT_APPLICABLE">NOT APPLICABLE</td>
 <td class="num">0</td></tr>
+<tr><td><a href="#PQC-NET-01">PQC-NET-01</a></td><td>Pod traffic between nodes is encrypted (OVN IPsec)</td><td>medium</td><td class="st OPEN">OPEN</td>
+<td class="num">1</td></tr>
 <tr><td><a href="#PQC-PKI-01">PQC-PKI-01</a></td><td>Certificates use post-quantum signatures</td><td>medium</td><td class="st OPEN">OPEN</td>
 <td class="num">2</td></tr>
 <tr><td><a href="#PQC-PKI-02">PQC-PKI-02</a></td><td>Certificates meet classical minimum strength</td><td>high</td><td class="st SATISFIED">SATISFIED</td>
 <td class="num">0</td></tr>
 <tr><td><a href="#PQC-PKI-03">PQC-PKI-03</a></td><td>No expired certificates in trust bundles</td><td>low</td><td class="st OPEN">OPEN</td>
 <td class="num">1</td></tr>
+<tr><td><a href="#PQC-SIG-01">PQC-SIG-01</a></td><td>Image signature trust roots use post-quantum keys</td><td>medium</td><td class="st OPEN">OPEN</td>
+<td class="num">1</td></tr>
+<tr><td><a href="#PQC-SSH-01">PQC-SSH-01</a></td><td>SSH key exchange offers ML-KEM</td><td>high</td><td class="st NEEDS_REVIEW">NEEDS REVIEW</td>
+<td class="num">2</td></tr>
+<tr><td><a href="#PQC-SSH-02">PQC-SSH-02</a></td><td>SSH keys meet classical minimum strength</td><td>high</td><td class="st NEEDS_REVIEW">NEEDS REVIEW</td>
+<td class="num">2</td></tr>
+<tr><td><a href="#PQC-SSH-03">PQC-SSH-03</a></td><td>SSH keys use post-quantum signatures</td><td>medium</td><td class="st OPEN">OPEN</td>
+<td class="num">4</td></tr>
 <tr><td><a href="#PQC-TLS-01">PQC-TLS-01</a></td><td>Control plane accepts TLS 1.3 only</td><td>high</td><td class="st OPEN">OPEN</td>
 <td class="num">7</td></tr>
 <tr><td><a href="#PQC-TLS-02">PQC-TLS-02</a></td><td>Ingress (router) accepts TLS 1.3 only</td><td>high</td><td class="st OPEN">OPEN</td>
@@ -89,10 +99,10 @@ medium <b>2</b>, low <b>2</b>.</p>
 <h2>Deadlines that apply to open controls</h2>
 <table><thead><tr><th>Date</th><th>Source</th><th>Requirement</th><th>Controls</th></tr></thead><tbody>
 <tr><td>2030-01-02</td><td>OMB M-26-15 / EO 14306</td><td>U.S. federal systems: support TLS 1.3</td><td>PQC-KEX-01, PQC-TLS-01, PQC-TLS-02, PQC-TLS-03</td></tr>
-<tr><td>2030-12-31</td><td>EO 14412 Sec. 4(b)(ii), implemented by OMB M-26-15</td><td>U.S. federal high value assets and high-impact systems (M-26-15 also prioritizes systems with highly sensitive data): PQC key establishment; not national security systems</td><td>PQC-KEX-01, PQC-TLS-01, PQC-TLS-02, PQC-TLS-03</td></tr>
-<tr><td>2031-12-31</td><td>EO 14412 Sec. 4(b)(iii), implemented by OMB M-26-15</td><td>U.S. federal high value assets and high-impact systems (M-26-15 also prioritizes systems with highly sensitive data): PQC digital signatures; not national security systems</td><td>PQC-PKI-01</td></tr>
-<tr><td>2035-12-31</td><td>NIST IR 8547</td><td>Quantum-vulnerable key establishment disallowed under NIST standards after 2035</td><td>PQC-KEX-01, PQC-TLS-01, PQC-TLS-02, PQC-TLS-03</td></tr>
-<tr><td>2035-12-31</td><td>NIST IR 8547</td><td>RSA, ECDSA and EdDSA signatures disallowed under NIST standards after 2035</td><td>PQC-PKI-01</td></tr>
+<tr><td>2030-12-31</td><td>EO 14412 Sec. 4(b)(ii), implemented by OMB M-26-15</td><td>U.S. federal high value assets and high-impact systems (M-26-15 also prioritizes systems with highly sensitive data): PQC key establishment; not national security systems</td><td>PQC-KEX-01, PQC-SSH-01, PQC-TLS-01, PQC-TLS-02, PQC-TLS-03</td></tr>
+<tr><td>2031-12-31</td><td>EO 14412 Sec. 4(b)(iii), implemented by OMB M-26-15</td><td>U.S. federal high value assets and high-impact systems (M-26-15 also prioritizes systems with highly sensitive data): PQC digital signatures; not national security systems</td><td>PQC-PKI-01, PQC-SIG-01, PQC-SSH-03</td></tr>
+<tr><td>2035-12-31</td><td>NIST IR 8547</td><td>Quantum-vulnerable key establishment disallowed under NIST standards after 2035</td><td>PQC-KEX-01, PQC-SSH-01, PQC-TLS-01, PQC-TLS-02, PQC-TLS-03</td></tr>
+<tr><td>2035-12-31</td><td>NIST IR 8547</td><td>RSA, ECDSA and EdDSA signatures disallowed under NIST standards after 2035</td><td>PQC-PKI-01, PQC-SIG-01, PQC-SSH-03</td></tr>
 </tbody></table>
 
 <h2>Control details</h2>
@@ -229,6 +239,27 @@ oc get authentication.operator.openshift.io -o=jsonpath=&#39;{range .items[0].st
 <dt>Rollback</dt><dd>Restore the previous profile.</dd>
 <dt>References</dt><dd><ul><li><a href="https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final">NIST SP 800-53 Rev. 5</a> SC-12: Cryptographic key establishment and management</li></ul></dd></dl>
 </details>
+<details class="control" id="PQC-NET-01" open>
+<summary><h3>PQC-NET-01: Pod traffic between nodes is encrypted (OVN IPsec)</h3><span class="st OPEN">OPEN</span><span class="muted small">severity medium · Data in transit</span></summary>
+<dl>
+<dt>What is checked</dt><dd>The OVN-Kubernetes IPsec mode in the cluster Network operator configuration. Full encrypts pod traffic between nodes; External encrypts only traffic to hosts outside the cluster; Disabled encrypts nothing. With Full the result is MANUAL: the IKE key exchange is not in the API. Not applicable on a single node or another network type.</dd>
+<dt>Why it matters</dt><dd>Applications often rely on the cluster network instead of encrypting their own traffic. Without IPsec that traffic crosses the node network unencrypted. With IPsec, its key exchange is the next quantum exposure.</dd>
+<dt>Impact while open</dt><dd>Without encryption, anyone on the node network can read or alter pod traffic. With classical IPsec, recorded traffic can be decrypted later.</dd>
+</dl>
+<table><thead><tr><th>Subject</th><th>Status</th><th>Observed</th><th>Expected</th><th>Evidence</th><th>Note</th></tr></thead><tbody>
+<tr><td>network/cluster</td><td class="st FAIL">FAIL</td><td>IPsec Disabled</td><td>IPsec Full (pod-to-pod traffic between nodes encrypted)</td>
+<td class="small"></td><td class="small">Pod traffic between nodes is not encrypted by the platform. If every application encrypts its own traffic, record that as a risk acceptance</td></tr>
+</tbody></table>
+<p><b>Known weaknesses</b></p><ul>
+<li><b>Unencrypted traffic between nodes</b>: Pod traffic that crosses between nodes travels unencrypted unless the application encrypts it. Anyone with access to the node network can read or alter it. This is a classical exposure, separate from the quantum risk, but it leaves nothing for post-quantum key exchange to protect.</li>
+</ul>
+<dl>
+<dt>How to fix</dt><dd>Enable IPsec Full, or record a risk acceptance if every application encrypts its own traffic. <span class="muted">(Not automated)</span></dd>
+<dt>Commands</dt><dd><pre>oc get network.operator cluster -o jsonpath=&#39;{.spec.defaultNetwork.ovnKubernetesConfig.ipsecConfig}{&#34;\n&#34;}&#39;
+</pre></dd><dt>Disruption</dt><dd>Enabling IPsec rolls out the ovn-ipsec daemon sets and, on some releases, reboots nodes. It adds encryption overhead to pod traffic between nodes. Read the release documentation first.</dd>
+<dt>Rollback</dt><dd>Set the IPsec mode back to Disabled (the same rollout).</dd>
+<dt>References</dt><dd><ul><li><a href="https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final">NIST SP 800-53 Rev. 5</a> SC-8(1): Cryptographic protection of transmitted information</li><li><a href="https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final">NIST SP 800-53 Rev. 5</a> SC-8: Transmission confidentiality and integrity</li></ul></dd></dl>
+</details>
 <details class="control" id="PQC-PKI-01" open>
 <summary><h3>PQC-PKI-01: Certificates use post-quantum signatures</h3><span class="st OPEN">OPEN</span><span class="muted small">severity medium · Public key infrastructure</span></summary>
 <dl>
@@ -289,6 +320,97 @@ oc get authentication.operator.openshift.io -o=jsonpath=&#39;{range .items[0].st
 <dt>Disruption</dt><dd>None.</dd>
 <dt>Rollback</dt><dd>Not applicable.</dd>
 <dt>References</dt><dd><ul><li><a href="https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final">NIST SP 800-53 Rev. 5</a> SC-17: Public key infrastructure certificates</li></ul></dd></dl>
+</details>
+<details class="control" id="PQC-SIG-01" open>
+<summary><h3>PQC-SIG-01: Image signature trust roots use post-quantum keys</h3><span class="st OPEN">OPEN</span><span class="muted small">severity medium · Supply chain</span></summary>
+<dl>
+<dt>What is checked</dt><dd>The public keys and CA certificates in every ClusterImagePolicy and ImagePolicy, the trust roots CRI-O uses to verify image signatures (including the built-in policy for OpenShift release images on recent releases). Not applicable when no policy exists.</dd>
+<dt>Why it matters</dt><dd>Image signatures prove that a release or application image is what its publisher built. RSA and ECDSA signing keys can be forged with a cryptographically relevant quantum computer, which would let an attacker sign a malicious image that the cluster trusts.</dd>
+<dt>Impact while open</dt><dd>Once such a computer exists, a forged signature could get a malicious image accepted by the nodes.</dd>
+</dl>
+<table><thead><tr><th>Subject</th><th>Status</th><th>Observed</th><th>Expected</th><th>Evidence</th><th>Note</th></tr></thead><tbody>
+<tr><td>openshift/keyData</td><td class="st FAIL">FAIL</td><td>RSA-4096</td><td>post-quantum signature key (ML-DSA or SLH-DSA)</td>
+<td class="small"></td><td class="small"></td></tr>
+</tbody></table>
+<p><b>Known weaknesses</b></p><ul>
+<li><b>Quantum-vulnerable signatures</b>: Shor&#39;s algorithm breaks RSA, ECDSA and EdDSA. With a cryptanalytically relevant quantum computer an adversary could forge certificates and impersonate services. NIST IR 8547 deprecates these signatures after 2030 and disallows them after 2035.</li>
+</ul>
+<dl>
+<dt>How to fix</dt><dd>No in-product remediation exists yet: the signing tooling OpenShift verifies (sigstore) and the release signing key are classical. Track as a POA&amp;M item that depends on the vendor. <span class="muted">(Not available (vendor dependency))</span></dd>
+<dt>Disruption</dt><dd>Not applicable.</dd>
+<dt>Rollback</dt><dd>Not applicable.</dd>
+<dt>Vendor dependency</dt><dd>No fix is available in this OpenShift release. Track it as a POA&amp;M item.</dd>
+<dt>References</dt><dd><ul><li><a href="https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final">NIST SP 800-53 Rev. 5</a> SI-7(15): Code authentication</li><li><a href="https://csrc.nist.gov/pubs/fips/204/final">FIPS 204</a> FIPS 204: Module-Lattice-Based Digital Signature Standard (ML-DSA)</li><li><a href="https://csrc.nist.gov/pubs/ir/8547/final">NIST IR 8547</a> Section 4.1.1, Table 2: RSA, ECDSA, EdDSA deprecated after 2030, disallowed after 2035</li><li><a href="https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final">NIST SP 800-53 Rev. 5</a> CA-5: Plan of action and milestones</li></ul></dd><dt>Deadlines</dt><dd><ul><li><b>2031-12-31</b> U.S. federal high value assets and high-impact systems (M-26-15 also prioritizes systems with highly sensitive data): PQC digital signatures; not national security systems <span class="muted">(EO 14412 Sec. 4(b)(iii), implemented by OMB M-26-15)</span></li><li><b>2035-12-31</b> RSA, ECDSA and EdDSA signatures disallowed under NIST standards after 2035 <span class="muted">(NIST IR 8547)</span></li></ul></dd></dl>
+</details>
+<details class="control" id="PQC-SSH-01" open>
+<summary><h3>PQC-SSH-01: SSH key exchange offers ML-KEM</h3><span class="st NEEDS_REVIEW">NEEDS REVIEW</span><span class="muted small">severity high · Remote access</span></summary>
+<dl>
+<dt>What is checked</dt><dd>The key exchange methods sshd offers on one node of each pool. The API does not hold them, so without measurement (just audit-measure) this is MANUAL; the report shows the crypto-policy and any sshd override the rendered MachineConfig sets. Measurement reads the server&#39;s own offer (the SSH KEXINIT message) before any login. PASS needs mlkem768x25519-sha256 in the offer.</dd>
+<dt>Why it matters</dt><dd>SSH sessions to nodes (break-glass access, debugging) carry commands and output an operator may consider sensitive. Classical key exchange (curve25519, ECDH, DH) can be broken by a cryptographically relevant quantum computer, so recorded sessions could be decrypted later. mlkem768x25519-sha256 combines ML-KEM-768 (FIPS 203) with X25519. sntrup761x25519-sha512 is post-quantum but not a NIST-standardized algorithm.</dd>
+<dt>Impact while open</dt><dd>Recorded SSH sessions to nodes can be decrypted once such a computer exists (&#34;harvest now, decrypt later&#34;).</dd>
+</dl>
+<table><thead><tr><th>Subject</th><th>Status</th><th>Observed</th><th>Expected</th><th>Evidence</th><th>Note</th></tr></thead><tbody>
+<tr><td>sshd/master</td><td class="st MANUAL">MANUAL</td><td>crypto-policy not set by MachineConfig (image default)</td><td>ML-KEM hybrid offered (mlkem768x25519-sha256)</td>
+<td class="small"></td><td class="small">The SSH key exchange a node offers is not in the API: measure with: just audit-measure (reads the server&#39;s offer; no login)</td></tr>
+<tr><td>sshd/worker</td><td class="st MANUAL">MANUAL</td><td>crypto-policy not set by MachineConfig (image default)</td><td>ML-KEM hybrid offered (mlkem768x25519-sha256)</td>
+<td class="small"></td><td class="small">The SSH key exchange a node offers is not in the API: measure with: just audit-measure (reads the server&#39;s offer; no login)</td></tr>
+</tbody></table>
+<dl>
+<dt>How to fix</dt><dd>Update to an OpenShift release whose RHCOS sshd offers mlkem768x25519-sha256, or set a crypto-policy that enables it through a MachineConfig. Measure again after the change. Limit SSH access to nodes in the meantime. <span class="muted">(Not automated)</span></dd>
+<dt>Disruption</dt><dd>A MachineConfig change drains and reboots every node in the pool, one at a time.</dd>
+<dt>Rollback</dt><dd>Delete the MachineConfig; the pool drains and reboots again.</dd>
+<dt>References</dt><dd><ul><li><a href="https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final">NIST SP 800-53 Rev. 5</a> AC-17(2): Remote access protection of confidentiality and integrity using encryption</li><li><a href="https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final">NIST SP 800-53 Rev. 5</a> SC-8(1): Cryptographic protection of transmitted information</li><li><a href="https://csrc.nist.gov/pubs/fips/203/final">FIPS 203</a> FIPS 203: Module-Lattice-Based Key-Encapsulation Mechanism Standard (ML-KEM)</li><li><a href="https://csrc.nist.gov/pubs/ir/8547/final">NIST IR 8547</a> Section 4.1.2: Quantum-vulnerable key establishment</li></ul></dd><dt>Deadlines</dt><dd><ul><li><b>2030-12-31</b> U.S. federal high value assets and high-impact systems (M-26-15 also prioritizes systems with highly sensitive data): PQC key establishment; not national security systems <span class="muted">(EO 14412 Sec. 4(b)(ii), implemented by OMB M-26-15)</span></li><li><b>2035-12-31</b> Quantum-vulnerable key establishment disallowed under NIST standards after 2035 <span class="muted">(NIST IR 8547)</span></li></ul></dd></dl>
+</details>
+<details class="control" id="PQC-SSH-02" open>
+<summary><h3>PQC-SSH-02: SSH keys meet classical minimum strength</h3><span class="st NEEDS_REVIEW">NEEDS REVIEW</span><span class="muted small">severity high · Remote access</span></summary>
+<dl>
+<dt>What is checked</dt><dd>Each SSH public key authorized in the rendered MachineConfig of each pool (usually for the core user), and the host key types a node offers when measured. DSA, and RSA under 2048 bits, fail. Only the key type, size and SHA-256 fingerprint are read; key comments (often an email address) are dropped.</dd>
+<dt>Why it matters</dt><dd>Before the quantum deadline, keys must still meet today&#39;s classical minimum. FIPS 186-5 no longer approves DSA for signatures, and NIST SP 800-131A Rev. 2 sets 112-bit security (RSA 2048) as the minimum.</dd>
+<dt>Impact while open</dt><dd>A weak authorized key or host key can be broken with classical computing, giving node access or allowing impersonation of a node.</dd>
+</dl>
+<table><thead><tr><th>Subject</th><th>Status</th><th>Observed</th><th>Expected</th><th>Evidence</th><th>Note</th></tr></thead><tbody>
+<tr><td>sshd/master/host keys</td><td class="st MANUAL">MANUAL</td><td></td><td>RSA 2048 bits or more, ECDSA or EdDSA; no DSA</td>
+<td class="small"></td><td class="small">Host keys are not in the API: measure with: just audit-measure (reads the server&#39;s offer; no login)</td></tr>
+<tr><td>sshd/worker/host keys</td><td class="st MANUAL">MANUAL</td><td></td><td>RSA 2048 bits or more, ECDSA or EdDSA; no DSA</td>
+<td class="small"></td><td class="small">Host keys are not in the API: measure with: just audit-measure (reads the server&#39;s offer; no login)</td></tr>
+<tr><td>sshd/master/core key SHA256:brYJQdsTDgwc</td><td class="st PASS">PASS</td><td>ssh-ed25519 256-bit</td><td>RSA 2048 bits or more, ECDSA or EdDSA; no DSA</td>
+<td class="small"></td><td class="small"></td></tr>
+<tr><td>sshd/worker/core key SHA256:brYJQdsTDgwc</td><td class="st PASS">PASS</td><td>ssh-ed25519 256-bit</td><td>RSA 2048 bits or more, ECDSA or EdDSA; no DSA</td>
+<td class="small"></td><td class="small"></td></tr>
+</tbody></table>
+<dl>
+<dt>How to fix</dt><dd>Replace weak keys in the MachineConfig that sets sshAuthorizedKeys (99-&lt;pool&gt;-ssh) with Ed25519, ECDSA or RSA 3072+ keys. <span class="muted">(Not automated)</span></dd>
+<dt>Commands</dt><dd><pre>oc get machineconfig 99-worker-ssh -o jsonpath=&#39;{.spec.config.passwd.users[*].sshAuthorizedKeys}&#39;
+</pre></dd><dt>Disruption</dt><dd>Changing sshAuthorizedKeys alone is applied without a node reboot by the Machine Config Operator.</dd>
+<dt>Rollback</dt><dd>Restore the previous key list in the same MachineConfig.</dd>
+<dt>References</dt><dd><ul><li><a href="https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final">NIST SP 800-53 Rev. 5</a> IA-5(2): Public key-based authentication</li><li><a href="https://csrc.nist.gov/pubs/sp/800/131/a/r2/final">NIST SP 800-131A Rev. 2</a> Section 3, Table 2: Digital signature key lengths</li></ul></dd></dl>
+</details>
+<details class="control" id="PQC-SSH-03" open>
+<summary><h3>PQC-SSH-03: SSH keys use post-quantum signatures</h3><span class="st OPEN">OPEN</span><span class="muted small">severity medium · Remote access</span></summary>
+<dl>
+<dt>What is checked</dt><dd>Whether each authorized key and each offered host key type uses a post-quantum signature algorithm (ML-DSA or SLH-DSA). Host keys need measurement.</dd>
+<dt>Why it matters</dt><dd>RSA, ECDSA and EdDSA SSH keys can be forged with a cryptographically relevant quantum computer. NIST IR 8547 deprecates them after 2030 and disallows them after 2035. Unlike key exchange, this is not a risk for recorded sessions; it is a deadline for replacement.</dd>
+<dt>Impact while open</dt><dd>Once such a computer exists, an attacker could impersonate a node to an operator or log in with a forged key.</dd>
+</dl>
+<table><thead><tr><th>Subject</th><th>Status</th><th>Observed</th><th>Expected</th><th>Evidence</th><th>Note</th></tr></thead><tbody>
+<tr><td>sshd/master/core key SHA256:brYJQdsTDgwc</td><td class="st FAIL">FAIL</td><td>ssh-ed25519 256-bit</td><td>post-quantum signature key (ML-DSA or SLH-DSA)</td>
+<td class="small"></td><td class="small"></td></tr>
+<tr><td>sshd/worker/core key SHA256:brYJQdsTDgwc</td><td class="st FAIL">FAIL</td><td>ssh-ed25519 256-bit</td><td>post-quantum signature key (ML-DSA or SLH-DSA)</td>
+<td class="small"></td><td class="small"></td></tr>
+<tr><td>sshd/master/host keys</td><td class="st MANUAL">MANUAL</td><td></td><td>post-quantum signature key (ML-DSA or SLH-DSA)</td>
+<td class="small"></td><td class="small">Host keys are not in the API: measure with: just audit-measure (reads the server&#39;s offer; no login)</td></tr>
+<tr><td>sshd/worker/host keys</td><td class="st MANUAL">MANUAL</td><td></td><td>post-quantum signature key (ML-DSA or SLH-DSA)</td>
+<td class="small"></td><td class="small">Host keys are not in the API: measure with: just audit-measure (reads the server&#39;s offer; no login)</td></tr>
+</tbody></table>
+<p><b>Known weaknesses</b></p><ul>
+<li><b>Quantum-vulnerable signatures</b>: Shor&#39;s algorithm breaks RSA, ECDSA and EdDSA. With a cryptanalytically relevant quantum computer an adversary could forge certificates and impersonate services. NIST IR 8547 deprecates these signatures after 2030 and disallows them after 2035.</li>
+</ul>
+<dl>
+<dt>How to fix</dt><dd>No in-product remediation exists yet: RHCOS sshd has no post-quantum key type. Track as a plan of action and milestone (POA&amp;M) item that depends on the vendor. <span class="muted">(Not available (vendor dependency))</span></dd>
+<dt>Disruption</dt><dd>Not applicable.</dd>
+<dt>Rollback</dt><dd>Not applicable.</dd>
+<dt>Vendor dependency</dt><dd>No fix is available in this OpenShift release. Track it as a POA&amp;M item.</dd>
+<dt>References</dt><dd><ul><li><a href="https://csrc.nist.gov/pubs/fips/204/final">FIPS 204</a> FIPS 204: Module-Lattice-Based Digital Signature Standard (ML-DSA)</li><li><a href="https://csrc.nist.gov/pubs/ir/8547/final">NIST IR 8547</a> Section 4.1.1, Table 2: RSA, ECDSA, EdDSA deprecated after 2030, disallowed after 2035</li><li><a href="https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final">NIST SP 800-53 Rev. 5</a> IA-5(2): Public key-based authentication</li><li><a href="https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final">NIST SP 800-53 Rev. 5</a> CA-5: Plan of action and milestones</li></ul></dd><dt>Deadlines</dt><dd><ul><li><b>2031-12-31</b> U.S. federal high value assets and high-impact systems (M-26-15 also prioritizes systems with highly sensitive data): PQC digital signatures; not national security systems <span class="muted">(EO 14412 Sec. 4(b)(iii), implemented by OMB M-26-15)</span></li><li><b>2035-12-31</b> RSA, ECDSA and EdDSA signatures disallowed under NIST standards after 2035 <span class="muted">(NIST IR 8547)</span></li></ul></dd></dl>
 </details>
 <details class="control" id="PQC-TLS-01" open>
 <summary><h3>PQC-TLS-01: Control plane accepts TLS 1.3 only</h3><span class="st OPEN">OPEN</span><span class="muted small">severity high · Data in transit</span></summary>
@@ -499,6 +621,20 @@ oc apply -f kubeletconfig-&lt;pool&gt;.yaml   # spec.tlsSecurityProfile: {type: 
 <td>RSA-2048</td><td>2020-01-31</td><td>no</td></tr>
 </tbody></table>
 
+<h3>SSH keys in rendered MachineConfigs</h3>
+<table><thead><tr><th>Pool</th><th>User</th><th>Type</th><th class="num">Bits</th><th>Fingerprint</th><th>Crypto-policy</th></tr></thead><tbody>
+<tr><td>master</td><td>core</td><td>ssh-ed25519</td>
+<td class="num">256</td><td class="small"><code>SHA256:brYJQdsTDgwcZQW8PA++NrvkqQ7kFi+ItMvUQql5YKA</code></td><td class="small">image default</td></tr>
+<tr><td>worker</td><td>core</td><td>ssh-ed25519</td>
+<td class="num">256</td><td class="small"><code>SHA256:brYJQdsTDgwcZQW8PA++NrvkqQ7kFi+ItMvUQql5YKA</code></td><td class="small">image default</td></tr>
+</tbody></table>
+<h3>Image signature trust roots</h3>
+<table><thead><tr><th>Policy</th><th>Type</th><th>Trust root</th><th>Key</th><th>PQ</th></tr></thead><tbody>
+<tr><td>openshift<br><span class="muted small">quay.example.com/release</span></td><td>PublicKey</td>
+<td class="small">keyData</td><td>RSA-4096</td><td>no</td></tr>
+</tbody></table>
+<p>Pod network encryption: OVN IPsec Disabled.</p>
+
 <h2>Evidence sources</h2>
 <table><thead><tr><th>Source</th><th>Read</th><th>Detail</th></tr></thead><tbody>
 <tr><td>clusterversion</td><td class="st PASS">yes</td><td class="small"></td></tr>
@@ -518,6 +654,9 @@ oc apply -f kubeletconfig-&lt;pool&gt;.yaml   # spec.tlsSecurityProfile: {type: 
 <tr><td>op_kubecontrollermanager</td><td class="st PASS">yes</td><td class="small"></td></tr>
 <tr><td>op_kubescheduler</td><td class="st PASS">yes</td><td class="small"></td></tr>
 <tr><td>op_authentication</td><td class="st PASS">yes</td><td class="small"></td></tr>
+<tr><td>network</td><td class="st PASS">yes</td><td class="small"></td></tr>
+<tr><td>clusterimagepolicies</td><td class="st PASS">yes</td><td class="small"></td></tr>
+<tr><td>imagepolicies</td><td class="st PASS">yes</td><td class="small"></td></tr>
 <tr><td>cm:openshift-config-managed/kube-apiserver-server-ca</td><td class="st PASS">yes</td><td class="small"></td></tr>
 <tr><td>cm:openshift-config/etcd-ca-bundle</td><td class="st PASS">yes</td><td class="small"></td></tr>
 </tbody></table>

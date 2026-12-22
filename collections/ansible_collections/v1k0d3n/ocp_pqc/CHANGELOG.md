@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- New controls (read-only, from the API):
+  - PQC-SSH-01: SSH key exchange offers ML-KEM (MANUAL until measured).
+  - PQC-SSH-02: SSH keys meet classical minimum strength (authorized keys
+    from rendered MachineConfigs; host keys when measured).
+  - PQC-SSH-03: SSH keys use post-quantum signatures (vendor dependency).
+  - PQC-NET-01: OVN IPsec mode (not applicable on a single node).
+  - PQC-SIG-01: image signature trust roots (ClusterImagePolicy, ImagePolicy).
+- The proxy trusted CA and registry CA ConfigMaps named in the cluster
+  configuration are now assessed with the platform CA bundles.
+- New reads need new permissions: rbac/auditor.yaml and the access check
+  are updated. SSH key comments are never read into reports.
 - Reports: every control gets a detail section, passing ones included, so
   each control ID in the summary table links to its section (11 of 14 links
   were dead before). The separate "Checks passed" and "Not applicable"

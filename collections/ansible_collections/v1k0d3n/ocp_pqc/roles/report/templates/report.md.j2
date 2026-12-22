@@ -177,6 +177,28 @@ No controls were assessed.
 {% endif %}
 {% endfor %}
 
+### SSH keys in rendered MachineConfigs
+
+| Pool | User | Type | Bits | Fingerprint | Crypto-policy |
+|---|---|---|---:|---|---|
+{% for p in pqc_facts.pools | default([], true) %}
+{% for k in (p.ssh.authorized_keys if p.ssh else []) %}
+| {{ p.name }} | {{ cell(k.user) }} | {{ cell(k.type) }} | {{ k.bits | default('', true) }} | {{ cell(k.fingerprint or k.error) }} | {{ cell(p.ssh.crypto_policy or 'image default') }} |
+{% endfor %}
+{% endfor %}
+
+### Image signature trust roots
+
+| Policy | Type | Trust root | Key | Post-quantum |
+|---|---|---|---|---|
+{% for pol in (pqc_facts.image_policies.policies if pqc_facts.image_policies else []) %}
+{% for k in pol['keys'] %}
+| {{ cell(pol.name) }} | {{ cell(pol.policy_type) }} | {{ cell(k.role) }} | {{ k.key_type }}{{ ('-' ~ k.key_size) if k.key_type in ['RSA', 'DSA'] and k.key_size else '' }} | {{ 'yes' if k.post_quantum else 'no' }} |
+{% endfor %}
+{% endfor %}
+
+Pod network encryption: {{ ('OVN IPsec ' ~ pqc_facts.network.ipsec_mode) if pqc_facts.network else 'not read' }}.
+
 ## Evidence sources
 
 | Source | Read | Detail |

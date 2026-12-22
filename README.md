@@ -68,18 +68,19 @@ few cluster settings. It does not cover the whole cluster.
 | Control plane TLS (API servers, OAuth, etcd, controller manager, scheduler) | Yes | TLS 1.3 only, cipher suites, ML-KEM key exchange |
 | Ingress router TLS | Yes | Same, for every IngressController |
 | Kubelet TLS | Yes | Same, for every MachineConfigPool |
-| Platform CA certificates (7 bundles) | Yes | Signature algorithm (post-quantum or not), key strength, expiry |
+| Platform CA certificates (7 bundles), proxy trusted CA, registry CAs | Yes | Signature algorithm (post-quantum or not), key strength, expiry |
 | TLS profile settings | Yes | Profile set explicitly; all components follow it (where the Tech Preview gate is on) |
 | FIPS mode | Yes | Same on every MachineConfigPool; enabled, when you require it |
 | etcd encryption at rest | Yes | Enabled (aescbc or aesgcm) and finished on every API server |
 | Serving (leaf) certificates | No | Not read. Operator-issued ones are signed by the CAs above; custom API or ingress certificates may not be |
 | Other platform endpoints (operators, monitoring, registry, webhooks) | No | |
 | Passthrough routes and your own workloads | No | |
-| SSH (key exchange, host and user keys) | No | |
-| Node crypto policy (RHCOS) | No | |
+| SSH user keys (MachineConfigs) | Yes | Key type and size; post-quantum or not. Comments are dropped |
+| SSH key exchange and host keys | Measured only | Needs the opt-in measurement; MANUAL without it |
+| Node crypto policy (RHCOS) | Partly | Shown when a MachineConfig sets it |
 | Service account token signing key | No | |
-| Image signatures | No | |
-| Pod network encryption (IPsec) | No | |
+| Image signature trust roots | Yes | Key types in ClusterImagePolicy and ImagePolicy (post-quantum or not) |
+| Pod network encryption (OVN IPsec) | Yes | Mode (Full, External, Disabled). The IKE key exchange is not readable: MANUAL when on |
 | etcd backups | No | |
 | External services (identity providers, KMS, registries) | No | |
 

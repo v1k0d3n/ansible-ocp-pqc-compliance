@@ -489,6 +489,23 @@
       ]
     },
     {
+      "category": "Data in transit",
+      "control_id": "PQC-NET-01",
+      "evidence": "Network operator spec.defaultNetwork.ovnKubernetesConfig.ipsecConfig",
+      "expected": "IPsec Full (pod-to-pod traffic between nodes encrypted)",
+      "id": "PQC-NET-01:network/cluster",
+      "note": "Pod traffic between nodes is not encrypted by the platform. If every application encrypts its own traffic, record that as a risk acceptance",
+      "observed": "IPsec Disabled",
+      "scored": true,
+      "severity": "medium",
+      "status": "FAIL",
+      "subject": "network/cluster",
+      "title": "Pod traffic between nodes is encrypted (OVN IPsec)",
+      "vulnerabilities": [
+        "CLEARTEXT_TRANSIT"
+      ]
+    },
+    {
       "category": "Public key infrastructure",
       "control_id": "PQC-PKI-01",
       "evidence": {
@@ -536,6 +553,57 @@
       ]
     },
     {
+      "category": "Supply chain",
+      "control_id": "PQC-SIG-01",
+      "evidence": "ClusterImagePolicy openshift (PublicKey)",
+      "expected": "post-quantum signature key (ML-DSA or SLH-DSA)",
+      "id": "PQC-SIG-01:openshift/keyData",
+      "note": null,
+      "observed": "RSA-4096",
+      "scored": true,
+      "severity": "medium",
+      "status": "FAIL",
+      "subject": "openshift/keyData",
+      "title": "Image signature trust roots use post-quantum keys",
+      "vulnerabilities": [
+        "QUANTUM_SIGNATURE_FORGERY"
+      ]
+    },
+    {
+      "category": "Remote access",
+      "control_id": "PQC-SSH-03",
+      "evidence": "rendered MachineConfig (authorized key)",
+      "expected": "post-quantum signature key (ML-DSA or SLH-DSA)",
+      "id": "PQC-SSH-03:sshd/master/core key SHA256:brYJQdsTDgwc",
+      "note": null,
+      "observed": "ssh-ed25519 256-bit",
+      "scored": true,
+      "severity": "medium",
+      "status": "FAIL",
+      "subject": "sshd/master/core key SHA256:brYJQdsTDgwc",
+      "title": "SSH keys use post-quantum signatures",
+      "vulnerabilities": [
+        "QUANTUM_SIGNATURE_FORGERY"
+      ]
+    },
+    {
+      "category": "Remote access",
+      "control_id": "PQC-SSH-03",
+      "evidence": "rendered MachineConfig (authorized key)",
+      "expected": "post-quantum signature key (ML-DSA or SLH-DSA)",
+      "id": "PQC-SSH-03:sshd/worker/core key SHA256:brYJQdsTDgwc",
+      "note": null,
+      "observed": "ssh-ed25519 256-bit",
+      "scored": true,
+      "severity": "medium",
+      "status": "FAIL",
+      "subject": "sshd/worker/core key SHA256:brYJQdsTDgwc",
+      "title": "SSH keys use post-quantum signatures",
+      "vulnerabilities": [
+        "QUANTUM_SIGNATURE_FORGERY"
+      ]
+    },
+    {
       "category": "Configuration management",
       "control_id": "PQC-CFG-01",
       "evidence": {
@@ -569,6 +637,96 @@
       "status": "FAIL",
       "subject": "openshift-config/etcd-ca-bundle",
       "title": "No expired certificates in trust bundles",
+      "vulnerabilities": []
+    },
+    {
+      "category": "Remote access",
+      "control_id": "PQC-SSH-01",
+      "evidence": "rendered MachineConfig",
+      "expected": "ML-KEM hybrid offered (mlkem768x25519-sha256)",
+      "id": "PQC-SSH-01:sshd/master",
+      "note": "The SSH key exchange a node offers is not in the API: measure with: just audit-measure (reads the server's offer; no login)",
+      "observed": "crypto-policy not set by MachineConfig (image default)",
+      "scored": true,
+      "severity": "high",
+      "status": "MANUAL",
+      "subject": "sshd/master",
+      "title": "SSH key exchange offers ML-KEM",
+      "vulnerabilities": []
+    },
+    {
+      "category": "Remote access",
+      "control_id": "PQC-SSH-01",
+      "evidence": "rendered MachineConfig",
+      "expected": "ML-KEM hybrid offered (mlkem768x25519-sha256)",
+      "id": "PQC-SSH-01:sshd/worker",
+      "note": "The SSH key exchange a node offers is not in the API: measure with: just audit-measure (reads the server's offer; no login)",
+      "observed": "crypto-policy not set by MachineConfig (image default)",
+      "scored": true,
+      "severity": "high",
+      "status": "MANUAL",
+      "subject": "sshd/worker",
+      "title": "SSH key exchange offers ML-KEM",
+      "vulnerabilities": []
+    },
+    {
+      "category": "Remote access",
+      "control_id": "PQC-SSH-02",
+      "evidence": {},
+      "expected": "RSA 2048 bits or more, ECDSA or EdDSA; no DSA",
+      "id": "PQC-SSH-02:sshd/master/host keys",
+      "note": "Host keys are not in the API: measure with: just audit-measure (reads the server's offer; no login)",
+      "observed": null,
+      "scored": true,
+      "severity": "high",
+      "status": "MANUAL",
+      "subject": "sshd/master/host keys",
+      "title": "SSH keys meet classical minimum strength",
+      "vulnerabilities": []
+    },
+    {
+      "category": "Remote access",
+      "control_id": "PQC-SSH-02",
+      "evidence": {},
+      "expected": "RSA 2048 bits or more, ECDSA or EdDSA; no DSA",
+      "id": "PQC-SSH-02:sshd/worker/host keys",
+      "note": "Host keys are not in the API: measure with: just audit-measure (reads the server's offer; no login)",
+      "observed": null,
+      "scored": true,
+      "severity": "high",
+      "status": "MANUAL",
+      "subject": "sshd/worker/host keys",
+      "title": "SSH keys meet classical minimum strength",
+      "vulnerabilities": []
+    },
+    {
+      "category": "Remote access",
+      "control_id": "PQC-SSH-03",
+      "evidence": {},
+      "expected": "post-quantum signature key (ML-DSA or SLH-DSA)",
+      "id": "PQC-SSH-03:sshd/master/host keys",
+      "note": "Host keys are not in the API: measure with: just audit-measure (reads the server's offer; no login)",
+      "observed": null,
+      "scored": true,
+      "severity": "medium",
+      "status": "MANUAL",
+      "subject": "sshd/master/host keys",
+      "title": "SSH keys use post-quantum signatures",
+      "vulnerabilities": []
+    },
+    {
+      "category": "Remote access",
+      "control_id": "PQC-SSH-03",
+      "evidence": {},
+      "expected": "post-quantum signature key (ML-DSA or SLH-DSA)",
+      "id": "PQC-SSH-03:sshd/worker/host keys",
+      "note": "Host keys are not in the API: measure with: just audit-measure (reads the server's offer; no login)",
+      "observed": null,
+      "scored": true,
+      "severity": "medium",
+      "status": "MANUAL",
+      "subject": "sshd/worker/host keys",
+      "title": "SSH keys use post-quantum signatures",
       "vulnerabilities": []
     },
     {
@@ -775,6 +933,36 @@
       "status": "PASS",
       "subject": "openshift-config/etcd-ca-bundle",
       "title": "Certificates meet classical minimum strength",
+      "vulnerabilities": []
+    },
+    {
+      "category": "Remote access",
+      "control_id": "PQC-SSH-02",
+      "evidence": "rendered MachineConfig (authorized key)",
+      "expected": "RSA 2048 bits or more, ECDSA or EdDSA; no DSA",
+      "id": "PQC-SSH-02:sshd/master/core key SHA256:brYJQdsTDgwc",
+      "note": null,
+      "observed": "ssh-ed25519 256-bit",
+      "scored": true,
+      "severity": "high",
+      "status": "PASS",
+      "subject": "sshd/master/core key SHA256:brYJQdsTDgwc",
+      "title": "SSH keys meet classical minimum strength",
+      "vulnerabilities": []
+    },
+    {
+      "category": "Remote access",
+      "control_id": "PQC-SSH-02",
+      "evidence": "rendered MachineConfig (authorized key)",
+      "expected": "RSA 2048 bits or more, ECDSA or EdDSA; no DSA",
+      "id": "PQC-SSH-02:sshd/worker/core key SHA256:brYJQdsTDgwc",
+      "note": null,
+      "observed": "ssh-ed25519 256-bit",
+      "scored": true,
+      "severity": "high",
+      "status": "PASS",
+      "subject": "sshd/worker/core key SHA256:brYJQdsTDgwc",
+      "title": "SSH keys meet classical minimum strength",
       "vulnerabilities": []
     },
     {
@@ -1070,10 +1258,10 @@
   "summary": {
     "by_status": {
       "ERROR": 0,
-      "FAIL": 26,
-      "MANUAL": 0,
+      "FAIL": 30,
+      "MANUAL": 6,
       "NOT_APPLICABLE": 4,
-      "PASS": 21,
+      "PASS": 23,
       "RISK_ACCEPTED": 1
     },
     "controls": {
@@ -1083,9 +1271,14 @@
       "PQC-FIPS-01": "NOT_APPLICABLE",
       "PQC-KEX-01": "OPEN",
       "PQC-KEX-02": "NOT_APPLICABLE",
+      "PQC-NET-01": "OPEN",
       "PQC-PKI-01": "OPEN",
       "PQC-PKI-02": "SATISFIED",
       "PQC-PKI-03": "OPEN",
+      "PQC-SIG-01": "OPEN",
+      "PQC-SSH-01": "NEEDS_REVIEW",
+      "PQC-SSH-02": "NEEDS_REVIEW",
+      "PQC-SSH-03": "OPEN",
       "PQC-TLS-01": "OPEN",
       "PQC-TLS-02": "OPEN",
       "PQC-TLS-03": "OPEN",
@@ -1095,34 +1288,42 @@
     "controls_attention": [
       "PQC-TLS-04",
       "PQC-KEX-01",
+      "PQC-SSH-01",
+      "PQC-SSH-02",
       "PQC-TLS-01",
       "PQC-TLS-02",
       "PQC-TLS-03",
       "PQC-TLS-05",
+      "PQC-NET-01",
       "PQC-PKI-01",
+      "PQC-SIG-01",
+      "PQC-SSH-03",
       "PQC-CFG-01",
       "PQC-PKI-03"
     ],
     "controls_open": [
       "PQC-CFG-01",
       "PQC-KEX-01",
+      "PQC-NET-01",
       "PQC-PKI-01",
       "PQC-PKI-03",
+      "PQC-SIG-01",
+      "PQC-SSH-03",
       "PQC-TLS-01",
       "PQC-TLS-02",
       "PQC-TLS-03",
       "PQC-TLS-04",
       "PQC-TLS-05"
     ],
-    "findings_total": 52,
+    "findings_total": 64,
     "open_by_severity": {
       "critical": 1,
-      "high": 21,
+      "high": 25,
       "info": 0,
       "low": 2,
-      "medium": 2
+      "medium": 8
     },
-    "open_total": 26,
+    "open_total": 36,
     "unscored_open": []
   },
   "tool_version": "0.1.0"

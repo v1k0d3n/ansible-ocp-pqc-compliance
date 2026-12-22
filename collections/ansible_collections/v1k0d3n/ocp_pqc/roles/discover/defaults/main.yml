@@ -6,6 +6,8 @@
 pqc_read_machineconfigs: true
 
 # Public CA bundles to inventory. ConfigMaps only: no Secret is read.
+# The cluster-wide proxy trusted CA (Proxy spec.trustedCA) and the registry
+# CAs (Image spec.additionalTrustedCA) are added at run time by name.
 pqc_certificate_bundles:
   - {source: openshift-config-managed/kube-apiserver-server-ca, key: ca-bundle.crt, purpose: Signs the API server serving certificates}
   - {source: openshift-config-managed/default-ingress-cert, key: ca-bundle.crt, purpose: Signs the default router certificate}
@@ -32,3 +34,8 @@ pqc_discover_queries:
   - {id: machineconfigpools, api_version: machineconfiguration.openshift.io/v1, kind: MachineConfigPool}
   - {id: kubeletconfigs, api_version: machineconfiguration.openshift.io/v1, kind: KubeletConfig}
   - {id: nodes, api_version: v1, kind: Node}
+  - {id: network, api_version: operator.openshift.io/v1, kind: Network, name: cluster}
+  - {id: proxy, api_version: config.openshift.io/v1, kind: Proxy, name: cluster}
+  - {id: image_config, api_version: config.openshift.io/v1, kind: Image, name: cluster}
+  - {id: clusterimagepolicies, api_version: config.openshift.io/v1, kind: ClusterImagePolicy}
+  - {id: imagepolicies, api_version: config.openshift.io/v1, kind: ImagePolicy}

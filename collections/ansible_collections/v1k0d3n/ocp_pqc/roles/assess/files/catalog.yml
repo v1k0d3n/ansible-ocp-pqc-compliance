@@ -525,6 +525,197 @@ controls:
     references:
       - {framework: nist_800_53, ref: SC-17, note: Public key infrastructure certificates}
 
+  - id: PQC-SSH-01
+    title: SSH key exchange offers ML-KEM
+    category: Remote access
+    severity: high
+    evaluator: ssh_key_exchange
+    checks: >-
+      The key exchange methods sshd offers on one node of each pool. The API
+      does not hold them, so without measurement (just audit-measure) this is
+      MANUAL; the report shows the crypto-policy and any sshd override the
+      rendered MachineConfig sets. Measurement reads the server's own offer
+      (the SSH KEXINIT message) before any login. PASS needs
+      mlkem768x25519-sha256 in the offer.
+    rationale: >-
+      SSH sessions to nodes (break-glass access, debugging) carry commands and
+      output an operator may consider sensitive. Classical key exchange
+      (curve25519, ECDH, DH) can be broken by a cryptographically relevant
+      quantum computer, so recorded sessions could be decrypted later.
+      mlkem768x25519-sha256 combines ML-KEM-768 (FIPS 203) with X25519.
+      sntrup761x25519-sha512 is post-quantum but not a NIST-standardized
+      algorithm.
+    impact: >-
+      Recorded SSH sessions to nodes can be decrypted once such a computer
+      exists ("harvest now, decrypt later").
+    remediation:
+      summary: >-
+        Update to an OpenShift release whose RHCOS sshd offers
+        mlkem768x25519-sha256, or set a crypto-policy that enables it through
+        a MachineConfig. Measure again after the change. Limit SSH access to
+        nodes in the meantime.
+      step: Not automated
+      commands: []
+      disruption: >-
+        A MachineConfig change drains and reboots every node in the pool, one
+        at a time.
+      rollback: Delete the MachineConfig; the pool drains and reboots again.
+    deadlines:
+      - date: "2030-12-31"
+        source: "EO 14412 Sec. 4(b)(ii), implemented by OMB M-26-15"
+        applies: "U.S. federal high value assets and high-impact systems (M-26-15 also prioritizes systems with highly sensitive data): PQC key establishment; not national security systems"
+      - {date: "2035-12-31", source: "NIST IR 8547", applies: "Quantum-vulnerable key establishment disallowed under NIST standards after 2035"}
+    references:
+      - {framework: nist_800_53, ref: AC-17(2), note: Remote access protection of confidentiality and integrity using encryption}
+      - {framework: nist_800_53, ref: SC-8(1), note: Cryptographic protection of transmitted information}
+      - {framework: fips_203, ref: "FIPS 203", note: Module-Lattice-Based Key-Encapsulation Mechanism Standard (ML-KEM)}
+      - {framework: nist_ir_8547, ref: "Section 4.1.2", note: Quantum-vulnerable key establishment}
+
+  - id: PQC-SSH-02
+    title: SSH keys meet classical minimum strength
+    category: Remote access
+    severity: high
+    evaluator: ssh_key_strength
+    checks: >-
+      Each SSH public key authorized in the rendered MachineConfig of each
+      pool (usually for the core user), and the host key types a node offers
+      when measured. DSA, and RSA under 2048 bits, fail. Only the key type,
+      size and SHA-256 fingerprint are read; key comments (often an email
+      address) are dropped.
+    rationale: >-
+      Before the quantum deadline, keys must still meet today's classical
+      minimum. FIPS 186-5 no longer approves DSA for signatures, and
+      NIST SP 800-131A Rev. 2 sets 112-bit security (RSA 2048) as the
+      minimum.
+    impact: >-
+      A weak authorized key or host key can be broken with classical
+      computing, giving node access or allowing impersonation of a node.
+    remediation:
+      summary: >-
+        Replace weak keys in the MachineConfig that sets sshAuthorizedKeys
+        (99-<pool>-ssh) with Ed25519, ECDSA or RSA 3072+ keys.
+      step: Not automated
+      commands:
+        - "oc get machineconfig 99-worker-ssh -o jsonpath='{.spec.config.passwd.users[*].sshAuthorizedKeys}'"
+      disruption: >-
+        Changing sshAuthorizedKeys alone is applied without a node reboot by
+        the Machine Config Operator.
+      rollback: Restore the previous key list in the same MachineConfig.
+    references:
+      - {framework: nist_800_53, ref: IA-5(2), note: Public key-based authentication}
+      - {framework: nist_800_131a, ref: "Section 3, Table 2", note: Digital signature key lengths}
+
+  - id: PQC-SSH-03
+    title: SSH keys use post-quantum signatures
+    category: Remote access
+    severity: medium
+    evaluator: ssh_post_quantum_auth
+    checks: >-
+      Whether each authorized key and each offered host key type uses a
+      post-quantum signature algorithm (ML-DSA or SLH-DSA). Host keys need
+      measurement.
+    rationale: >-
+      RSA, ECDSA and EdDSA SSH keys can be forged with a cryptographically
+      relevant quantum computer. NIST IR 8547 deprecates them after 2030 and
+      disallows them after 2035. Unlike key exchange, this is not a risk for
+      recorded sessions; it is a deadline for replacement.
+    impact: >-
+      Once such a computer exists, an attacker could impersonate a node to an
+      operator or log in with a forged key.
+    remediation:
+      summary: >-
+        No in-product remediation exists yet: RHCOS sshd has no post-quantum
+        key type. Track as a plan of action and milestone (POA&M) item that
+        depends on the vendor.
+      step: Not available (vendor dependency)
+      commands: []
+      disruption: Not applicable.
+      rollback: Not applicable.
+      vendor_dependency: true
+    deadlines:
+      - date: "2031-12-31"
+        source: "EO 14412 Sec. 4(b)(iii), implemented by OMB M-26-15"
+        applies: "U.S. federal high value assets and high-impact systems (M-26-15 also prioritizes systems with highly sensitive data): PQC digital signatures; not national security systems"
+      - {date: "2035-12-31", source: "NIST IR 8547", applies: "RSA, ECDSA and EdDSA signatures disallowed under NIST standards after 2035"}
+    references:
+      - {framework: fips_204, ref: "FIPS 204", note: Module-Lattice-Based Digital Signature Standard (ML-DSA)}
+      - {framework: nist_ir_8547, ref: "Section 4.1.1, Table 2", note: "RSA, ECDSA, EdDSA deprecated after 2030, disallowed after 2035"}
+      - {framework: nist_800_53, ref: IA-5(2), note: Public key-based authentication}
+      - {framework: nist_800_53, ref: CA-5, note: Plan of action and milestones}
+
+  - id: PQC-NET-01
+    title: Pod traffic between nodes is encrypted (OVN IPsec)
+    category: Data in transit
+    severity: medium
+    evaluator: ipsec
+    checks: >-
+      The OVN-Kubernetes IPsec mode in the cluster Network operator
+      configuration. Full encrypts pod traffic between nodes; External
+      encrypts only traffic to hosts outside the cluster; Disabled encrypts
+      nothing. With Full the result is MANUAL: the IKE key exchange is not in
+      the API. Not applicable on a single node or another network type.
+    rationale: >-
+      Applications often rely on the cluster network instead of encrypting
+      their own traffic. Without IPsec that traffic crosses the node network
+      unencrypted. With IPsec, its key exchange is the next quantum exposure.
+    impact: >-
+      Without encryption, anyone on the node network can read or alter pod
+      traffic. With classical IPsec, recorded traffic can be decrypted later.
+    remediation:
+      summary: >-
+        Enable IPsec Full, or record a risk acceptance if every application
+        encrypts its own traffic.
+      step: Not automated
+      commands:
+        - "oc get network.operator cluster -o jsonpath='{.spec.defaultNetwork.ovnKubernetesConfig.ipsecConfig}{\"\\n\"}'"
+      disruption: >-
+        Enabling IPsec rolls out the ovn-ipsec daemon sets and, on some
+        releases, reboots nodes. It adds encryption overhead to pod traffic
+        between nodes. Read the release documentation first.
+      rollback: Set the IPsec mode back to Disabled (the same rollout).
+    references:
+      - {framework: nist_800_53, ref: SC-8(1), note: Cryptographic protection of transmitted information}
+      - {framework: nist_800_53, ref: SC-8, note: Transmission confidentiality and integrity}
+
+  - id: PQC-SIG-01
+    title: Image signature trust roots use post-quantum keys
+    category: Supply chain
+    severity: medium
+    evaluator: image_signing
+    checks: >-
+      The public keys and CA certificates in every ClusterImagePolicy and
+      ImagePolicy, the trust roots CRI-O uses to verify image signatures
+      (including the built-in policy for OpenShift release images on recent
+      releases). Not applicable when no policy exists.
+    rationale: >-
+      Image signatures prove that a release or application image is what its
+      publisher built. RSA and ECDSA signing keys can be forged with a
+      cryptographically relevant quantum computer, which would let an
+      attacker sign a malicious image that the cluster trusts.
+    impact: >-
+      Once such a computer exists, a forged signature could get a malicious
+      image accepted by the nodes.
+    remediation:
+      summary: >-
+        No in-product remediation exists yet: the signing tooling OpenShift
+        verifies (sigstore) and the release signing key are classical. Track
+        as a POA&M item that depends on the vendor.
+      step: Not available (vendor dependency)
+      commands: []
+      disruption: Not applicable.
+      rollback: Not applicable.
+      vendor_dependency: true
+    deadlines:
+      - date: "2031-12-31"
+        source: "EO 14412 Sec. 4(b)(iii), implemented by OMB M-26-15"
+        applies: "U.S. federal high value assets and high-impact systems (M-26-15 also prioritizes systems with highly sensitive data): PQC digital signatures; not national security systems"
+      - {date: "2035-12-31", source: "NIST IR 8547", applies: "RSA, ECDSA and EdDSA signatures disallowed under NIST standards after 2035"}
+    references:
+      - {framework: nist_800_53, ref: SI-7(15), note: Code authentication}
+      - {framework: fips_204, ref: "FIPS 204", note: Module-Lattice-Based Digital Signature Standard (ML-DSA)}
+      - {framework: nist_ir_8547, ref: "Section 4.1.1, Table 2", note: "RSA, ECDSA, EdDSA deprecated after 2030, disallowed after 2035"}
+      - {framework: nist_800_53, ref: CA-5, note: Plan of action and milestones}
+
   - id: PQC-OPS-01
     title: Cluster operators are settled
     category: Readiness

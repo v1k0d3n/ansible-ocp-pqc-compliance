@@ -150,6 +150,18 @@ medium <b>{{ s.open_by_severity.medium }}</b>, low <b>{{ s.open_by_severity.low 
 {% endfor %}{% if b.error %}<tr><td>{{ b.source | e }}</td><td colspan="5" class="st ERROR">{{ b.error | e }}</td></tr>{% endif %}{% endfor %}
 </tbody></table>
 
+<h3>SSH keys in rendered MachineConfigs</h3>
+<table><thead><tr><th>Pool</th><th>User</th><th>Type</th><th class="num">Bits</th><th>Fingerprint</th><th>Crypto-policy</th></tr></thead><tbody>
+{% for p in pqc_facts.pools | default([], true) %}{% for k in (p.ssh.authorized_keys if p.ssh else []) %}<tr><td>{{ p.name | e }}</td><td>{{ k.user | e }}</td><td>{{ k.type | e }}</td>
+<td class="num">{{ k.bits | default('', true) }}</td><td class="small"><code>{{ (k.fingerprint or k.error or '') | e }}</code></td><td class="small">{{ (p.ssh.crypto_policy or 'image default') | e }}</td></tr>
+{% endfor %}{% endfor %}</tbody></table>
+<h3>Image signature trust roots</h3>
+<table><thead><tr><th>Policy</th><th>Type</th><th>Trust root</th><th>Key</th><th>PQ</th></tr></thead><tbody>
+{% for pol in (pqc_facts.image_policies.policies if pqc_facts.image_policies else []) %}{% for k in pol['keys'] %}<tr><td>{{ pol.name | e }}<br><span class="muted small">{{ pol.scopes | join(', ') | e }}</span></td><td>{{ pol.policy_type | e }}</td>
+<td class="small">{{ k.role | e }}</td><td>{{ k.key_type | e }}{{ ('-' ~ k.key_size) if k.key_type in ['RSA', 'DSA'] and k.key_size else '' }}</td><td>{{ 'yes' if k.post_quantum else 'no' }}</td></tr>
+{% endfor %}{% endfor %}</tbody></table>
+<p>Pod network encryption: {{ ('OVN IPsec ' ~ pqc_facts.network.ipsec_mode) if pqc_facts.network else 'not read' }}.</p>
+
 <h2>Evidence sources</h2>
 <table><thead><tr><th>Source</th><th>Read</th><th>Detail</th></tr></thead><tbody>
 {% for k, v in pqc_facts.sources.items() %}<tr><td>{{ k | e }}</td><td class="st {{ 'PASS' if v.ok else 'ERROR' }}">{{ 'yes' if v.ok else 'no' }}</td><td class="small">{{ (v.error or '') | e }}</td></tr>

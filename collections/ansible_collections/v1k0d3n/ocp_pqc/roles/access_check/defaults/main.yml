@@ -34,6 +34,12 @@ pqc_access_requirements:
     - {verb: get, group: "", resource: configmaps, namespace: openshift-config-managed, name: service-ca, why: CA bundle (public certificates only)}
     - {verb: get, group: "", resource: configmaps, namespace: openshift-config, name: etcd-ca-bundle, why: CA bundle (public certificates only)}
     - {verb: get, group: "", resource: configmaps, namespace: openshift-config, name: admin-kubeconfig-client-ca, why: CA bundle (public certificates only)}
+    - {verb: get, group: operator.openshift.io, resource: networks, why: OVN-Kubernetes IPsec mode}
+    - {verb: get, group: config.openshift.io, resource: proxies, why: Name of the proxy trusted CA bundle}
+    - {verb: get, group: config.openshift.io, resource: images, why: Name of the registry CA bundle}
+    - {verb: list, group: config.openshift.io, resource: clusterimagepolicies, why: Image signature trust roots (public keys)}
+    - {verb: list, group: config.openshift.io, resource: imagepolicies, why: Namespaced image signature trust roots (public keys)}
+    - {verb: get, group: "", resource: configmaps, namespace: openshift-config, name: user-ca-bundle, why: Proxy trusted CA bundle (usual name; public certificates only)}
   # Preliminary: remediation playbooks are not part of this release yet.
   remediate:
     - {verb: patch, group: config.openshift.io, resource: apiservers, why: Set the cluster TLS profile}
