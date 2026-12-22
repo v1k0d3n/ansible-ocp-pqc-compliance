@@ -36,7 +36,7 @@ check "pull secret"        '"auths"[[:space:]]*:'
 check "kubeconfig secret"  '(client-key-data|client-certificate-data|token):[[:space:]]*[A-Za-z0-9+/=_.-]{20,}'
 check "cloud/API key"      '(AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|xox[abp]-[A-Za-z0-9-]{10,})'
 check "email address"      '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}' \
-                           '@example\.(com|org|net)|@openssh\.com'  # OpenSSH algorithm names (ssh-ed25519-cert-v01@openssh.com)
+                           '@example\.(com|org|net)|@openssh\.com|sha256@libssh\.org'  # SSH algorithm names (ssh-ed25519-cert-v01@openssh.com, curve25519-sha256@libssh.org)
 # Allowed: documentation ranges, and the four RFC 8410 algorithm OIDs
 # (X25519, X448, Ed25519, Ed448: 1.3.101.110-113), which look like addresses.
 check "IPv4 address"       '(^|[^0-9.])([0-9]{1,3}\.){3}[0-9]{1,3}([^0-9.]|$)' \

@@ -235,8 +235,11 @@ controls:
       to offer X25519MLKEM768. Releases not yet verified by handshake are
       reported MANUAL, not PASS. So is every surface when FIPS mode is on or
       cannot be read: in FIPS mode the ML-KEM hybrids may not be offered at
-      all (see PQC-FIPS-01). The result comes from configuration, not from
-      connecting, and it describes what each endpoint accepts. A client that
+      all (see PQC-FIPS-01). Without the opt-in measurement the result comes
+      from configuration, not from connecting. With it (just audit-measure),
+      what the endpoint accepted decides: an ML-KEM hybrid group accepted at
+      TLS 1.3 only passes, none accepted fails. Either way it describes what
+      each endpoint accepts. A client that
       does not offer ML-KEM still gets classical key exchange: Red Hat states
       that kube-apiserver's connections to etcd use classical key exchange.
     rationale: >-
@@ -281,9 +284,10 @@ controls:
     checks: >-
       Per surface: TLS 1.3 only, the configured TLS groups are ML-KEM-1024
       groups only (SecP384r1MLKEM1024), and the TLSGroupPreferences feature
-      gate is enabled so the groups are applied. Groups come from
-      configuration, not a handshake, so the best result is MANUAL: confirm by
-      handshake that nothing else is accepted.
+      gate is enabled so the groups are applied. With the opt-in measurement,
+      any other group the endpoint accepts fails the check. The best result
+      is MANUAL: whether a hybrid group meets CNSA 2.0 is for the
+      authorizing official.
     rationale: >-
       CNSA 2.0 specifies ML-KEM-1024 for key establishment in National Security
       Systems. The default X25519MLKEM768 group uses ML-KEM-768 and does not

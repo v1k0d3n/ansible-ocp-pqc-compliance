@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
-# Offline render test: three scenarios, reports checked for content, then compare.
+# Offline render test: four scenarios, reports checked for content, then compare.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 export PYTHONWARNINGS="ignore:DSA is deprecated" ANSIBLE_CONFIG=$PWD/ansible.cfg
 OUT=$(mktemp -d); trap 'rm -rf "$OUT"' EXIT
 fail() { echo "FAIL: $*"; exit 1; }
 sumcheck() { if command -v sha256sum >/dev/null; then sha256sum -c "$1"; else shasum -a 256 -c "$1"; fi; }
-for s in baseline old modern; do
+for s in baseline old modern measured; do
   .venv/bin/python tests/integration/make_facts.py "$OUT/$s.json" "$s" >/dev/null
   .venv/bin/ansible-playbook tests/integration/render.yml -e facts_file="$OUT/$s.json" \
     -e pqc_report_dir="$OUT/reports" -e pqc_run_id="run-$s" >"$OUT/$s.log" 2>&1 \
     || { cat "$OUT/$s.log"; fail "render $s"; }
 done
 R=$OUT/reports
-B=run-baseline; O=run-old; M=run-modern
+B=run-baseline; O=run-old; M=run-modern; X=run-measured
 for f in report.html report.md findings.json findings.csv poam.csv evidence.json break-glass.txt cbom.json; do
   [[ -s $R/$B/$f ]] || fail "missing $f"
 done
@@ -58,11 +58,30 @@ grep -q 'PCI DSS v4.0.1 requirement 12.3.3' "$S/profiles.md" || fail "score repo
   && fail "score_cbom accepted a CBOM with an undefined reference"
 grep -q 'bom-refs: nope' "$OUT/score2.log" || { cat "$OUT/score2.log"; fail "score_cbom refused for the wrong reason"; }
 # CBOM: official CycloneDX 1.7 schema and bom-refs, every scenario.
-.venv/bin/python scripts/validate-cbom.py "$R/$B/cbom.json" "$R/$O/cbom.json" "$R/$M/cbom.json" >/dev/null \
-  || { .venv/bin/python scripts/validate-cbom.py "$R/$B/cbom.json" "$R/$O/cbom.json" "$R/$M/cbom.json"; fail "cbom.json invalid"; }
+.venv/bin/python scripts/validate-cbom.py "$R/$B/cbom.json" "$R/$O/cbom.json" "$R/$M/cbom.json" "$R/$X/cbom.json" >/dev/null \
+  || { .venv/bin/python scripts/validate-cbom.py "$R/$B/cbom.json" "$R/$O/cbom.json" "$R/$M/cbom.json" "$R/$X/cbom.json"; fail "cbom.json invalid"; }
+# Handshake measurement: shown in the reports, used by findings, CBOM and profiles.
+grep -q '^| Handshake measurement | taken 2026-12-21T00:05:00Z' "$R/$X/report.md" || fail "md lacks the measurement row"
+grep -q '^| Handshake measurement | not run (opt-in: just audit-measure)' "$R/$M/report.md" || fail "md: unmeasured run not labeled"
+grep -q '^### Measured endpoints' "$R/$X/report.md" || fail "md lacks measured endpoints"
+grep -q '<h3>Measured endpoints</h3>' "$R/$X/report.html" || fail "html lacks measured endpoints"
+.venv/bin/python - "$R/$M" "$R/$X" <<'PY' || fail "measurement effects"
+import json, sys
+m, x = [json.load(open(d + "/findings.json")) for d in sys.argv[1:]]
+st = {f["id"]: f for f in x["findings"]}
+assert st["PQC-KEX-01:kube-apiserver"]["status"] == "PASS" and st["PQC-KEX-01:kube-apiserver"]["observed"].startswith("measured:")
+assert st["PQC-SSH-01:sshd/master"]["status"] == "FAIL"
+assert st["PQC-SSH-01:sshd/worker"]["status"] == "MANUAL"  # could not measure: never N/A, never PASS
+assert st["PQC-KEX-01:openshift-apiserver"]["note"].startswith("Not measured: runs on the pod network")
+assert "Confirmed by handshake" in st["PQC-TLS-01:etcd"]["note"]
+um = {p["id"]: p["summary"]["unknown"] for p in m["profiles"]}
+ux = {p["id"]: p["summary"]["unknown"] for p in x["profiles"]}
+assert all(ux[k] < um[k] for k in um), (um, ux)
+assert "192.0.2" not in open(sys.argv[2] + "/evidence.json").read()
+PY
 .venv/bin/python -c "import html.parser,sys; html.parser.HTMLParser().feed(open(sys.argv[1]).read())" "$R/$B/report.html"
 # Every in-page link lands on a section, and every control has one, in each scenario.
-for s in "$B" "$O" "$M"; do
+for s in "$B" "$O" "$M" "$X"; do
   .venv/bin/python - "$R/$s" <<'PY' || fail "report links or control sections ($s)"
 import json, re, sys
 d = sys.argv[1]
@@ -108,4 +127,4 @@ mkdir -p "$OUT/r3/later" "$OUT/r3/earlier"; cp "$R/$M/findings.json.tmp" "$OUT/r
 grep -q 'Swap' "$OUT/rev.log" || { cat "$OUT/rev.log"; fail "reversed comparison refused for the wrong reason"; }
 .venv/bin/ansible-playbook compare.yml -e pqc_report_dir="$OUT/r3" >"$OUT/order.log" 2>&1 || { cat "$OUT/order.log"; fail "default compare in r3"; }
 grep -q 'run-baseline -> run-modern' "$OUT/order.log" || fail "runs not ordered by collection time"
-echo "render test: ok (3 scenarios, 8 formats incl. a schema-valid CBOM, dated profiles, CBOM scoring, compare, checksums, refusals)"
+echo "render test: ok (4 scenarios incl. measured, 8 formats incl. a schema-valid CBOM, dated profiles, CBOM scoring, compare, checksums, refusals)"

@@ -26,7 +26,7 @@ metadata:
 rules:
   - apiGroups: [config.openshift.io]
     resources: [clusterversions, infrastructures, apiservers, featuregates, clusteroperators, proxies, images,
-                clusterimagepolicies, imagepolicies]
+                clusterimagepolicies, imagepolicies, ingresses]
     verbs: [get, list]
   - apiGroups: [operator.openshift.io]
     resources: [kubeapiservers, openshiftapiservers, etcds, kubecontrollermanagers, kubeschedulers, authentications,

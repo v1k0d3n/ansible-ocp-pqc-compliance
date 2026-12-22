@@ -1,0 +1,18 @@
+---
+# Opt-in. Off by default: a normal audit only reads the Kubernetes API.
+# When on, the controller connects to cluster endpoints and reads what they
+# offer. Nothing is logged in to and no handshake is completed, but each
+# server may log the connections as failed handshakes.
+pqc_measure: false
+
+# What to measure.
+pqc_measure_tls: true
+pqc_measure_ssh: true
+
+# Seconds to wait for each connection and answer; pause between connections.
+pqc_measure_timeout: 5
+pqc_measure_pause: 0.1
+
+# Node address to use instead of its InternalIP, by node name, when the
+# controller reaches nodes another way. Example: {worker-0: 198.51.100.20}
+pqc_measure_addresses: {}

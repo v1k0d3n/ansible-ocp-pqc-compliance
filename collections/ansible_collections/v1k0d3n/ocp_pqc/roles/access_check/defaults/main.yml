@@ -39,6 +39,7 @@ pqc_access_requirements:
     - {verb: get, group: config.openshift.io, resource: images, why: Name of the registry CA bundle}
     - {verb: list, group: config.openshift.io, resource: clusterimagepolicies, why: Image signature trust roots (public keys)}
     - {verb: list, group: config.openshift.io, resource: imagepolicies, why: Namespaced image signature trust roots (public keys)}
+    - {verb: get, group: config.openshift.io, resource: ingresses, why: OAuth server host name (used only by the opt-in measurement)}
     - {verb: get, group: "", resource: configmaps, namespace: openshift-config, name: user-ca-bundle, why: Proxy trusted CA bundle (usual name; public certificates only)}
   # Preliminary: remediation playbooks are not part of this release yet.
   remediate:

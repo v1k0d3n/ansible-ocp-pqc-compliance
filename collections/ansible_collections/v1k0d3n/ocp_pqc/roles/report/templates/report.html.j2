@@ -45,7 +45,7 @@ dt { color: var(--muted); } dd { margin: 0; }
 </head>
 <body><main>
 <h1>OpenShift post-quantum cryptography posture</h1>
-<p class="muted">OpenShift {{ c.version | default('unknown') | e }} · cluster {{ c.cluster_id | default('unknown') | e }} · evidence collected {{ pqc_facts.collected_at | e }} by {{ pqc_report_ctx.assessed_by | e }} · run {{ pqc_run_id | e }}{% if pqc_assessment.assess_at | default('', true) %} · <strong>evaluated as of {{ pqc_assessment.assess_at | e }} (pqc_assess_at override)</strong>{% endif %}</p>
+<p class="muted">OpenShift {{ c.version | default('unknown') | e }} · cluster {{ c.cluster_id | default('unknown') | e }} · evidence collected {{ pqc_facts.collected_at | e }}{% set meas = pqc_facts.measurements | default(none) %}{% if meas %} · handshake measurement {{ meas.measured_at | e }}{% else %} · handshakes not measured (opt-in){% endif %} by {{ pqc_report_ctx.assessed_by | e }} · run {{ pqc_run_id | e }}{% if pqc_assessment.assess_at | default('', true) %} · <strong>evaluated as of {{ pqc_assessment.assess_at | e }} (pqc_assess_at override)</strong>{% endif %}</p>
 <p class="note">Evidence mapped to controls, not a compliance determination: the assessor decides. Every check is read-only.
 Tool ocp_pqc {{ pqc_report_ctx.tool_version | e }}, catalog {{ pqc_report_ctx.catalog_version | e }}.</p>
 
@@ -186,6 +186,20 @@ Binding: {{ p.binding | e }}<br>Applies to: {{ p.applies_to | e }}{% if p.upcomi
 <td class="small">{{ k.role | e }}</td><td>{{ k.key_type | e }}{{ ('-' ~ k.key_size) if k.key_type in ['RSA', 'DSA'] and k.key_size else '' }}</td><td>{{ 'yes' if k.post_quantum else 'no' }}</td></tr>
 {% endfor %}{% endfor %}</tbody></table>
 <p>Pod network encryption: {{ ('OVN IPsec ' ~ pqc_facts.network.ipsec_mode) if pqc_facts.network else 'not read' }}.</p>
+
+{% if meas %}
+<h3>Measured endpoints</h3>
+<p class="small">Read from {{ meas['from'] | e }} at {{ meas.measured_at | e }}. No login, no completed handshake. Inconclusive probes count as neither accepted nor refused.</p>
+<table><thead><tr><th>Endpoint</th><th>Where</th><th>TLS versions accepted</th><th>TLS 1.3 groups accepted</th><th>TLS 1.2 groups accepted</th><th class="num">Inconclusive</th></tr></thead><tbody>
+{% for name, m0 in (meas.tls | default({})) | dictsort %}{% set m = {'skipped': none, 'error': none, 'target': '', 'versions': {}, 'groups_tls13': {}, 'groups_tls12': {}, 'inconclusive': {}} | combine(m0) %}{% if m.skipped or m.error %}<tr><td>{{ name | e }}</td><td class="small">{{ (m.target or '') | e }}</td><td colspan="4" class="small">not measured: {{ (m.skipped or m.error) | e }}</td></tr>
+{% else %}<tr><td>{{ name | e }}</td><td class="small">{{ m.target | e }}</td><td>{{ ((m.versions | dict2items | selectattr('value', 'equalto', true) | map(attribute='key') | join(', ')) or 'none') | e }}</td>
+<td class="small">{{ (m.groups_tls13 | dict2items | selectattr('value', 'equalto', true) | map(attribute='key') | sort | join(', ')) | e }}</td><td class="small">{{ (m.groups_tls12 | dict2items | selectattr('value', 'equalto', true) | map(attribute='key') | sort | join(', ')) | e }}</td><td class="num">{{ (m.inconclusive | default({})) | length }}</td></tr>
+{% endif %}{% endfor %}</tbody></table>
+<table><thead><tr><th>sshd</th><th>Where</th><th>Key exchange offered</th><th>Host key algorithms</th></tr></thead><tbody>
+{% for name, m0 in (meas.ssh | default({})) | dictsort %}{% set m = {'skipped': none, 'error': none, 'target': '', 'kex': [], 'host_key_algorithms': []} | combine(m0) %}<tr><td>{{ name | e }}</td><td class="small">{{ (m.target or '') | e }}</td>
+<td class="small">{{ (('not measured: ' ~ (m.skipped or m.error)) if (m.skipped or m.error) else (m.kex | reject('match', '^(ext-info|kex-strict)') | join(', '))) | e }}</td><td class="small">{{ ((m.host_key_algorithms | default([])) | join(', ')) | e }}</td></tr>
+{% endfor %}</tbody></table>
+{% endif %}
 
 <h2>Evidence sources</h2>
 <table><thead><tr><th>Source</th><th>Read</th><th>Detail</th></tr></thead><tbody>

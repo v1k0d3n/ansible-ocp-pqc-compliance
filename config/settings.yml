@@ -23,6 +23,12 @@ pqc_require_fips: false
 # the cluster pull secret; nothing from them is printed or stored.
 pqc_read_machineconfigs: true
 
+# Opt-in handshake measurement (just audit-measure). The controller connects
+# to node and router endpoints (ports 22, 443, 2379, 6443, 10250, 10257,
+# 10259) and reads what they accept: no login, no completed handshake. Each
+# server may log the connections. Results replace "needs a measurement".
+pqc_measure: false
+
 # Where reports go (git-ignored). Formats: json, md, html, csv, poam,
 # break-glass (restore commands for the configuration at audit time),
 # cbom (CycloneDX 1.7 cryptography bill of materials, cbom.json).

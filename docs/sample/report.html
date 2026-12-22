@@ -39,7 +39,7 @@ dt { color: var(--muted); } dd { margin: 0; }
 </head>
 <body><main>
 <h1>OpenShift post-quantum cryptography posture</h1>
-<p class="muted">OpenShift 4.22.25 · cluster 00000000-0000-0000-0000-000000000000 · evidence collected 2026-12-21T00:00:00Z by test-user · run sample</p>
+<p class="muted">OpenShift 4.22.25 · cluster 00000000-0000-0000-0000-000000000000 · evidence collected 2026-12-21T00:00:00Z · handshakes not measured (opt-in) by test-user · run sample</p>
 <p class="note">Evidence mapped to controls, not a compliance determination: the assessor decides. Every check is read-only.
 Tool ocp_pqc 0.1.0, catalog 2026.12.1.</p>
 
@@ -186,7 +186,7 @@ oc get authentication.operator.openshift.io -o=jsonpath=&#39;{range .items[0].st
 <details class="control" id="PQC-KEX-01" open>
 <summary><h3>PQC-KEX-01: ML-KEM hybrid key exchange is in effect</h3><span class="st OPEN">OPEN</span><span class="muted small">severity high · Post-quantum key establishment</span></summary>
 <dl>
-<dt>What is checked</dt><dd>Per surface: TLS 1.3 is the minimum, the configured TLS groups (OpenShift 5.x) include an ML-KEM hybrid group, and this OpenShift release is known to offer X25519MLKEM768. Releases not yet verified by handshake are reported MANUAL, not PASS. So is every surface when FIPS mode is on or cannot be read: in FIPS mode the ML-KEM hybrids may not be offered at all (see PQC-FIPS-01). The result comes from configuration, not from connecting, and it describes what each endpoint accepts. A client that does not offer ML-KEM still gets classical key exchange: Red Hat states that kube-apiserver&#39;s connections to etcd use classical key exchange.</dd>
+<dt>What is checked</dt><dd>Per surface: TLS 1.3 is the minimum, the configured TLS groups (OpenShift 5.x) include an ML-KEM hybrid group, and this OpenShift release is known to offer X25519MLKEM768. Releases not yet verified by handshake are reported MANUAL, not PASS. So is every surface when FIPS mode is on or cannot be read: in FIPS mode the ML-KEM hybrids may not be offered at all (see PQC-FIPS-01). Without the opt-in measurement the result comes from configuration, not from connecting. With it (just audit-measure), what the endpoint accepted decides: an ML-KEM hybrid group accepted at TLS 1.3 only passes, none accepted fails. Either way it describes what each endpoint accepts. A client that does not offer ML-KEM still gets classical key exchange: Red Hat states that kube-apiserver&#39;s connections to etcd use classical key exchange.</dd>
 <dt>Why it matters</dt><dd>ML-KEM (FIPS 203) hybrid key exchange protects session keys against future quantum attack while keeping classical X25519 security. It only protects connections that negotiate it.</dd>
 <dt>Impact while open</dt><dd>Sessions that use classical key exchange only are exposed to harvest-now-decrypt-later collection for as long as the recorded data stays sensitive.</dd>
 </dl>
@@ -225,7 +225,7 @@ oc get authentication.operator.openshift.io -o=jsonpath=&#39;{range .items[0].st
 <details class="control" id="PQC-KEX-02" open>
 <summary><h3>PQC-KEX-02: ML-KEM-1024 key establishment (CNSA 2.0)</h3><span class="st NOT_APPLICABLE">NOT APPLICABLE</span><span class="muted small">severity high · Post-quantum key establishment</span></summary>
 <dl>
-<dt>What is checked</dt><dd>Per surface: TLS 1.3 only, the configured TLS groups are ML-KEM-1024 groups only (SecP384r1MLKEM1024), and the TLSGroupPreferences feature gate is enabled so the groups are applied. Groups come from configuration, not a handshake, so the best result is MANUAL: confirm by handshake that nothing else is accepted.</dd>
+<dt>What is checked</dt><dd>Per surface: TLS 1.3 only, the configured TLS groups are ML-KEM-1024 groups only (SecP384r1MLKEM1024), and the TLSGroupPreferences feature gate is enabled so the groups are applied. With the opt-in measurement, any other group the endpoint accepts fails the check. The best result is MANUAL: whether a hybrid group meets CNSA 2.0 is for the authorizing official.</dd>
 <dt>Why it matters</dt><dd>CNSA 2.0 specifies ML-KEM-1024 for key establishment in National Security Systems. The default X25519MLKEM768 group uses ML-KEM-768 and does not meet it. The NSA-authored TLS profile (draft-becker-cnsa2-tls-profile, an informational Internet-Draft) requires pure ML-KEM-1024 and says no other algorithm may be accepted. OpenShift offers no pure ML-KEM-1024 group, only the SecP384r1MLKEM1024 hybrid, so no OpenShift configuration meets that profile as written: whether the hybrid is acceptable is for your authorizing official. This control covers key establishment only; the profile&#39;s cipher suite (AES-256) and signature (ML-DSA-87) requirements are not checked here.</dd>
 <dt>Impact if not met</dt><dd>National Security Systems cannot claim CNSA 2.0 key establishment.</dd>
 </dl>
@@ -831,6 +831,7 @@ Binding: Coordinated roadmap of the EU Member States (NIS Cooperation Group), fo
 <td class="small">keyData</td><td>RSA-4096</td><td>no</td></tr>
 </tbody></table>
 <p>Pod network encryption: OVN IPsec Disabled.</p>
+
 
 <h2>Evidence sources</h2>
 <table><thead><tr><th>Source</th><th>Read</th><th>Detail</th></tr></thead><tbody>

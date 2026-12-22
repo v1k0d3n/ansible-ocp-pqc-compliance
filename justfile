@@ -61,6 +61,11 @@ can-i profile="audit": _venv
 audit *args: _venv
     {{ play }} audit.yml "$@"
 
+# Audit and also measure what endpoints accept (connects to nodes and routers; read-only)
+[group('audit')]
+audit-measure *args: _venv
+    {{ play }} audit.yml -e pqc_measure=true "$@"
+
 # Audit including CNSA 2.0 (National Security Systems)
 [group('audit')]
 audit-cnsa: _venv

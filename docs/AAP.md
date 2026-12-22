@@ -40,6 +40,7 @@ collection is in the repository next to the playbooks and needs no install.
 |---|---|---|
 | PQC access check | `access_check.yml` | Run first. Fails when a permission is missing |
 | PQC audit | `audit.yml` | Read-only. Add a survey for `pqc_frameworks`, `pqc_require_fips` |
+| PQC audit, measured | `audit.yml` | Extra variable `pqc_measure: true`. The EE must reach the nodes: [MEASURE.md](MEASURE.md) |
 
 Settings for both: inventory with `localhost` only, the EE from step 1, the
 credential from step 2. Extra variables override `config/settings.yml`.

@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- Opt-in handshake measurement: `just audit-measure` (`pqc_measure: true`).
+  The controller reads what each endpoint accepts: no login and no completed
+  handshake.
+  - TLS: versions, plus TLS 1.3 and 1.2 key exchange groups.
+  - sshd: key exchange and host key algorithms.
+
+  Measured results decide PQC-KEX-01/02, the TLS version controls and
+  PQC-SSH-01/02/03. A measured old TLS version fails a control whatever the
+  configuration says. A measurement never turns a FAIL or ERROR into a
+  PASS, and an unclear probe counts as neither accepted nor refused. The
+  CBOM lists the measured groups, so profiles judge them. Addresses are
+  never written to reports. New module: `pqc_measure` (standard library
+  only). New read, used only by the measurement: the cluster Ingress config
+  (OAuth host name).
 - Dated framework profiles judge the CBOM against NIST IR 8547, OMB M-26-15 /
   EO 14412, BSI TR-02102 (2026-01), the EU PQC roadmap (high- and
   medium-risk) and PCI DSS 12.3.3 (inventory only). Each result shows the

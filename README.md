@@ -77,7 +77,7 @@ few cluster settings. It does not cover the whole cluster.
 | Other platform endpoints (operators, monitoring, registry, webhooks) | No | |
 | Passthrough routes and your own workloads | No | |
 | SSH user keys (MachineConfigs) | Yes | Key type and size; post-quantum or not. Comments are dropped |
-| SSH key exchange and host keys | Measured only | Needs the opt-in measurement; MANUAL without it |
+| SSH key exchange and host keys | Measured only | Needs the opt-in measurement (`just audit-measure`); MANUAL without it |
 | Node crypto policy (RHCOS) | Partly | Shown when a MachineConfig sets it |
 | Service account token signing key | No | |
 | Image signature trust roots | Yes | Key types in ClusterImagePolicy and ImagePolicy (post-quantum or not) |
@@ -85,12 +85,16 @@ few cluster settings. It does not cover the whole cluster.
 | etcd backups | No | |
 | External services (identity providers, KMS, registries) | No | |
 
-ML-KEM is judged from configuration, not by connecting: an endpoint must be
-TLS 1.3 only, on an OpenShift release confirmed by handshake to offer ML-KEM
-(so far only 4.22). It is reported as needing a manual check on other
-releases and when FIPS mode is on or unknown (FIPS mode can remove ML-KEM).
-It describes what the endpoint accepts: a client that doesn't offer ML-KEM
-still connects with classical key exchange.
+By default, ML-KEM is judged from configuration, not by connecting. An
+endpoint passes only if it is TLS 1.3 only and runs on an OpenShift release
+where a handshake test confirmed ML-KEM (so far only 4.22). Otherwise it
+needs a manual check, as it also does when FIPS mode is on or unknown
+(FIPS mode can remove ML-KEM).
+
+`just audit-measure` replaces this with what each endpoint actually accepts
+([docs/MEASURE.md](docs/MEASURE.md)). Either way, the result describes what
+the endpoint accepts: a client that doesn't offer ML-KEM still connects
+with classical key exchange.
 
 Anything the audit can't read or prove is reported as ERROR or MANUAL, never
 as PASS.
@@ -135,6 +139,7 @@ and rollback, use [ocp-pqc-upgrades](https://github.com/v1k0d3n/ocp-pqc-upgrades
 | Understand statuses, accept a risk, compare runs | [docs/REPORTS.md](docs/REPORTS.md) |
 | See every control and its references | [docs/CONTROLS.md](docs/CONTROLS.md) |
 | Choose framework profiles, score a vendor's CBOM | [docs/PROFILES.md](docs/PROFILES.md) |
+| Measure what endpoints actually accept (opt-in) | [docs/MEASURE.md](docs/MEASURE.md) |
 | Recover from a change that went wrong | [docs/BREAK-GLASS.md](docs/BREAK-GLASS.md) |
 | Confirm a result with `openssl` on a node | [docs/VERIFY.md](docs/VERIFY.md) |
 | Contribute, run the tests | [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) |

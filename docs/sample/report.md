@@ -6,6 +6,7 @@
 | Cluster ID | 00000000-0000-0000-0000-000000000000 |
 | Platform / topology | None / HighlyAvailable |
 | Evidence collected | 2026-12-21T00:00:00Z |
+| Handshake measurement | not run (opt-in: just audit-measure) |
 | Assessed by | test-user |
 | Tool / catalog | ocp_pqc 0.1.0 / catalog 2026.12.1 |
 | Frameworks | NIST SP 800-53 Rev. 5, NIST SP 800-52 Rev. 2, NIST SP 800-131A Rev. 2, NIST IR 8547, FIPS 203, FIPS 204, FIPS 205, OMB M-26-15, RFC 8996 |
@@ -159,7 +160,7 @@ Implementation: Not automated (installation time only).
 
 Status **OPEN** · Severity **high** · Category Post-quantum key establishment
 
-- **What is checked:** Per surface: TLS 1.3 is the minimum, the configured TLS groups (OpenShift 5.x) include an ML-KEM hybrid group, and this OpenShift release is known to offer X25519MLKEM768. Releases not yet verified by handshake are reported MANUAL, not PASS. So is every surface when FIPS mode is on or cannot be read: in FIPS mode the ML-KEM hybrids may not be offered at all (see PQC-FIPS-01). The result comes from configuration, not from connecting, and it describes what each endpoint accepts. A client that does not offer ML-KEM still gets classical key exchange: Red Hat states that kube-apiserver's connections to etcd use classical key exchange.
+- **What is checked:** Per surface: TLS 1.3 is the minimum, the configured TLS groups (OpenShift 5.x) include an ML-KEM hybrid group, and this OpenShift release is known to offer X25519MLKEM768. Releases not yet verified by handshake are reported MANUAL, not PASS. So is every surface when FIPS mode is on or cannot be read: in FIPS mode the ML-KEM hybrids may not be offered at all (see PQC-FIPS-01). Without the opt-in measurement the result comes from configuration, not from connecting. With it (just audit-measure), what the endpoint accepted decides: an ML-KEM hybrid group accepted at TLS 1.3 only passes, none accepted fails. Either way it describes what each endpoint accepts. A client that does not offer ML-KEM still gets classical key exchange: Red Hat states that kube-apiserver's connections to etcd use classical key exchange.
 - **Why it matters:** ML-KEM (FIPS 203) hybrid key exchange protects session keys against future quantum attack while keeping classical X25519 security. It only protects connections that negotiate it.
 - **Impact while open:** Sessions that use classical key exchange only are exposed to harvest-now-decrypt-later collection for as long as the recorded data stays sensitive.
 
@@ -196,7 +197,7 @@ openssl s_client -connect <host>:<port> -tls1_3 -groups X25519MLKEM768 </dev/nul
 
 Status **NOT_APPLICABLE** · Severity **high** · Category Post-quantum key establishment
 
-- **What is checked:** Per surface: TLS 1.3 only, the configured TLS groups are ML-KEM-1024 groups only (SecP384r1MLKEM1024), and the TLSGroupPreferences feature gate is enabled so the groups are applied. Groups come from configuration, not a handshake, so the best result is MANUAL: confirm by handshake that nothing else is accepted.
+- **What is checked:** Per surface: TLS 1.3 only, the configured TLS groups are ML-KEM-1024 groups only (SecP384r1MLKEM1024), and the TLSGroupPreferences feature gate is enabled so the groups are applied. With the opt-in measurement, any other group the endpoint accepts fails the check. The best result is MANUAL: whether a hybrid group meets CNSA 2.0 is for the authorizing official.
 - **Why it matters:** CNSA 2.0 specifies ML-KEM-1024 for key establishment in National Security Systems. The default X25519MLKEM768 group uses ML-KEM-768 and does not meet it. The NSA-authored TLS profile (draft-becker-cnsa2-tls-profile, an informational Internet-Draft) requires pure ML-KEM-1024 and says no other algorithm may be accepted. OpenShift offers no pure ML-KEM-1024 group, only the SecP384r1MLKEM1024 hybrid, so no OpenShift configuration meets that profile as written: whether the hybrid is acceptable is for your authorizing official. This control covers key establishment only; the profile's cipher suite (AES-256) and signature (ML-DSA-87) requirements are not checked here.
 - **Impact if not met:** National Security Systems cannot claim CNSA 2.0 key establishment.
 

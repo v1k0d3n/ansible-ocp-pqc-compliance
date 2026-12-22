@@ -10,7 +10,9 @@ short_description: Build PQC assessment facts from raw k8s_info results
 description:
   - See the module docstring of plugins/plugin_utils/pqc.py.
   - Also provides pqc_evaluate, pqc_summarize, pqc_compare, pqc_surfaces, pqc_classify_cipher, pqc_cbom,
-    pqc_profiles_evaluate, pqc_profile_problems and pqc_cbom_problems.
+    pqc_profiles_evaluate, pqc_profile_problems, pqc_cbom_problems, pqc_measure_targets,
+    pqc_measure_merge, pqc_measure_plan_lines and
+    pqc_measure_result_lines.
 positional: _input
 options:
   _input:
@@ -21,7 +23,7 @@ options:
 
 from ansible.errors import AnsibleFilterError
 
-from ansible_collections.v1k0d3n.ocp_pqc.plugins.plugin_utils import cbom, pqc, profiles
+from ansible_collections.v1k0d3n.ocp_pqc.plugins.plugin_utils import cbom, measure, pqc, profiles
 
 
 def _wrap(fn):
@@ -73,6 +75,26 @@ def pqc_profile_problems(definition):
     return profiles.validate_profile(definition)
 
 
+def pqc_measure_targets(nodes, ingress_config, facts, surfaces, overrides=None, tls=True, ssh=True):
+    """What the opt-in measurement connects to (see plugin_utils/measure.py)."""
+    return measure.build_targets(nodes, ingress_config, facts, surfaces, overrides, tls, ssh)
+
+
+def pqc_measure_merge(facts, plan, results, measured_at, tls=True, ssh=True):
+    """Facts with the measurement results added (no addresses kept)."""
+    return measure.merge(facts, plan, results, measured_at, tls, ssh)
+
+
+def pqc_measure_plan_lines(plan):
+    """What the measurement will connect to, as log lines."""
+    return measure.plan_lines(plan)
+
+
+def pqc_measure_result_lines(measurements):
+    """One log line per measured endpoint."""
+    return measure.result_lines(measurements)
+
+
 def pqc_cbom_problems(bom):
     """bom-ref problems in a CBOM (the schema does not check them)."""
     return cbom.check_refs(bom)
@@ -122,4 +144,5 @@ class FilterModule(object):
         return {f.__name__: _wrap(f) for f in (
             pqc_build_facts, pqc_evaluate, pqc_summarize, pqc_compare, pqc_surfaces, pqc_classify_cipher,
             pqc_access_line, pqc_csv_row, pqc_deadlines, pqc_manifest_entry, pqc_cbom,
-            pqc_profiles_evaluate, pqc_profile_problems, pqc_cbom_problems)}
+            pqc_profiles_evaluate, pqc_profile_problems, pqc_cbom_problems, pqc_measure_targets,
+            pqc_measure_merge, pqc_measure_plan_lines, pqc_measure_result_lines)}

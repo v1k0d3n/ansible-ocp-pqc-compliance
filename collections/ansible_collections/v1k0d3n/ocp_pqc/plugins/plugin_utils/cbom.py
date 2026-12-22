@@ -79,6 +79,14 @@ ALGORITHMS = {
     # Key establishment
     "ecdhe": _alg("ECDHE", "key-agree", KA, "ECDH", nistQuantumSecurityLevel=0),
     "ffdhe": _alg("DHE", "key-agree", KA, "FFDH", nistQuantumSecurityLevel=0),
+    # RFC 7919 named groups. Strength from NIST SP 800-57 Part 1 Table 2
+    # (2048 -> 112, 3072 -> 128); 4096 is not in that table, so none is claimed.
+    "ffdhe2048": _alg("ffdhe2048", "key-agree", KA, "FFDH", parameterSetIdentifier="2048",
+                      classicalSecurityLevel=112, nistQuantumSecurityLevel=0),
+    "ffdhe3072": _alg("ffdhe3072", "key-agree", KA, "FFDH", parameterSetIdentifier="3072",
+                      classicalSecurityLevel=128, nistQuantumSecurityLevel=0),
+    "ffdhe4096": _alg("ffdhe4096", "key-agree", KA, "FFDH", parameterSetIdentifier="4096",
+                      nistQuantumSecurityLevel=0),
     "rsa-kt": _alg("RSA key transport", "pke", ENC, "RSAES-PKCS1", "1.2.840.113549.1.1.1",
                    nistQuantumSecurityLevel=0),
     "x25519": _alg("X25519", "key-agree", KA, "ECDH", "1.3.101.110", ellipticCurve="other/Curve25519",
@@ -91,6 +99,16 @@ ALGORITHMS = {
                       classicalSecurityLevel=192, nistQuantumSecurityLevel=0),
     "ecdh-p521": _alg("ECDH P-521", "key-agree", KA, "ECDH", ellipticCurve="nist/P-521",
                       classicalSecurityLevel=256, nistQuantumSecurityLevel=0),
+    # RFC 8734 Brainpool groups for TLS 1.3.
+    "ecdh-brainpoolp256r1": _alg("ECDH brainpoolP256r1", "key-agree", KA, "ECDH",
+                                 ellipticCurve="brainpool/brainpoolP256r1", classicalSecurityLevel=128,
+                                 nistQuantumSecurityLevel=0),
+    "ecdh-brainpoolp384r1": _alg("ECDH brainpoolP384r1", "key-agree", KA, "ECDH",
+                                 ellipticCurve="brainpool/brainpoolP384r1", classicalSecurityLevel=192,
+                                 nistQuantumSecurityLevel=0),
+    "ecdh-brainpoolp512r1": _alg("ECDH brainpoolP512r1", "key-agree", KA, "ECDH",
+                                 ellipticCurve="brainpool/brainpoolP512r1", classicalSecurityLevel=256,
+                                 nistQuantumSecurityLevel=0),
     "ml-kem-512": _alg("ML-KEM-512", "kem", KEM, "ML-KEM", "2.16.840.1.101.3.4.4.1",
                        parameterSetIdentifier="512", nistQuantumSecurityLevel=1),
     "ml-kem-768": _alg("ML-KEM-768", "kem", KEM, "ML-KEM", "2.16.840.1.101.3.4.4.2",
@@ -120,6 +138,10 @@ TLS_GROUPS = {
     "secp256r1": "ecdh-p256", "prime256v1": "ecdh-p256", "p-256": "ecdh-p256",
     "secp384r1": "ecdh-p384", "p-384": "ecdh-p384",
     "secp521r1": "ecdh-p521", "p-521": "ecdh-p521",
+    "mlkem512": "ml-kem-512", "mlkem768": "ml-kem-768", "mlkem1024": "ml-kem-1024",
+    "ffdhe2048": "ffdhe2048", "ffdhe3072": "ffdhe3072", "ffdhe4096": "ffdhe4096",
+    "brainpoolp256r1tls13": "ecdh-brainpoolp256r1", "brainpoolp384r1tls13": "ecdh-brainpoolp384r1",
+    "brainpoolp512r1tls13": "ecdh-brainpoolp512r1",
 }
 
 # Certificate signature algorithm OIDs -> (name, family, hash key or None).
@@ -414,29 +436,52 @@ def _suite(bom, name, groups_refs, version):
     return entry
 
 
+MEASURED_VERSION = {"1.0": "TLSv1.0", "1.1": "TLSv1.1", "1.2": "TLSv1.2", "1.3": "TLSv1.3"}
+
+
+def _group_list(bom, groups):
+    """(names, algorithm refs) for a list of TLS group names, or (None, set())."""
+    if groups is None:
+        return None, set()
+    refs = set()
+    for g in groups:
+        key = TLS_GROUPS.get(str(g).lower())
+        if key:
+            refs.add(bom.algorithm(key))
+    return [str(g) for g in groups], refs
+
+
+def measured_ok(surface):
+    m = surface.get("measured")
+    return m if m and not m.get("skipped") and not m.get("error") else None
+
+
 def _tls_protocols(bom, surface):
-    """Protocol components for one TLS surface, one per TLS version allowed."""
+    """Protocol components for one TLS surface, one per TLS version allowed.
+    With a handshake measurement, the groups per version are the ones the
+    server accepted, and a version the server accepted is listed even if
+    the configuration says it is not allowed."""
     minimum = TLS_VERSIONS.get(surface.get("min"))
     ciphers = surface.get("ciphers") or []
-    if not minimum:
+    m = measured_ok(surface)
+    if not minimum and not m:
         return []
-    groups = surface.get("groups")
-    group_names = None
-    group_refs = set()
-    if groups is not None:
-        group_names = []
-        for g in groups:
-            key = TLS_GROUPS.get(str(g).lower())
-            if key:
-                group_refs.add(bom.algorithm(key))
-            group_names.append(str(g))
+    configured = _group_list(bom, surface.get("groups"))
+    measured_groups = {}
+    if m:
+        for label, key in (("1.3", "groups_tls13"), ("1.2", "groups_tls12")):
+            if m.get(key):
+                measured_groups[label] = _group_list(
+                    bom, sorted(g for g, v in m[key].items() if v is True))
     refs = []
     for label, level in (("1.0", 10), ("1.1", 11), ("1.2", 12), ("1.3", 13)):
-        if level < minimum[1]:
+        accepted = (m.get("versions") or {}).get(MEASURED_VERSION[label]) if m else None
+        if accepted is False or (accepted is None and (not minimum or level < minimum[1])):
             continue
+        group_names, group_refs = measured_groups.get(label) or configured
         if level == 13:
             names = [c for c in ciphers if str(c).upper() in TLS13_SUITES]
-            if not names and minimum[1] < 13:
+            if not names and minimum and minimum[1] < 13 and accepted is not True:
                 continue  # no TLS 1.3 suite configured: not evidence of TLS 1.3
         else:
             names = [c for c in ciphers if str(c).upper() not in TLS13_SUITES]
@@ -473,7 +518,8 @@ def build_cbom(facts, platform=None, tool_version=None, surfaces=None):
     for s in surfaces or []:
         name = s["surface"]
         kind = s["kind"]
-        refs = [] if s.get("error") else _tls_protocols(bom, s)
+        m = measured_ok(s)
+        refs = [] if (s.get("error") and not m) else _tls_protocols(bom, s)
         if kind == "ingress":
             purpose = "Application routes (IngressController %s)" % s["subject"]
         elif kind == "kubelet":
@@ -481,12 +527,17 @@ def build_cbom(facts, platform=None, tool_version=None, surfaces=None):
         else:
             purpose = PURPOSE.get(name, name)
         groups_note = None
-        if s.get("groups") is None and refs:
+        if m:
+            groups_note = "measured by handshake: accepted groups are listed per TLS version"
+        elif s.get("groups") is None and refs:
             groups_note = "not set in the cluster configuration; the component's built-in default applies (not read)"
+        raw = s.get("measured") or {}
         bom.service("service:%s" % name, name, kind, refs,
                     purpose=purpose, where_used=name, evidence_basis=s.get("basis"),
                     minimum_tls=TLS_VERSIONS.get(s.get("min"), (None,))[0], tls_groups=groups_note,
-                    mlkem_reference_test=_mlkem_note(name in verified and refs, release, fips),
+                    mlkem_reference_test=None if m else _mlkem_note(name in verified and refs, release, fips),
+                    measured=_measured_note(raw) if m else None,
+                    measurement_failed=raw.get("error") or raw.get("skipped"),
                     profile_note=s.get("note"), not_assessed=s.get("error"),
                     caveat=s.get("manual_reason"))
 
@@ -582,6 +633,11 @@ def build_cbom(facts, platform=None, tool_version=None, surfaces=None):
         "services": sorted(bom.services.values(), key=lambda s: s["bom-ref"]),
         "dependencies": [{"ref": r, "dependsOn": sorted(d)} for r, d in sorted(bom.deps.items())],
     }
+
+
+def _measured_note(raw):
+    count = len(raw.get("inconclusive") or {})
+    return "%s from %s, inconclusive probes: %d" % (raw.get("measured_at"), raw.get("target"), count)
 
 
 def _mlkem_note(tested, release, fips):
