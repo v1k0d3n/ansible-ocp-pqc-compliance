@@ -14,8 +14,14 @@ jobs:
         include:
           # Newest supported toolchain (pinned in requirements*.txt).
           - {name: latest, python: "3.13", constraints: ""}
-          # Oldest ansible-core this collection supports (AAP 2.5 EEs ship 2.16).
+          # Every ansible-core release still in use, oldest first.
+          # 2.16 is what AAP 2.5 execution environments ship.
           - {name: ansible-core-2.16, python: "3.12", constraints: "ansible-core==2.16.*"}
+          - {name: ansible-core-2.17, python: "3.12", constraints: "ansible-core==2.17.*"}
+          - {name: ansible-core-2.18, python: "3.13", constraints: "ansible-core==2.18.*"}
+          - {name: ansible-core-2.19, python: "3.13", constraints: "ansible-core==2.19.*"}
+          - {name: ansible-core-2.20, python: "3.13", constraints: "ansible-core==2.20.*"}
+          - {name: ansible-core-2.21, python: "3.13", constraints: "ansible-core==2.21.*"}
     name: checks (${{ matrix.name }})
     env:
       PYTHONWARNINGS: "ignore:DSA is deprecated"
@@ -40,6 +46,9 @@ jobs:
         run: .venv/bin/pytest
       - name: Syntax check
         run: .venv/bin/ansible-playbook --syntax-check access_check.yml audit.yml compare.yml
+      - name: ansible-test sanity
+        working-directory: collections/ansible_collections/v1k0d3n/ocp_pqc
+        run: ../../../../.venv/bin/ansible-test sanity --venv --python ${{ matrix.python }}
       - name: Render test (offline end to end)
         run: tests/integration/run.sh
       - name: Lint

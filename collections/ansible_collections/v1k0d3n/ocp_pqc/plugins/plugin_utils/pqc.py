@@ -730,8 +730,9 @@ def surfaces(facts, platform):
                 None if kub.get("min") else "kubelet.conf sets no tlsMinVersion"),
             "note": note,
             "machine_count": pool.get("machine_count"),
-            "manual_reason": ("; ".join(updating) + ": the assessed config may not be what every node runs")
-                             if updating else None,
+            "manual_reason": (
+                "; ".join(updating) + ": the assessed config may not be what every node runs"
+            ) if updating else None,
         })
     if cluster.get("updating_to"):
         why = "cluster update to %s in progress; settings may change as components roll out" % cluster["updating_to"]
@@ -1020,8 +1021,7 @@ def eval_encryption_at_rest(ctx):
 
 
 def _cert_bundles(ctx):
-    for bundle in ctx["facts"].get("certificates") or []:
-        yield bundle
+    yield from ctx["facts"].get("certificates") or []
 
 
 def eval_cert_pq(ctx):

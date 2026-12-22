@@ -54,7 +54,7 @@ still show the summary and one full finding.
 |---|---|
 | Unit tests | 97 pass, including regression tests for every false-PASS path two independent reviews found (each fails on the code before its fix) |
 | Offline end-to-end | Every report format renders for three cluster states, and comparison works |
-| CI | ansible-core 2.16 (AAP 2.5) on Python 3.12, and current ansible-core on Python 3.13 |
+| CI | Every ansible-core release from 2.16 (AAP 2.5) to the current one: unit tests, `ansible-test sanity`, syntax check and the offline render test. Lint (ansible-lint production profile, yamllint, shellcheck) on the current release |
 | Live, OpenShift 4.22 single-node, TLS hardened | All 24 evidence sources read. TLS, ML-KEM and cipher checks pass on all 10 TLS endpoints, matching live `openssl` handshakes (TLS 1.2 refused, X25519MLKEM768 negotiated). Open findings were correct: etcd encryption off, CA certificates signed with RSA. Two runs compared with no drift. No secret material in the reports |
 | Live, partial permissions | Audit run while impersonating an identity that cannot read MachineConfigPools or operator configs (read-only). 8 sources NOT READ, 33 findings ERROR with the API's 403 message, no PASS without evidence. Comparing a full run to it shows 0 resolved, 29 regressed, 10 no longer assessed |
 | Live, ML-KEM by handshake | 4.22.25: kube-apiserver, oauth-server, etcd, kube-controller-manager, kube-scheduler, ingress/default, kubelet/master. Not yet: openshift-apiserver, oauth-apiserver, other IngressControllers, worker kubelets (reported MANUAL) |

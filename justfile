@@ -119,6 +119,11 @@ lint: _venv
     {{ venv }}/ansible-lint --offline -q
     @if command -v shellcheck >/dev/null; then shellcheck scripts/*.sh .githooks/pre-commit; else echo "shellcheck not installed: skipped (CI runs it)"; fi
 
+# ansible-test sanity on the collection (slow: builds its own venvs)
+[group('develop')]
+sanity: _venv
+    cd collections/ansible_collections/v1k0d3n/ocp_pqc && {{ venv }}/ansible-test sanity --venv --python "$({{ venv }}/python -c 'import sys; print(f"{sys.version_info[0]}.{sys.version_info[1]}")')"
+
 # Scan tracked files for secrets and lab details
 [group('develop')]
 public-safe:

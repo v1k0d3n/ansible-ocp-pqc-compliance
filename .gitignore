@@ -22,3 +22,6 @@ break-glass*.txt
 
 # Synthetic sample report (scripts/gen-sample.sh): no real cluster data.
 !docs/sample/break-glass.txt
+
+# ansible-test output
+collections/ansible_collections/v1k0d3n/ocp_pqc/tests/output/
