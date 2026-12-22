@@ -23,10 +23,22 @@ pqc_require_fips: false
 # the cluster pull secret; nothing from them is printed or stored.
 pqc_read_machineconfigs: true
 
+# Opt-in handshake measurement (just audit-measure). The controller connects
+# to node and router endpoints (ports 22, 443, 2379, 6443, 10250, 10257,
+# 10259) and reads what they accept: no login, no completed handshake. Each
+# server may log the connections. Results replace "needs a measurement".
+pqc_measure: false
+
 # Where reports go (git-ignored). Formats: json, md, html, csv, poam,
-# break-glass (restore commands for the configuration at audit time).
+# break-glass (restore commands for the configuration at audit time),
+# cbom (CycloneDX 1.7 cryptography bill of materials, cbom.json).
 pqc_report_dir: "{{ playbook_dir }}/reports"
-pqc_report_formats: [json, md, html, csv, poam, break-glass]
+pqc_report_formats: [json, md, html, csv, poam, break-glass, cbom]
 
 # Fail the run after writing reports when scored findings are open.
 pqc_fail_on_open: false
+
+# Dated framework profiles, judged against the run's CBOM. Shown in the
+# reports under "Framework profiles". Available: nist-ir-8547, us-federal,
+# bsi-tr-02102, eu-pqc-high-risk, eu-pqc-medium-risk, pci-dss-12.3.3.
+pqc_profiles: [nist-ir-8547, us-federal, bsi-tr-02102, eu-pqc-high-risk]

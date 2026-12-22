@@ -61,6 +61,11 @@ can-i profile="audit": _venv
 audit *args: _venv
     {{ play }} audit.yml "$@"
 
+# Audit and also measure what endpoints accept (connects to nodes and routers; read-only)
+[group('audit')]
+audit-measure *args: _venv
+    {{ play }} audit.yml -e pqc_measure=true "$@"
+
 # Audit including CNSA 2.0 (National Security Systems)
 [group('audit')]
 audit-cnsa: _venv
@@ -85,6 +90,19 @@ verify-report run="":
     cd "reports/$run"
     if command -v sha256sum >/dev/null; then sum=(sha256sum -c); else sum=(shasum -a 256 -c); fi
     for m in SHA256SUMS*.txt; do echo "== $m (SHA-256 $("${sum[0]}" $([[ ${sum[0]} == shasum ]] && echo "-a 256") "$m" | cut -d' ' -f1))"; "${sum[@]}" "$m"; done
+
+# Check a run's cbom.json against the CycloneDX 1.7 schema, offline (default: newest run)
+[group('audit')]
+validate-cbom run="": _venv
+    #!/usr/bin/env bash
+    set -euo pipefail
+    run="{{ run }}"; [[ -n $run ]] || run=$(cat reports/LATEST)
+    .venv/bin/python scripts/validate-cbom.py "reports/$run/cbom.json"
+
+# Judge any CycloneDX CBOM (yours or a vendor's) against the dated framework profiles
+[group('audit')]
+score-cbom file *args: _venv
+    {{ play }} score_cbom.yml -e pqc_cbom_file="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")" "${@:2}"
 
 # List audit runs
 [group('reports')]
@@ -119,16 +137,35 @@ lint: _venv
     {{ venv }}/ansible-lint --offline -q
     @if command -v shellcheck >/dev/null; then shellcheck scripts/*.sh .githooks/pre-commit; else echo "shellcheck not installed: skipped (CI runs it)"; fi
 
+# ansible-test sanity on the collection (slow: builds its own venvs)
+[group('develop')]
+sanity: _venv
+    cd collections/ansible_collections/v1k0d3n/ocp_pqc && {{ venv }}/ansible-test sanity --venv --python "$({{ venv }}/python -c 'import sys; print(f"{sys.version_info[0]}.{sys.version_info[1]}")')"
+
 # Scan tracked files for secrets and lab details
 [group('develop')]
 public-safe:
     scripts/check-public-safe.sh
 
+# Rego policy: compile, format, unit tests, data current (needs: just tools)
+[group('develop')]
+policy-test: _venv
+    @[[ -x {{ venv }}/opa ]] || { echo "No .venv/bin/opa. Run: just tools"; exit 1; }
+    {{ venv }}/python scripts/gen-policy-data.py --check
+    {{ venv }}/opa check --strict policy
+    {{ venv }}/opa fmt --fail --list policy >/dev/null || { echo "Run: .venv/bin/opa fmt -w policy"; exit 1; }
+    {{ venv }}/opa test policy
+
+# Regenerate policy/data.json after a profile or registry change
+[group('develop')]
+policy-data: _venv
+    {{ venv }}/python scripts/gen-policy-data.py
+
 # Everything CI runs
 [group('develop')]
-check: public-safe test lint
+check: public-safe test lint policy-test
     {{ venv }}/python scripts/gen-controls-doc.py --check
-    {{ play }} --syntax-check access_check.yml audit.yml compare.yml
+    {{ play }} --syntax-check access_check.yml audit.yml compare.yml score_cbom.yml tools.yml
 
 # Regenerate docs/sample/ and the README screenshots from synthetic data
 [group('develop')]
@@ -139,6 +176,11 @@ sample: _venv
 [group('develop')]
 setup-dev:
     scripts/setup.sh --dev
+
+# Install pinned developer tools (OPA) into .venv/bin, SHA-256 checked
+[group('develop')]
+tools: _venv
+    {{ play }} tools.yml
 
 [private]
 _venv:

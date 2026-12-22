@@ -1,0 +1,46 @@
+---
+# Opt-in handshake measurement. Runs after discover, before assess.
+# Connects from the controller to node and router endpoints, reads what they
+# offer and disconnects: no login, no completed handshake, no change.
+
+- name: Read the OAuth host name (cluster Ingress config, read-only)
+  kubernetes.core.k8s_info:
+    api_version: config.openshift.io/v1
+    kind: Ingress
+    name: cluster
+  register: pqc_ingress_config
+  failed_when: false
+  when: pqc_measure_tls | bool
+
+- name: Choose what to measure
+  ansible.builtin.set_fact:
+    pqc_measure_plan: >-
+      {{ (pqc_reads.results | selectattr('item.id', 'equalto', 'nodes') | first).resources | default(none)
+         | v1k0d3n.ocp_pqc.pqc_measure_targets(
+             ((pqc_ingress_config.resources | default([])) | first | default(none)) if pqc_measure_tls | bool else none,
+             pqc_facts, pqc_facts | v1k0d3n.ocp_pqc.pqc_surfaces(pqc_data_platform),
+             pqc_measure_addresses, pqc_measure_tls | bool, pqc_measure_ssh | bool) }}
+  vars:
+    pqc_data_platform: "{{ lookup('ansible.builtin.file', role_path ~ '/../assess/files/platform.yml') | from_yaml }}"
+
+- name: Show what will be measured
+  ansible.builtin.debug:
+    msg: "{{ pqc_measure_plan | v1k0d3n.ocp_pqc.pqc_measure_plan_lines }}"
+
+- name: Measure (read what each server offers)
+  v1k0d3n.ocp_pqc.pqc_measure:
+    targets: "{{ pqc_measure_plan.targets }}"
+    timeout: "{{ pqc_measure_timeout }}"
+    pause: "{{ pqc_measure_pause }}"
+  register: pqc_measure_raw
+  when: pqc_measure_plan.targets | length > 0
+
+- name: Add the measurements to the evidence
+  ansible.builtin.set_fact:
+    pqc_facts: >-
+      {{ pqc_facts | v1k0d3n.ocp_pqc.pqc_measure_merge(pqc_measure_plan, pqc_measure_raw.results | default({}),
+           now(utc=true).strftime('%Y-%m-%dT%H:%M:%SZ'), pqc_measure_tls | bool, pqc_measure_ssh | bool) }}
+
+- name: Show the measurement results
+  ansible.builtin.debug:
+    msg: "{{ pqc_facts.measurements | v1k0d3n.ocp_pqc.pqc_measure_result_lines }}"

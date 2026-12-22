@@ -1,0 +1,15 @@
+# CBOM scored against dated framework profiles
+
+| | |
+|---|---|
+| CBOM | {{ pqc_cbom_file | basename }} |
+| Serial number | {{ pqc_cbom.serialNumber | default('not given') }} |
+| CBOM created | {{ (pqc_cbom.metadata | default({})).timestamp | default('not given') }} |
+| Made by | {{ ((pqc_cbom.metadata | default({})).tools | default({})).components | default([]) | map(attribute='name') | join(', ') or 'not given' }} |
+| Components | {{ pqc_cbom.components | default([]) | length }} |
+
+This report judges what the CBOM lists. It cannot see cryptography the CBOM
+leaves out, and it does not check the CBOM is accurate. It is not a
+compliance determination.
+
+{% include 'profiles.md.j2' %}

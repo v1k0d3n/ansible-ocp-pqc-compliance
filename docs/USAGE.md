@@ -22,6 +22,7 @@ one: `PYTHON=python3.13 just setup`. To rebuild from scratch:
 | `just audit` | Standard audit against the NIST frameworks |
 | `just audit-cnsa` | Also scores CNSA 2.0 (National Security Systems). OpenShift 4.x cannot meet it: it has no ML-KEM-1024 |
 | `just audit-fips` | Scores FIPS mode as required |
+| `just audit-measure` | Also measures what endpoints accept (connects to nodes and routers; read-only). See [MEASURE.md](MEASURE.md) |
 | `just audit -e <var>=<value>` | Any setting below, for one run |
 
 Permanent settings go in [config/settings.yml](../config/settings.yml):
@@ -31,6 +32,7 @@ Permanent settings go in [config/settings.yml](../config/settings.yml):
 | `pqc_frameworks` | NIST set | Frameworks to report against. Add `cnsa_2_0` for National Security Systems |
 | `pqc_require_fips` | `false` | Score FIPS mode as required |
 | `pqc_read_machineconfigs` | `true` | Read rendered MachineConfigs for kubelet TLS and FIPS evidence. See [Pull secret](#pull-secret) |
+| `pqc_measure` | `false` | Measure what endpoints accept. See [MEASURE.md](MEASURE.md) |
 | `pqc_fail_on_open` | `false` | Make the run fail when findings are open, for pipelines and scheduled jobs |
 | `pqc_report_dir` | `reports` | Where runs are written |
 | `pqc_report_formats` | all | Which files to write |

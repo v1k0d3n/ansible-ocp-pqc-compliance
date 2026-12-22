@@ -25,3 +25,13 @@ pqc_exceptions_file: "{{ playbook_dir }}/config/exceptions.yml"
 # risk acceptances and certificates will have expired by a future date. A
 # date before the evidence was collected is refused. Every report shows it.
 pqc_assess_at: ""
+
+# Dated framework profiles judged against the run's CBOM (roles/assess/files/
+# profiles/*.yml). Order is the order shown in reports. Also available:
+# eu-pqc-medium-risk, and pci-dss-12.3.3 (for clusters in PCI DSS scope).
+# CNSA 2.0 is not offered yet: its NSA source documents could not be checked.
+pqc_profiles:
+  - nist-ir-8547
+  - us-federal
+  - bsi-tr-02102
+  - eu-pqc-high-risk

@@ -25,10 +25,12 @@ metadata:
   name: pqc-auditor
 rules:
   - apiGroups: [config.openshift.io]
-    resources: [clusterversions, infrastructures, apiservers, featuregates, clusteroperators]
+    resources: [clusterversions, infrastructures, apiservers, featuregates, clusteroperators, proxies, images,
+                clusterimagepolicies, imagepolicies, ingresses]
     verbs: [get, list]
   - apiGroups: [operator.openshift.io]
-    resources: [kubeapiservers, openshiftapiservers, etcds, kubecontrollermanagers, kubeschedulers, authentications]
+    resources: [kubeapiservers, openshiftapiservers, etcds, kubecontrollermanagers, kubeschedulers, authentications,
+                networks]
     verbs: [get]
   - apiGroups: [machineconfiguration.openshift.io]
     resources: [machineconfigpools, kubeletconfigs]
@@ -100,7 +102,10 @@ rules:
   - apiGroups: [""]
     resources: [configmaps]
     verbs: [get]
-    resourceNames: [etcd-ca-bundle, admin-kubeconfig-client-ca]
+    # user-ca-bundle is the usual proxy trusted CA (Proxy spec.trustedCA).
+    # Add the ConfigMap your Image spec.additionalTrustedCA names, if any:
+    #   oc get image.config cluster -o jsonpath='{.spec.additionalTrustedCA.name}'
+    resourceNames: [etcd-ca-bundle, admin-kubeconfig-client-ca, user-ca-bundle]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding

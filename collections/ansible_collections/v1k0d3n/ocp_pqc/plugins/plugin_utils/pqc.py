@@ -21,6 +21,7 @@ import binascii
 import datetime as _dt
 import fnmatch
 import gzip
+import hashlib
 import json
 import re
 from urllib.parse import unquote_to_bytes
@@ -38,6 +39,8 @@ TLS_LABEL = {10: "TLS 1.0", 11: "TLS 1.1", 12: "TLS 1.2", 13: "TLS 1.3"}
 
 ML_KEM_GROUPS = ("X25519MLKEM768", "SecP256r1MLKEM768", "SecP384r1MLKEM1024")
 ML_KEM_1024_GROUPS = ("SecP384r1MLKEM1024",)
+PURE_ML_KEM_GROUPS = ("MLKEM512", "MLKEM768", "MLKEM1024")
+MEASURED_LEVELS = {"TLSv1.0": 10, "TLSv1.1": 11, "TLSv1.2": 12, "TLSv1.3": 13}
 
 # FIPS 204 (ML-DSA) and FIPS 205 (SLH-DSA) signature OIDs.
 PQ_SIGNATURE_OIDS = {
@@ -225,7 +228,6 @@ def parse_cert_bundle(pem_text, source):
     """Parse a PEM bundle into certificate summaries. Public material only."""
     try:
         from cryptography import x509
-        from cryptography.hazmat.primitives.asymmetric import ec, ed448, ed25519, rsa
     except ImportError:  # pragma: no cover - environment problem
         return {"source": source, "error": "python 'cryptography' is not installed", "certs": []}
 
@@ -237,6 +239,8 @@ def parse_cert_bundle(pem_text, source):
         errors.append("%d PEM block(s) of another type were not assessed" % other)
     if not blocks:
         errors.append("no certificates found")
+    from cryptography.hazmat.primitives.serialization import Encoding
+    _DER = Encoding.DER
     for block in blocks[:MAX_CERTS_PER_BUNDLE]:
         try:
             cert = x509.load_pem_x509_certificate(block.encode("ascii"))
@@ -252,17 +256,7 @@ def parse_cert_bundle(pem_text, source):
             sig_hash = None
         key_type, key_size = "unknown", None
         try:
-            key = cert.public_key()
-            if isinstance(key, rsa.RSAPublicKey):
-                key_type, key_size = "RSA", key.key_size
-            elif isinstance(key, ec.EllipticCurvePublicKey):
-                key_type, key_size = "EC-%s" % key.curve.name, key.curve.key_size
-            elif isinstance(key, ed25519.Ed25519PublicKey):
-                key_type, key_size = "Ed25519", 256
-            elif isinstance(key, ed448.Ed448PublicKey):
-                key_type, key_size = "Ed448", 456
-            elif type(key).__name__.endswith("DSAPublicKey") and hasattr(key, "key_size"):
-                key_type, key_size = "DSA", key.key_size  # no dsa import: deprecated module
+            key_type, key_size = _classify_key(cert.public_key())
         except Exception:
             oid = getattr(cert, "public_key_algorithm_oid", None)
             key_type = PQ_SIGNATURE_OIDS.get(getattr(oid, "dotted_string", ""), "unsupported")
@@ -281,6 +275,8 @@ def parse_cert_bundle(pem_text, source):
             "subject": cert.subject.rfc4514_string(),
             "issuer": cert.issuer.rfc4514_string(),
             "serial": format(cert.serial_number, "x")[-16:],
+            "serial_number": format(cert.serial_number, "x"),
+            "sha256": hashlib.sha256(cert.public_bytes(_DER)).hexdigest(),
             "not_before": not_before.strftime("%Y-%m-%dT%H:%M:%SZ"),
             "not_after": not_after.strftime("%Y-%m-%dT%H:%M:%SZ"),
             "signature_algorithm": sig_name,
@@ -295,6 +291,233 @@ def parse_cert_bundle(pem_text, source):
         errors.append("bundle has %d certificates; only the first %d were assessed"
                       % (len(blocks), MAX_CERTS_PER_BUNDLE))
     return {"source": source, "error": "; ".join(errors) or None, "certs": certs}
+
+
+def _der_spki_oid(der):
+    """Algorithm OID of a DER SubjectPublicKeyInfo, without a full ASN.1 parser.
+
+    Used only when the cryptography library cannot load the key (for example
+    ML-DSA on older versions), so a post-quantum key is still recognized.
+    """
+    def header(buf, pos):
+        tag, length = buf[pos], buf[pos + 1]
+        pos += 2
+        if length & 0x80:
+            n = length & 0x7F
+            length = int.from_bytes(buf[pos:pos + n], "big")
+            pos += n
+        return tag, length, pos
+
+    tag, _len, pos = header(der, 0)       # SubjectPublicKeyInfo SEQUENCE
+    tag2, _len, pos = header(der, pos)    # AlgorithmIdentifier SEQUENCE
+    tag3, olen, pos = header(der, pos)    # OBJECT IDENTIFIER
+    if (tag, tag2, tag3) != (0x30, 0x30, 0x06):
+        raise ValueError("not a SubjectPublicKeyInfo")
+    body = der[pos:pos + olen]
+    arcs = [body[0] // 40, body[0] % 40]
+    value = 0
+    for byte in body[1:]:
+        value = (value << 7) | (byte & 0x7F)
+        if not byte & 0x80:
+            arcs.append(value)
+            value = 0
+    return ".".join(str(a) for a in arcs)
+
+
+def _classify_key(key):
+    """(key_type, key_size) for a cryptography public key object."""
+    from cryptography.hazmat.primitives.asymmetric import ec, ed448, ed25519, rsa
+    if isinstance(key, rsa.RSAPublicKey):
+        return "RSA", key.key_size
+    if isinstance(key, ec.EllipticCurvePublicKey):
+        return "EC-%s" % key.curve.name, key.curve.key_size
+    if isinstance(key, ed25519.Ed25519PublicKey):
+        return "Ed25519", 256
+    if isinstance(key, ed448.Ed448PublicKey):
+        return "Ed448", 456
+    if type(key).__name__.endswith("DSAPublicKey") and hasattr(key, "key_size"):
+        return "DSA", key.key_size  # no dsa import: deprecated module
+    return "unsupported", None
+
+
+def parse_public_key_pem(pem_text):
+    """Classify one PEM public key. Returns {key_type, key_size, post_quantum, error}."""
+    out = {"key_type": "unknown", "key_size": None, "post_quantum": False, "sha256": None, "error": None}
+    match = re.search(r"-----BEGIN PUBLIC KEY-----(.+?)-----END PUBLIC KEY-----", pem_text or "", re.S)
+    if not match:
+        out["error"] = "no PEM public key found"
+        return out
+    try:
+        der = base64.b64decode("".join(match.group(1).split()))
+    except (binascii.Error, ValueError) as exc:
+        out["error"] = "bad base64: %s" % exc
+        return out
+    out["sha256"] = hashlib.sha256(der).hexdigest()
+    try:
+        from cryptography.hazmat.primitives.serialization import load_der_public_key
+        out["key_type"], out["key_size"] = _classify_key(load_der_public_key(der))
+    except ImportError:  # pragma: no cover - environment problem
+        out["error"] = "python 'cryptography' is not installed"
+        return out
+    except Exception:
+        try:
+            oid = _der_spki_oid(der)
+        except (ValueError, IndexError):
+            out["error"] = "unparseable public key"
+            return out
+        out["key_type"] = PQ_SIGNATURE_OIDS.get(oid, "unsupported (%s)" % oid)
+    out["post_quantum"] = out["key_type"] in PQ_SIGNATURE_OIDS.values()
+    if out["key_type"].startswith("unsupported"):
+        out["error"] = "key type not recognized: %s" % out["key_type"]
+    return out
+
+
+SSH_KEY_TYPES = re.compile(r"^(ssh-|ecdsa-|sk-|rsa-sha2-)|@openssh\.com$")
+SSH_ECDSA_BITS = {"nistp256": 256, "nistp384": 384, "nistp521": 521}
+
+
+def _ssh_string(blob, pos):
+    if pos + 4 > len(blob):
+        raise ValueError("truncated key")
+    n = int.from_bytes(blob[pos:pos + 4], "big")
+    if pos + 4 + n > len(blob):
+        raise ValueError("truncated key")
+    return blob[pos + 4:pos + 4 + n], pos + 4 + n
+
+
+def parse_ssh_pubkey(line):
+    """Classify one OpenSSH public key line (authorized_keys format).
+
+    Returns {type, bits, fingerprint, post_quantum, error}. Options and the
+    comment are dropped: comments often hold a person's email address.
+    """
+    tokens = (line or "").split()
+    idx = next((i for i, tok in enumerate(tokens[:-1]) if SSH_KEY_TYPES.search(tok)), None)
+    if idx is None:
+        return {"type": "unknown", "bits": None, "fingerprint": None, "post_quantum": False,
+                "error": "no key type found"}
+    ktype = tokens[idx]
+    out = {"type": ktype, "bits": None, "fingerprint": None,
+           "post_quantum": bool(re.search(r"ml-?dsa|slh-?dsa|mlkem", ktype, re.I)), "error": None}
+    try:
+        blob = base64.b64decode(tokens[idx + 1], validate=True)
+    except (binascii.Error, ValueError):
+        out["error"] = "bad base64 key data"
+        return out
+    out["fingerprint"] = "SHA256:" + base64.b64encode(hashlib.sha256(blob).digest()).decode().rstrip("=")
+    try:
+        name, pos = _ssh_string(blob, 0)
+        if name.decode("ascii", "replace") != ktype:
+            raise ValueError("key data says %s" % name.decode("ascii", "replace"))
+        base = ktype.replace("-cert-v01@openssh.com", "")
+        if ktype.endswith("-cert-v01@openssh.com"):
+            _skip, pos = _ssh_string(blob, pos)  # nonce
+        if base == "ssh-rsa":
+            _skip, pos = _ssh_string(blob, pos)  # e
+            n, pos = _ssh_string(blob, pos)
+            out["bits"] = int.from_bytes(n, "big").bit_length()
+        elif base == "ssh-dss":
+            p, pos = _ssh_string(blob, pos)
+            out["bits"] = int.from_bytes(p, "big").bit_length()
+        elif base.startswith("ecdsa-sha2-") or base.startswith("sk-ecdsa-sha2-"):
+            curve, pos = _ssh_string(blob, pos)
+            out["bits"] = SSH_ECDSA_BITS.get(curve.decode("ascii", "replace"))
+        elif base in ("ssh-ed25519", "sk-ssh-ed25519@openssh.com"):
+            out["bits"] = 256
+        elif base == "ssh-ed448":
+            out["bits"] = 456
+        elif not out["post_quantum"]:
+            out["error"] = "key type not recognized"
+    except ValueError as exc:
+        out["error"] = str(exc)
+    return out
+
+
+def _sshd_directives(text):
+    """KexAlgorithms and HostKeyAlgorithms from an sshd config fragment (first value wins)."""
+    found = {}
+    for raw_line in (text or "").splitlines():
+        line = raw_line.split("#", 1)[0].strip()
+        parts = line.split(None, 1)
+        if len(parts) == 2 and parts[0].lower() in ("kexalgorithms", "hostkeyalgorithms") \
+                and parts[0].lower() not in found:
+            found[parts[0].lower()] = parts[1].strip()
+    return found
+
+
+def _ssh_from_rendered(mc):
+    """SSH evidence from a rendered MachineConfig: key types, crypto-policy, sshd overrides."""
+    keys = []
+    for user in _get(mc, "spec", "config", "passwd", "users", default=[]) or []:
+        for line in user.get("sshAuthorizedKeys") or []:
+            entry = parse_ssh_pubkey(line)
+            entry["user"] = user.get("name") or "?"
+            keys.append(entry)
+    policy, overrides, errors = None, {}, []
+    for entry in _get(mc, "spec", "config", "storage", "files", default=[]) or []:
+        path = entry.get("path") or ""
+        if path != "/etc/crypto-policies/config" and not (
+                path.startswith("/etc/ssh/sshd_config") and "/etc/ssh/sshd_config" in path):
+            continue
+        try:
+            text = decode_ignition_source(_get(entry, "contents", "source"),
+                                          _get(entry, "contents", "compression")).decode("utf-8", "replace")
+        except ValueError as exc:
+            errors.append("%s: %s" % (path, exc))
+            continue
+        if path == "/etc/crypto-policies/config":
+            policy = next((ln.strip() for ln in text.splitlines() if ln.strip() and not ln.startswith("#")), None)
+        else:
+            directives = _sshd_directives(text)
+            if directives:
+                overrides[path] = directives
+    return {"authorized_keys": keys, "crypto_policy": policy, "sshd_overrides": overrides,
+            "error": "; ".join(errors) or None}
+
+
+def _image_policy(obj, namespace=None):
+    """Signature trust roots of one ClusterImagePolicy or ImagePolicy. Public material only."""
+    root = _get(obj, "spec", "policy", "rootOfTrust", default={}) or {}
+    ptype = root.get("policyType")
+    keys = []
+
+    def add(role, data, kind):
+        if not data:
+            return
+        try:
+            text = base64.b64decode(data).decode("utf-8", "replace")
+        except (binascii.Error, ValueError):
+            keys.append({"role": role, "key_type": "unknown", "key_size": None, "post_quantum": False,
+                         "error": "bad base64"})
+            return
+        if kind == "key":
+            keys.append(dict(parse_public_key_pem(text), role=role))
+            return
+        bundle = parse_cert_bundle(text, role)
+        for crt in bundle["certs"]:
+            keys.append({"role": "%s %s" % (role, crt["subject"]), "key_type": crt["key_type"],
+                         "key_size": crt["key_size"], "post_quantum": crt["post_quantum"],
+                         "cert_sha256": crt["sha256"],
+                         "signature_algorithm": crt["signature_algorithm"], "error": None})
+        if bundle["error"]:
+            keys.append({"role": role, "key_type": "unknown", "key_size": None, "post_quantum": False,
+                         "error": bundle["error"]})
+
+    if ptype == "PublicKey":
+        add("keyData", _get(root, "publicKey", "keyData"), "key")
+        add("rekorKeyData", _get(root, "publicKey", "rekorKeyData"), "key")
+    elif ptype == "FulcioCAWithRekor":
+        add("fulcioCAData", _get(root, "fulcioCAWithRekor", "fulcioCAData"), "certs")
+        add("rekorKeyData", _get(root, "fulcioCAWithRekor", "rekorKeyData"), "key")
+    elif ptype == "PKI":
+        add("caRootsData", _get(root, "pki", "caRootsData"), "certs")
+        add("caIntermediatesData", _get(root, "pki", "caIntermediatesData"), "certs")
+    name = _get(obj, "metadata", "name")
+    return {"name": "%s/%s" % (namespace, name) if namespace else name,
+            "scope": "namespace" if namespace else "cluster",
+            "policy_type": ptype, "scopes": list(_get(obj, "spec", "scopes", default=[]) or []),
+            "keys": keys,
+            "error": None if keys else "policy type %s: no trust root read" % (ptype or "unset")}
 
 
 # --------------------------------------------------------------------------
@@ -470,6 +693,7 @@ def build_facts(raw, bundles=None, collected_at=None):
     facts["ingresscontrollers"] = None if ics is None else [{
         "name": _get(ic, "metadata", "name"),
         "spec_profile": _get(ic, "spec", "tlsSecurityProfile"),
+        "domain": _get(ic, "status", "domain"),
         "observed": ({"min": _get(ic, "status", "tlsProfile", "minTLSVersion"),
                       "ciphers": list(_get(ic, "status", "tlsProfile", "ciphers", default=[]) or []) or None}
                      if _get(ic, "status", "tlsProfile", "minTLSVersion") else None),
@@ -504,6 +728,7 @@ def build_facts(raw, bundles=None, collected_at=None):
                 "built_in": "machineconfiguration.openshift.io/mco-built-in" in labels,
                 "fips": None,
                 "kubelet": None,
+                "ssh": None,
                 "error": None,
             }
             sid = "rendered_mc:%s" % running if running else None
@@ -520,6 +745,7 @@ def build_facts(raw, bundles=None, collected_at=None):
                         entry["kubelet"] = _kubelet_from_rendered(mc)
                     except ValueError as exc:
                         entry["error"] = "kubelet.conf: %s" % exc
+                    entry["ssh"] = _ssh_from_rendered(mc)
             facts["pools"].append(entry)
 
     nodes = _list(raw, "nodes", sources)
@@ -592,6 +818,31 @@ def build_facts(raw, bundles=None, collected_at=None):
                      "message": (cond.get("message") or "")[:300]} if cond else {"status": None, "reason": None}
     facts["encryption_status"] = enc
 
+    net = _single(raw, "network", sources) if "network" in raw else None
+    if net is not None:
+        ovn = _get(net, "spec", "defaultNetwork", "ovnKubernetesConfig", default={}) or {}
+        ipsec = ovn.get("ipsecConfig")
+        # Before 4.15 an empty ipsecConfig object meant IPsec on (Full).
+        mode = (ipsec.get("mode") or "Full") if isinstance(ipsec, dict) else "Disabled"
+        facts["network"] = {"type": _get(net, "spec", "defaultNetwork", "type"), "ipsec_mode": mode}
+    else:
+        facts["network"] = None
+
+    facts["image_policies"] = None
+    if "clusterimagepolicies" in raw or "imagepolicies" in raw:
+        policies, errors = [], []
+        for sid, namespaced in (("clusterimagepolicies", False), ("imagepolicies", True)):
+            if (raw.get(sid) or {}).get("api_found") is False:  # API added in 4.20; older releases lack it
+                sources[sid] = {"ok": True, "error": None}
+                continue
+            items = _list(raw, sid, sources) if sid in raw else []
+            if items is None:
+                errors.append("%s: %s" % (sid, sources[sid]["error"]))
+                continue
+            for obj in items:
+                policies.append(_image_policy(obj, _get(obj, "metadata", "namespace") if namespaced else None))
+        facts["image_policies"] = {"policies": policies, "error": "; ".join(errors) or None}
+
     facts["certificates"] = []
     seen = [b["source"] for b in bundles or []]
     for bundle in bundles or []:
@@ -600,6 +851,13 @@ def build_facts(raw, bundles=None, collected_at=None):
         cm = _single(raw, "cm:%s" % src, sources)
         if cm is None:
             facts["certificates"].append({"source": name, "error": sources["cm:%s" % src]["error"], "certs": []})
+            continue
+        if bundle.get("key") == "*":  # every key is its own bundle (image registry CAs)
+            data = _get(cm, "data", default={}) or {}
+            if not data:
+                facts["certificates"].append({"source": src, "error": "ConfigMap has no data", "certs": []})
+            for key in sorted(data):
+                facts["certificates"].append(parse_cert_bundle(data[key], "%s/%s" % (src, key)))
             continue
         pem = _get(cm, "data", bundle.get("key", "ca-bundle.crt"))
         if not pem:
@@ -730,14 +988,151 @@ def surfaces(facts, platform):
                 None if kub.get("min") else "kubelet.conf sets no tlsMinVersion"),
             "note": note,
             "machine_count": pool.get("machine_count"),
-            "manual_reason": ("; ".join(updating) + ": the assessed config may not be what every node runs")
-                             if updating else None,
+            "manual_reason": (
+                "; ".join(updating) + ": the assessed config may not be what every node runs"
+            ) if updating else None,
         })
     if cluster.get("updating_to"):
         why = "cluster update to %s in progress; settings may change as components roll out" % cluster["updating_to"]
         for s in out:
             s["manual_reason"] = "; ".join(x for x in (s.get("manual_reason"), why) if x)
+    measured = (facts.get("measurements") or {}).get("tls") or {}
+    for s in out:
+        if s["surface"] in measured:
+            s["measured"] = measured[s["surface"]]
     return out
+
+
+# --------------------------------------------------------------------------
+# Handshake measurements (opt-in: pqc_measure=true)
+# --------------------------------------------------------------------------
+
+def tls_measurement(facts, surface):
+    """The handshake measurement of a surface, or None when not measured or skipped."""
+    m = ((facts.get("measurements") or {}).get("tls") or {}).get(surface)
+    if not m or m.get("skipped"):
+        return None
+    return m
+
+
+def measured_accepted(m, key):
+    """Names the server accepted in one probe family (True only, never inconclusive)."""
+    return sorted(g for g, v in (m.get(key) or {}).items() if v is True)
+
+
+def _measured_evidence(m):
+    ev = {"target": m.get("target"), "measured_at": m.get("measured_at")}
+    if m.get("error"):
+        ev["error"] = m["error"]
+        return ev
+    ev.update({
+        "accepted_versions": [n for n in MEASURED_LEVELS if (m.get("versions") or {}).get(n) is True],
+        "accepted_tls13_groups": measured_accepted(m, "groups_tls13"),
+        "accepted_tls12_groups": measured_accepted(m, "groups_tls12"),
+        "chosen_tls13_when_all_offered": m.get("chosen_tls13"),
+    })
+    if m.get("inconclusive"):
+        ev["inconclusive"] = m["inconclusive"]
+    return ev
+
+
+def _join(*parts):
+    return " ".join(p.strip() for p in parts if p) or None
+
+
+def _with_version_measurement(fn, required):
+    """Apply handshake measurements to a minimum-version control. A measured
+    old version fails the control whatever the configuration says; a
+    measurement never turns a FAIL or ERROR into a PASS."""
+    def evaluate(ctx):
+        out = []
+        for res in fn(ctx):
+            m = tls_measurement(ctx["facts"], res["subject"])
+            if m is None:
+                out.append(res)
+                continue
+            res = dict(res, evidence=dict(res["evidence"], measured=_measured_evidence(m)))
+            if m.get("error"):
+                res["note"] = _join(res.get("note"), "Handshake measurement failed: %s." % m["error"])
+                out.append(res)
+                continue
+            versions = m.get("versions") or {}
+            below = [n for n, lvl in MEASURED_LEVELS.items() if lvl < required and versions.get(n) is True]
+            unclear = [n for n, lvl in MEASURED_LEVELS.items() if lvl < required and versions.get(n) is None]
+            if below:
+                label = ", ".join(TLS_LABEL[MEASURED_LEVELS[n]] for n in below)
+                if res["status"] != "FAIL":
+                    vulns = set(res.get("vulnerabilities") or []) | {"HNDL"}
+                    if any(MEASURED_LEVELS[n] < 12 for n in below):
+                        vulns.add("LEGACY_TLS")
+                    res.update(status="FAIL", observed="measured: accepts %s" % label, vulnerabilities=sorted(vulns),
+                               note=_join("A handshake at %s was accepted, although the configuration reads %s." % (
+                                   label, res.get("observed") or "unknown"), res.get("note")))
+                else:
+                    res["note"] = _join(res.get("note"), "Measured: accepts %s." % label)
+            elif unclear:
+                res["note"] = _join(res.get("note"), "Measurement could not confirm that %s is refused (%s)." % (
+                    ", ".join(TLS_LABEL[MEASURED_LEVELS[n]] for n in unclear),
+                    "; ".join("%s" % (m.get("inconclusive") or {}).get(n, "no clear answer") for n in unclear)))
+            elif res["status"] == "FAIL":
+                res["note"] = _join(res.get("note"), "Measured: the endpoint refused every version below %s, "
+                                                     "which the configuration allows. Check which settings apply."
+                                    % TLS_LABEL[required])
+            elif res["status"] == "PASS":
+                res["note"] = _join(res.get("note"), "Confirmed by handshake.")
+            out.append(res)
+        return out
+    return evaluate
+
+
+def _mlkem_measured(res, m, fips):
+    """KEX-01 with a handshake measurement. A configuration FAIL or ERROR stays."""
+    res = dict(res, evidence=dict(res["evidence"], measured=_measured_evidence(m)))
+    expected = "TLS 1.3 only, ML-KEM hybrid group accepted"
+    if m.get("error"):
+        res["note"] = _join(res.get("note"), "Handshake measurement failed: %s." % m["error"])
+        return res
+    accepted = measured_accepted(m, "groups_tls13")
+    if res["status"] in ("FAIL", "ERROR"):
+        hybrid = [g for g in accepted if g in ML_KEM_GROUPS]
+        if res["status"] == "FAIL" and hybrid and "no ML-KEM group configured" in (res.get("observed") or ""):
+            res["note"] = _join(res.get("note"), "Measured: the endpoint accepts %s, so it does not use the "
+                                                 "configured groups." % ", ".join(hybrid))
+        return res
+    versions = m.get("versions") or {}
+    below = [n for n, lvl in MEASURED_LEVELS.items() if lvl < 13 and versions.get(n) is True]
+    if below:
+        return dict(res, status="FAIL", expected=expected, vulnerabilities=["HNDL"],
+                    observed="measured: accepts %s (classical key exchange only)" % ", ".join(
+                        TLS_LABEL[MEASURED_LEVELS[n]] for n in below),
+                    note="A client that negotiates TLS 1.2 or earlier uses classical key exchange.")
+    if versions.get("TLSv1.3") is not True:
+        return dict(res, status="MANUAL", expected=expected, observed="measured: TLS 1.3 not confirmed",
+                    note=(m.get("inconclusive") or {}).get("TLSv1.3") or "TLS 1.3 was refused")
+    probes = m.get("groups_tls13") or {}
+    hybrid = [g for g in accepted if g in ML_KEM_GROUPS]
+    pure = [g for g in accepted if g in PURE_ML_KEM_GROUPS]
+    classical = [g for g in accepted if g not in ML_KEM_GROUPS and g not in PURE_ML_KEM_GROUPS]
+    fips_note = ("FIPS mode is %s; this is what the endpoint accepted." % fips) if fips != "off" else None
+    if hybrid:
+        chosen = m.get("chosen_tls13")
+        return dict(res, status="PASS", expected=expected,
+                    observed="measured: TLS 1.3 only; accepts %s" % ", ".join(hybrid),
+                    note=_join(
+                        ("Offered every group, post-quantum first, it chose %s." % chosen) if chosen else None,
+                        ("Classical groups are also accepted (%s): a client that does not offer ML-KEM still "
+                         "connects without post-quantum protection." % ", ".join(classical)) if classical else None,
+                        fips_note, "Measure again after upgrades."))
+    if any(probes.get(g) is None for g in ML_KEM_GROUPS):
+        return dict(res, status="MANUAL", expected=expected, observed="measured: ML-KEM probes inconclusive",
+                    note="; ".join("%s: %s" % (k, v) for k, v in sorted((m.get("inconclusive") or {}).items())))
+    if pure:
+        return dict(res, status="MANUAL", expected=expected,
+                    observed="measured: accepts pure %s, no hybrid group" % ", ".join(pure),
+                    note="Post-quantum, but not hybrid. Confirm your policy accepts pure ML-KEM.")
+    return dict(res, status="FAIL", expected=expected, vulnerabilities=["HNDL"],
+                observed="measured: no ML-KEM group accepted (accepts %s)" % (", ".join(classical) or "nothing"),
+                note=fips_note)
 
 
 def _selector_matches(match_labels, expressions, labels):
@@ -871,36 +1266,52 @@ def eval_mlkem(ctx):
     release = "%s.%s" % (cluster.get("major"), cluster.get("minor"))
     verified_surfaces = (ctx["platform"].get("mlkem_verified") or {}).get(release) or []
     for s in ctx["surfaces"]:
-        level = tls_level(s["min"])
-        ev = {"basis": s["basis"], "release": release,
-              "configured_groups": s["groups"] or "component default"}
-        if s["error"] or level is None:
-            results.append(_r(s["surface"], "ERROR", evidence=ev, note=s["error"] or "minimum TLS version unknown"))
-            continue
-        groups = s["groups"]
-        if groups is not None and not any(g in ML_KEM_GROUPS for g in groups):
-            results.append(_r(s["surface"], "FAIL", "no ML-KEM group configured", "ML-KEM hybrid group offered",
-                              ev, vulnerabilities=["HNDL"]))
-        elif level < 13:
-            results.append(_r(s["surface"], "FAIL", "%s allowed (classical key exchange only)" % TLS_LABEL[level],
-                              "TLS 1.3 only, ML-KEM hybrid group", ev,
-                              note="TLS 1.2 has no ML-KEM key exchange; any client that negotiates it uses classical key exchange",
-                              vulnerabilities=["HNDL"]))
-        elif fips != "off":
-            results.append(_fips_manual(s["surface"], "TLS 1.3 only", "TLS 1.3 only, ML-KEM hybrid group", ev, fips))
-        elif groups is not None and "X25519MLKEM768" not in groups:
-            results.append(_r(s["surface"], "MANUAL", "TLS 1.3 only; groups %s not verified by handshake" % ", ".join(groups),
-                              "TLS 1.3 only, ML-KEM hybrid group", ev,
-                              note="Confirm with a handshake that offers only the configured ML-KEM group (docs/VERIFY.md)"))
-        elif s["surface"] in verified_surfaces:
-            results.append(_r(s["surface"], "PASS", "TLS 1.3 only; X25519MLKEM768 verified for this surface on %s" % release,
-                              "TLS 1.3 only, ML-KEM hybrid group", ev,
-                              note="Verified by handshake on this release; re-verify after upgrades"))
-        else:
-            results.append(_r(s["surface"], "MANUAL", "TLS 1.3 only; ML-KEM on %s not verified for this surface" % release,
-                              "TLS 1.3 only, ML-KEM hybrid group", ev,
-                              note="Confirm with a handshake that offers only X25519MLKEM768 (see docs/VERIFY.md)"))
+        before = len(results)
+        _mlkem_config(results, s, release, verified_surfaces, fips)
+        m = tls_measurement(ctx["facts"], s["surface"])
+        if m is not None and len(results) > before:
+            results[-1] = _mlkem_measured(results[-1], m, fips)
+        skipped = (((ctx["facts"].get("measurements") or {}).get("tls") or {}).get(s["surface"]) or {}).get("skipped")
+        if skipped and len(results) > before and results[-1]["status"] == "MANUAL":
+            results[-1] = dict(results[-1], note="Not measured: %s.%s" % (skipped, "" if "no machines" in skipped else
+                               " Confirm with a handshake from a node or pod (docs/VERIFY.md)."))
     return results
+
+
+def _mlkem_config(results, s, release, verified_surfaces, fips):
+    """KEX-01 from configuration and the reference test (no measurement)."""
+    level = tls_level(s["min"])
+    ev = {"basis": s["basis"], "release": release,
+          "configured_groups": s["groups"] or "component default"}
+    if s["error"] or level is None:
+        results.append(_r(s["surface"], "ERROR", evidence=ev, note=s["error"] or "minimum TLS version unknown"))
+        return
+    groups = s["groups"]
+    if groups is not None and not any(g in ML_KEM_GROUPS for g in groups):
+        results.append(_r(s["surface"], "FAIL", "no ML-KEM group configured", "ML-KEM hybrid group offered",
+                          ev, vulnerabilities=["HNDL"]))
+    elif level < 13:
+        results.append(_r(s["surface"], "FAIL", "%s allowed (classical key exchange only)" % TLS_LABEL[level],
+                          "TLS 1.3 only, ML-KEM hybrid group", ev,
+                          note="TLS 1.2 has no ML-KEM key exchange; any client that negotiates it uses classical key exchange",
+                          vulnerabilities=["HNDL"]))
+    elif fips != "off":
+        results.append(_fips_manual(s["surface"], "TLS 1.3 only", "TLS 1.3 only, ML-KEM hybrid group", ev, fips))
+    elif groups is not None and "X25519MLKEM768" not in groups:
+        results.append(_r(s["surface"], "MANUAL", "TLS 1.3 only; groups %s not verified by handshake" % ", ".join(groups),
+                          "TLS 1.3 only, ML-KEM hybrid group", ev,
+                          note="Confirm with a handshake that offers only the configured ML-KEM group: "
+                               "just audit-measure, or docs/VERIFY.md"))
+    elif s["surface"] in verified_surfaces:
+        results.append(_r(s["surface"], "PASS", "TLS 1.3 only; X25519MLKEM768 verified for this surface on %s" % release,
+                          "TLS 1.3 only, ML-KEM hybrid group", ev,
+                          note="Verified by the project's handshake test on this release, not on this "
+                               "cluster. To measure this cluster: just audit-measure"))
+    else:
+        results.append(_r(s["surface"], "MANUAL", "TLS 1.3 only; ML-KEM on %s not verified for this surface" % release,
+                          "TLS 1.3 only, ML-KEM hybrid group", ev,
+                          note="Confirm with a handshake that offers only X25519MLKEM768: just audit-measure, "
+                               "or docs/VERIFY.md"))
 
 
 def eval_cnsa_kex(ctx):
@@ -928,6 +1339,20 @@ def eval_cnsa_kex(ctx):
             problems.append("also accepts %s" % ", ".join(other))
         if "TLSGroupPreferences" not in gates:
             problems.append("TLSGroupPreferences feature gate not enabled, so custom groups are not applied")
+        m = tls_measurement(ctx["facts"], s["surface"])
+        if m is not None:
+            ev["measured"] = _measured_evidence(m)
+            if not m.get("error"):
+                acc = measured_accepted(m, "groups_tls13")
+                kem1024 = ML_KEM_1024_GROUPS + ("MLKEM1024",)
+                other_acc = [g for g in acc if g not in kem1024]
+                old = [n for n, lvl in MEASURED_LEVELS.items() if lvl < 13 and (m.get("versions") or {}).get(n)]
+                if old:
+                    problems.append("measured: accepts %s" % ", ".join(TLS_LABEL[MEASURED_LEVELS[n]] for n in old))
+                if other_acc:
+                    problems.append("measured: accepts %s" % ", ".join(other_acc))
+                if not any(g in acc for g in kem1024):
+                    problems.append("measured: no ML-KEM-1024 group accepted")
         if problems:
             results.append(_r(s["surface"], "FAIL", "; ".join(problems), "TLS 1.3 only, ML-KEM-1024 groups only", ev,
                               note="X25519MLKEM768 uses ML-KEM-768, which CNSA 2.0 does not accept"))
@@ -1020,8 +1445,7 @@ def eval_encryption_at_rest(ctx):
 
 
 def _cert_bundles(ctx):
-    for bundle in ctx["facts"].get("certificates") or []:
-        yield bundle
+    yield from ctx["facts"].get("certificates") or []
 
 
 def eval_cert_pq(ctx):
@@ -1131,6 +1555,229 @@ def eval_pool_labels(ctx):
     return results
 
 
+# --------------------------------------------------------------------------
+# SSH, IPsec, image signing
+# --------------------------------------------------------------------------
+
+SSH_PQ_KEX = re.compile(r"^mlkem")
+MEASURE_HINT = "measure with: just audit-measure (reads the server's offer; no login)"
+
+
+def _pools_or_error(ctx):
+    pools = ctx["facts"].get("pools")
+    if pools is None:
+        err = (ctx["facts"].get("sources", {}).get("machineconfigpools") or {}).get("error") or "not read"
+        return None, [_r("pools", "ERROR", note="MachineConfigPools: %s" % err)]
+    return pools, None
+
+
+def _ssh_measured(ctx, pool):
+    return ((ctx["facts"].get("measurements") or {}).get("ssh") or {}).get(pool)
+
+
+def _ssh_config_text(ssh):
+    policy = ssh.get("crypto_policy") or "not set by MachineConfig (image default)"
+    text = "crypto-policy %s" % policy
+    for path, d in sorted((ssh.get("sshd_overrides") or {}).items()):
+        if d.get("kexalgorithms"):
+            text += "; %s sets KexAlgorithms %s" % (path, d["kexalgorithms"])
+    return text
+
+
+def eval_ssh_kex(ctx):
+    pools, err = _pools_or_error(ctx)
+    if err:
+        return err
+    out = []
+    expected = "ML-KEM hybrid offered (mlkem768x25519-sha256)"
+    for pool in pools:
+        subject = "sshd/%s" % pool["name"]
+        if pool.get("error") or pool.get("ssh") is None:
+            out.append(_r(subject, "ERROR", note=pool.get("error") or "rendered config not read"))
+            continue
+        config = _ssh_config_text(pool["ssh"])
+        m = _ssh_measured(ctx, pool["name"])
+        if m and m.get("skipped"):
+            out.append(_r(subject, "NOT_APPLICABLE", config, expected, "rendered MachineConfig", m["skipped"]))
+            continue
+        if m is None:
+            out.append(_r(subject, "MANUAL", config, expected, "rendered MachineConfig",
+                          "The SSH key exchange a node offers is not in the API: %s" % MEASURE_HINT))
+            continue
+        ev = "measured: SSH server offer from node %s" % m.get("node", "?")
+        if m.get("error"):
+            out.append(_r(subject, "MANUAL", config, expected, ev, "measurement failed: %s" % m["error"]))
+            continue
+        kex = [k for k in m.get("kex") or [] if not k.startswith("ext-info") and not k.startswith("kex-strict")]
+        pq = [k for k in kex if SSH_PQ_KEX.search(k)]
+        classical = [k for k in kex if not SSH_PQ_KEX.search(k) and not k.startswith("sntrup")]
+        if pq:
+            note = "Classical key exchange is still offered: %s" % ", ".join(classical) if classical else None
+            out.append(_r(subject, "PASS", "offers %s (preferred: %s)" % (", ".join(pq), kex[0]), expected, ev, note))
+        elif any(k.startswith("sntrup") for k in kex):
+            out.append(_r(subject, "FAIL", "offers %s" % ", ".join(kex), expected, ev,
+                          "sntrup761x25519 is post-quantum but not a NIST-standardized algorithm",
+                          ["HNDL"]))
+        else:
+            out.append(_r(subject, "FAIL", "offers %s" % ", ".join(kex) or "nothing", expected, ev,
+                          None, ["HNDL"]))
+    return out
+
+
+def _ssh_key_subject(pool, key):
+    return "sshd/%s/%s key %s" % (pool, key.get("user", "?"), (key.get("fingerprint") or "?")[:19])
+
+
+def _ssh_key_label(key):
+    return "%s%s" % (key.get("type"), " %s-bit" % key["bits"] if key.get("bits") else "")
+
+
+def eval_ssh_key_strength(ctx):
+    pools, err = _pools_or_error(ctx)
+    if err:
+        return err
+    out = []
+    expected = "RSA 2048 bits or more, ECDSA or EdDSA; no DSA"
+    for pool in pools:
+        if pool.get("error") or pool.get("ssh") is None:
+            out.append(_r("sshd/%s" % pool["name"], "ERROR", note=pool.get("error") or "rendered config not read"))
+            continue
+        keys = pool["ssh"].get("authorized_keys") or []
+        for key in keys:
+            subject = _ssh_key_subject(pool["name"], key)
+            ev = "rendered MachineConfig (authorized key)"
+            if key.get("error"):
+                out.append(_r(subject, "ERROR", key.get("type"), expected, ev, key["error"]))
+            elif key["type"].replace("-cert-v01@openssh.com", "") == "ssh-dss":
+                out.append(_r(subject, "FAIL", _ssh_key_label(key), expected, ev,
+                              "DSA is not approved for signature generation (FIPS 186-5)", ["WEAK_CLASSICAL_KEY"]))
+            elif key["type"].startswith("ssh-rsa") and (key.get("bits") or 0) < 2048:
+                out.append(_r(subject, "FAIL", _ssh_key_label(key), expected, ev,
+                              "RSA below 2048 bits is below 112-bit security", ["WEAK_CLASSICAL_KEY"]))
+            else:
+                out.append(_r(subject, "PASS", _ssh_key_label(key), expected, ev))
+        if not keys:
+            out.append(_r("sshd/%s/authorized keys" % pool["name"], "NOT_APPLICABLE",
+                          note="no authorized keys in the rendered config"))
+        m = _ssh_measured(ctx, pool["name"])
+        subject = "sshd/%s/host keys" % pool["name"]
+        if m and m.get("skipped"):
+            out.append(_r(subject, "NOT_APPLICABLE", note=m["skipped"]))
+            continue
+        if m is None or m.get("error"):
+            out.append(_r(subject, "MANUAL", None, expected, None,
+                          "measurement failed: %s" % m["error"] if m else "Host keys are not in the API: " + MEASURE_HINT))
+            continue
+        algs = m.get("host_key_algorithms") or []
+        ev = "measured: SSH server offer from node %s" % m.get("node", "?")
+        if "ssh-dss" in algs:
+            out.append(_r(subject, "FAIL", ", ".join(algs), expected, ev, "the node offers a DSA host key",
+                          ["WEAK_CLASSICAL_KEY"]))
+        else:
+            out.append(_r(subject, "PASS", ", ".join(algs), expected, ev,
+                          "Key sizes are not part of the offer; check an RSA host key's size on the node"
+                          if any(a.startswith("rsa-sha2") or a == "ssh-rsa" for a in algs) else None))
+    return out
+
+
+def eval_ssh_pq_auth(ctx):
+    pools, err = _pools_or_error(ctx)
+    if err:
+        return err
+    out = []
+    expected = "post-quantum signature key (ML-DSA or SLH-DSA)"
+    for pool in pools:
+        if pool.get("error") or pool.get("ssh") is None:
+            out.append(_r("sshd/%s" % pool["name"], "ERROR", note=pool.get("error") or "rendered config not read"))
+            continue
+        for key in pool["ssh"].get("authorized_keys") or []:
+            subject = _ssh_key_subject(pool["name"], key)
+            ev = "rendered MachineConfig (authorized key)"
+            if key.get("post_quantum"):
+                out.append(_r(subject, "PASS", _ssh_key_label(key), expected, ev))
+            elif key.get("error"):
+                out.append(_r(subject, "ERROR", key.get("type"), expected, ev, key["error"]))
+            else:
+                out.append(_r(subject, "FAIL", _ssh_key_label(key), expected, ev, None, ["QUANTUM_SIGNATURE_FORGERY"]))
+        m = _ssh_measured(ctx, pool["name"])
+        subject = "sshd/%s/host keys" % pool["name"]
+        if m and m.get("skipped"):
+            out.append(_r(subject, "NOT_APPLICABLE", note=m["skipped"]))
+            continue
+        if m is None or m.get("error"):
+            out.append(_r(subject, "MANUAL", None, expected, None,
+                          "measurement failed: %s" % m["error"] if m else "Host keys are not in the API: " + MEASURE_HINT))
+            continue
+        algs = m.get("host_key_algorithms") or []
+        ev = "measured: SSH server offer from node %s" % m.get("node", "?")
+        if any(re.search(r"ml-?dsa|slh-?dsa", a, re.I) for a in algs):
+            out.append(_r(subject, "PASS", ", ".join(algs), expected, ev))
+        else:
+            out.append(_r(subject, "FAIL", ", ".join(algs), expected, ev, None, ["QUANTUM_SIGNATURE_FORGERY"]))
+    return out
+
+
+def eval_ipsec(ctx):
+    facts = ctx["facts"]
+    net = facts.get("network")
+    if net is None:
+        err = (facts.get("sources", {}).get("network") or {}).get("error") or "not collected"
+        return [_r("network/cluster", "ERROR", note="Network operator config: %s" % err)]
+    if net.get("type") != "OVNKubernetes":
+        return [_r("network/cluster", "NOT_APPLICABLE", net.get("type"), "OVNKubernetes",
+                   note="OVN-Kubernetes IPsec applies only to the OVNKubernetes network type")]
+    cluster = facts.get("cluster") or {}
+    nodes = facts.get("nodes")
+    if cluster.get("control_plane_topology") == "SingleReplica" and nodes is not None and len(nodes) == 1:
+        return [_r("network/cluster", "NOT_APPLICABLE", "IPsec %s" % net["ipsec_mode"],
+                   note="single node: pod traffic never crosses between nodes")]
+    ev = "Network operator spec.defaultNetwork.ovnKubernetesConfig.ipsecConfig"
+    expected = "IPsec Full (pod-to-pod traffic between nodes encrypted)"
+    mode = net.get("ipsec_mode")
+    if mode == "Full":
+        return [_r("network/cluster", "MANUAL", "IPsec Full", expected, ev,
+                   "Encrypted, but the IKE key exchange is not in the API and is classical unless ML-KEM is "
+                   "configured; review the IPsec configuration on a node")]
+    note = ("External encrypts traffic to hosts outside the cluster only" if mode == "External" else
+            "Pod traffic between nodes is not encrypted by the platform. If every application encrypts its own "
+            "traffic, record that as a risk acceptance")
+    return [_r("network/cluster", "FAIL", "IPsec %s" % mode, expected, ev, note, ["CLEARTEXT_TRANSIT"])]
+
+
+def eval_image_signing(ctx):
+    facts = ctx["facts"]
+    ip = facts.get("image_policies")
+    if ip is None:
+        err = "; ".join("%s: %s" % (s, (facts.get("sources", {}).get(s) or {}).get("error") or "not collected")
+                        for s in ("clusterimagepolicies", "imagepolicies"))
+        return [_r("image-policies", "ERROR", note=err)]
+    out = []
+    if ip.get("error"):
+        out.append(_r("image-policies", "ERROR", note=ip["error"]))
+    if not ip["policies"] and not ip.get("error"):
+        return [_r("image-policies", "NOT_APPLICABLE", note="no ClusterImagePolicy or ImagePolicy is configured")]
+    expected = "post-quantum signature key (ML-DSA or SLH-DSA)"
+    for pol in ip["policies"]:
+        ev = "%s %s (%s)" % ("ClusterImagePolicy" if pol["scope"] == "cluster" else "ImagePolicy",
+                             pol["name"], pol.get("policy_type"))
+        if pol.get("error"):
+            out.append(_r(pol["name"], "ERROR", None, expected, ev, pol["error"]))
+        for key in pol["keys"]:
+            subject = "%s/%s" % (pol["name"], key["role"])
+            label = "%s%s" % (key["key_type"], "-%s" % key["key_size"] if key.get("key_size") and
+                              key["key_type"] in ("RSA", "DSA") else "")
+            if key.get("error"):
+                out.append(_r(subject, "ERROR", label, expected, ev, key["error"]))
+            elif key.get("post_quantum"):
+                out.append(_r(subject, "PASS", label, expected, ev))
+            else:
+                weak = (key["key_type"] == "RSA" and (key.get("key_size") or 0) < 2048) or key["key_type"] == "DSA"
+                out.append(_r(subject, "FAIL", label, expected, ev,
+                              "also below the classical minimum (112-bit)" if weak else None,
+                              ["QUANTUM_SIGNATURE_FORGERY"]))
+    return out
+
+
 def _with_surface_caveats(fn):
     def evaluate(ctx):
         reasons = {s["surface"]: s.get("manual_reason") for s in ctx["surfaces"] if s.get("manual_reason")}
@@ -1147,10 +1794,10 @@ def _with_surface_caveats(fn):
 
 
 EVALUATORS = {
-    "control_plane_tls13": _with_surface_caveats(_surface_min_eval(("control-plane",))),
-    "ingress_tls13": _with_surface_caveats(_surface_min_eval(("ingress",))),
-    "kubelet_tls13": _with_surface_caveats(_surface_min_eval(("kubelet",))),
-    "legacy_protocols": _with_surface_caveats(eval_legacy_protocols),
+    "control_plane_tls13": _with_surface_caveats(_with_version_measurement(_surface_min_eval(("control-plane",)), 13)),
+    "ingress_tls13": _with_surface_caveats(_with_version_measurement(_surface_min_eval(("ingress",)), 13)),
+    "kubelet_tls13": _with_surface_caveats(_with_version_measurement(_surface_min_eval(("kubelet",)), 13)),
+    "legacy_protocols": _with_surface_caveats(_with_version_measurement(eval_legacy_protocols, 12)),
     "weak_ciphers": _with_surface_caveats(eval_weak_ciphers),
     "mlkem_key_exchange": _with_surface_caveats(eval_mlkem),
     "cnsa_key_exchange": _with_surface_caveats(eval_cnsa_kex),
@@ -1163,6 +1810,11 @@ EVALUATORS = {
     "cert_expired": eval_cert_expired,
     "operators_healthy": eval_operators_healthy,
     "pool_selector_labels": eval_pool_labels,
+    "ssh_key_exchange": eval_ssh_kex,
+    "ssh_key_strength": eval_ssh_key_strength,
+    "ssh_post_quantum_auth": eval_ssh_pq_auth,
+    "ipsec": eval_ipsec,
+    "image_signing": eval_image_signing,
 }
 
 

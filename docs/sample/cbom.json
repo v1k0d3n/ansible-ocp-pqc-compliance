@@ -1,0 +1,1664 @@
+{
+  "$schema": "http://cyclonedx.org/schema/bom-1.7.schema.json",
+  "bomFormat": "CycloneDX",
+  "components": [
+    {
+      "bom-ref": "crypto:algorithm:3des-cbc",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "algorithmFamily": "3DES",
+          "classicalSecurityLevel": 112,
+          "cryptoFunctions": [
+            "decrypt",
+            "encrypt"
+          ],
+          "mode": "cbc",
+          "primitive": "block-cipher"
+        },
+        "assetType": "algorithm",
+        "oid": "1.2.840.113549.3.7"
+      },
+      "name": "3DES-EDE-CBC",
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto:algorithm:aes-128-cbc",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "algorithmFamily": "AES",
+          "classicalSecurityLevel": 128,
+          "cryptoFunctions": [
+            "decrypt",
+            "encrypt"
+          ],
+          "mode": "cbc",
+          "nistQuantumSecurityLevel": 1,
+          "parameterSetIdentifier": "128",
+          "primitive": "block-cipher"
+        },
+        "assetType": "algorithm",
+        "oid": "2.16.840.1.101.3.4.1.2"
+      },
+      "name": "AES-128-CBC",
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto:algorithm:aes-128-gcm",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "algorithmFamily": "AES",
+          "classicalSecurityLevel": 128,
+          "cryptoFunctions": [
+            "decrypt",
+            "encrypt"
+          ],
+          "mode": "gcm",
+          "nistQuantumSecurityLevel": 1,
+          "parameterSetIdentifier": "128",
+          "primitive": "ae"
+        },
+        "assetType": "algorithm",
+        "oid": "2.16.840.1.101.3.4.1.6"
+      },
+      "name": "AES-128-GCM",
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto:algorithm:aes-256-gcm",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "algorithmFamily": "AES",
+          "classicalSecurityLevel": 256,
+          "cryptoFunctions": [
+            "decrypt",
+            "encrypt"
+          ],
+          "mode": "gcm",
+          "nistQuantumSecurityLevel": 5,
+          "parameterSetIdentifier": "256",
+          "primitive": "ae"
+        },
+        "assetType": "algorithm",
+        "oid": "2.16.840.1.101.3.4.1.46"
+      },
+      "name": "AES-256-GCM",
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto:algorithm:chacha20-poly1305",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "algorithmFamily": "ChaCha20",
+          "classicalSecurityLevel": 256,
+          "cryptoFunctions": [
+            "decrypt",
+            "encrypt"
+          ],
+          "primitive": "ae"
+        },
+        "assetType": "algorithm",
+        "oid": "1.2.840.113549.1.9.16.3.18"
+      },
+      "name": "ChaCha20-Poly1305",
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto:algorithm:ec-secp256r1",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "algorithmFamily": "ECDSA",
+          "classicalSecurityLevel": 128,
+          "cryptoFunctions": [
+            "sign",
+            "verify"
+          ],
+          "ellipticCurve": "nist/P-256",
+          "nistQuantumSecurityLevel": 0,
+          "primitive": "signature"
+        },
+        "assetType": "algorithm",
+        "oid": "1.2.840.10045.2.1"
+      },
+      "name": "EC secp256r1",
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto:algorithm:ecdhe",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "algorithmFamily": "ECDH",
+          "cryptoFunctions": [
+            "keyderive",
+            "keygen"
+          ],
+          "nistQuantumSecurityLevel": 0,
+          "primitive": "key-agree"
+        },
+        "assetType": "algorithm"
+      },
+      "name": "ECDHE",
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto:algorithm:ecdsa",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "algorithmFamily": "ECDSA",
+          "cryptoFunctions": [
+            "sign",
+            "verify"
+          ],
+          "nistQuantumSecurityLevel": 0,
+          "primitive": "signature"
+        },
+        "assetType": "algorithm"
+      },
+      "name": "ECDSA",
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto:algorithm:ed25519",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "algorithmFamily": "EdDSA",
+          "classicalSecurityLevel": 128,
+          "cryptoFunctions": [
+            "sign",
+            "verify"
+          ],
+          "ellipticCurve": "other/Ed25519",
+          "nistQuantumSecurityLevel": 0,
+          "primitive": "signature"
+        },
+        "assetType": "algorithm",
+        "oid": "1.3.101.112"
+      },
+      "name": "Ed25519",
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto:algorithm:rsa-2048",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "classicalSecurityLevel": 112,
+          "cryptoFunctions": [
+            "decrypt",
+            "encrypt",
+            "sign",
+            "verify"
+          ],
+          "nistQuantumSecurityLevel": 0,
+          "parameterSetIdentifier": "2048",
+          "primitive": "pke"
+        },
+        "assetType": "algorithm",
+        "oid": "1.2.840.113549.1.1.1"
+      },
+      "name": "RSA-2048",
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto:algorithm:rsa-4096",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "cryptoFunctions": [
+            "decrypt",
+            "encrypt",
+            "sign",
+            "verify"
+          ],
+          "nistQuantumSecurityLevel": 0,
+          "parameterSetIdentifier": "4096",
+          "primitive": "pke"
+        },
+        "assetType": "algorithm",
+        "oid": "1.2.840.113549.1.1.1"
+      },
+      "name": "RSA-4096",
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto:algorithm:rsa-kt",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "algorithmFamily": "RSAES-PKCS1",
+          "cryptoFunctions": [
+            "decrypt",
+            "encrypt"
+          ],
+          "nistQuantumSecurityLevel": 0,
+          "primitive": "pke"
+        },
+        "assetType": "algorithm",
+        "oid": "1.2.840.113549.1.1.1"
+      },
+      "name": "RSA key transport",
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto:algorithm:rsa-pkcs1-sig",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "algorithmFamily": "RSASSA-PKCS1",
+          "cryptoFunctions": [
+            "sign",
+            "verify"
+          ],
+          "nistQuantumSecurityLevel": 0,
+          "primitive": "signature"
+        },
+        "assetType": "algorithm"
+      },
+      "name": "RSASSA-PKCS1-v1_5",
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto:algorithm:sha-1",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "algorithmFamily": "SHA-1",
+          "cryptoFunctions": [
+            "digest"
+          ],
+          "primitive": "hash"
+        },
+        "assetType": "algorithm",
+        "oid": "1.3.14.3.2.26"
+      },
+      "name": "SHA-1",
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto:algorithm:sha-256",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "algorithmFamily": "SHA-2",
+          "cryptoFunctions": [
+            "digest"
+          ],
+          "parameterSetIdentifier": "256",
+          "primitive": "hash"
+        },
+        "assetType": "algorithm",
+        "oid": "2.16.840.1.101.3.4.2.1"
+      },
+      "name": "SHA-256",
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto:algorithm:sha-384",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "algorithmFamily": "SHA-2",
+          "cryptoFunctions": [
+            "digest"
+          ],
+          "parameterSetIdentifier": "384",
+          "primitive": "hash"
+        },
+        "assetType": "algorithm",
+        "oid": "2.16.840.1.101.3.4.2.2"
+      },
+      "name": "SHA-384",
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto:algorithm:sig-1.2.840.10045.4.3.2",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "algorithmFamily": "ECDSA",
+          "cryptoFunctions": [
+            "sign",
+            "verify"
+          ],
+          "nistQuantumSecurityLevel": 0,
+          "primitive": "signature"
+        },
+        "assetType": "algorithm",
+        "oid": "1.2.840.10045.4.3.2"
+      },
+      "name": "ecdsa-with-SHA256",
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto:algorithm:sig-1.2.840.113549.1.1.11",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "algorithmFamily": "RSASSA-PKCS1",
+          "cryptoFunctions": [
+            "sign",
+            "verify"
+          ],
+          "nistQuantumSecurityLevel": 0,
+          "primitive": "signature"
+        },
+        "assetType": "algorithm",
+        "oid": "1.2.840.113549.1.1.11"
+      },
+      "name": "sha256WithRSAEncryption",
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto:certificate:12d72be6dfa153ab",
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "certificateFormat": "X.509",
+          "issuerName": "CN=test-expired-ca",
+          "notValidAfter": "2020-01-31T00:00:00Z",
+          "notValidBefore": "2020-01-01T00:00:00Z",
+          "relatedCryptographicAssets": [
+            {
+              "ref": "crypto:algorithm:sig-1.2.840.113549.1.1.11",
+              "type": "algorithm"
+            },
+            {
+              "ref": "crypto:key:certificate:12d72be6dfa153ab",
+              "type": "publicKey"
+            }
+          ],
+          "serialNumber": "697ce91970907f02629eb9c6b9df09a9c7f2c422",
+          "subjectName": "CN=test-expired-ca"
+        }
+      },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "12d72be6dfa153abc33839ac7be74cc82f059a6bb151b45c99735f5ea4d18182"
+        }
+      ],
+      "name": "CN=test-expired-ca",
+      "properties": [
+        {
+          "name": "ocp-pqc:found-in",
+          "value": "openshift-config/etcd-ca-bundle"
+        },
+        {
+          "name": "ocp-pqc:is-ca",
+          "value": "true"
+        },
+        {
+          "name": "ocp-pqc:purpose",
+          "value": "test bundle"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto:certificate:6457c7d7625283f5",
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "certificateFormat": "X.509",
+          "issuerName": "CN=test-ec-ca",
+          "notValidAfter": "2035-12-30T00:00:00Z",
+          "notValidBefore": "2026-01-01T00:00:00Z",
+          "relatedCryptographicAssets": [
+            {
+              "ref": "crypto:algorithm:sig-1.2.840.10045.4.3.2",
+              "type": "algorithm"
+            },
+            {
+              "ref": "crypto:key:certificate:6457c7d7625283f5",
+              "type": "publicKey"
+            }
+          ],
+          "serialNumber": "7dba4e10a9bdcf2ae1bb22b8eb1b8b32fa4caf87",
+          "subjectName": "CN=test-ec-ca"
+        }
+      },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "6457c7d7625283f5b886deb2080e928f967de4be3baea1e1d2bd5a2c39cc86a4"
+        }
+      ],
+      "name": "CN=test-ec-ca",
+      "properties": [
+        {
+          "name": "ocp-pqc:found-in",
+          "value": "openshift-config-managed/kube-apiserver-server-ca"
+        },
+        {
+          "name": "ocp-pqc:is-ca",
+          "value": "true"
+        },
+        {
+          "name": "ocp-pqc:purpose",
+          "value": "test bundle"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto:certificate:947247e9b8e41b9d",
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "certificateFormat": "X.509",
+          "issuerName": "CN=test-rsa-ca",
+          "notValidAfter": "2035-12-30T00:00:00Z",
+          "notValidBefore": "2026-01-01T00:00:00Z",
+          "relatedCryptographicAssets": [
+            {
+              "ref": "crypto:algorithm:sig-1.2.840.113549.1.1.11",
+              "type": "algorithm"
+            },
+            {
+              "ref": "crypto:key:certificate:947247e9b8e41b9d",
+              "type": "publicKey"
+            }
+          ],
+          "serialNumber": "32ae5aad2054ebb33a4118fc27e6979d67afeac8",
+          "subjectName": "CN=test-rsa-ca"
+        }
+      },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "947247e9b8e41b9db3c0185d199ecd900578ecccad130661ec2138fdbbfe1e33"
+        }
+      ],
+      "name": "CN=test-rsa-ca",
+      "properties": [
+        {
+          "name": "ocp-pqc:found-in",
+          "value": "openshift-config-managed/kube-apiserver-server-ca"
+        },
+        {
+          "name": "ocp-pqc:is-ca",
+          "value": "true"
+        },
+        {
+          "name": "ocp-pqc:purpose",
+          "value": "test bundle"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto:key:certificate:12d72be6dfa153ab",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "relatedCryptographicAssets": [
+            {
+              "ref": "crypto:algorithm:rsa-2048",
+              "type": "algorithm"
+            }
+          ],
+          "size": 2048,
+          "type": "public-key"
+        }
+      },
+      "name": "Public key of CN=test-expired-ca",
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto:key:certificate:6457c7d7625283f5",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "relatedCryptographicAssets": [
+            {
+              "ref": "crypto:algorithm:ec-secp256r1",
+              "type": "algorithm"
+            }
+          ],
+          "size": 256,
+          "type": "public-key"
+        }
+      },
+      "name": "Public key of CN=test-ec-ca",
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto:key:certificate:947247e9b8e41b9d",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "relatedCryptographicAssets": [
+            {
+              "ref": "crypto:algorithm:rsa-2048",
+              "type": "algorithm"
+            }
+          ],
+          "size": 2048,
+          "type": "public-key"
+        }
+      },
+      "name": "Public key of CN=test-rsa-ca",
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto:key:image:7e0a61ec807336f3",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "fingerprint": {
+            "alg": "SHA-256",
+            "content": "7e0a61ec807336f3ea759b1c1808e565b0e9ea0310b8ede56b53241aeb295d52"
+          },
+          "relatedCryptographicAssets": [
+            {
+              "ref": "crypto:algorithm:rsa-4096",
+              "type": "algorithm"
+            }
+          ],
+          "size": 4096,
+          "type": "public-key"
+        }
+      },
+      "name": "Image signature trust root openshift (keyData)",
+      "properties": [
+        {
+          "name": "ocp-pqc:role",
+          "value": "keyData"
+        },
+        {
+          "name": "ocp-pqc:used-by",
+          "value": "image-policy/openshift"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto:key:ssh:8e883a414353ffe5",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "fingerprint": {
+            "alg": "SHA-256",
+            "content": "8e883a414353ffe5f64bed1c0ec25611fb6012277c64579997a310b7be5cc596"
+          },
+          "relatedCryptographicAssets": [
+            {
+              "ref": "crypto:algorithm:ed25519",
+              "type": "algorithm"
+            }
+          ],
+          "size": 256,
+          "type": "public-key"
+        }
+      },
+      "name": "SSH ssh-ed25519 key (core)",
+      "properties": [
+        {
+          "name": "ocp-pqc:ssh-key-type",
+          "value": "ssh-ed25519"
+        },
+        {
+          "name": "ocp-pqc:used-by",
+          "value": "sshd/master; sshd/worker"
+        },
+        {
+          "name": "ocp-pqc:user",
+          "value": "core"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto:protocol:tls-1.1:8418d4ad5e011ba6",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "cipherSuites": [
+            {
+              "algorithms": [
+                "crypto:algorithm:3des-cbc",
+                "crypto:algorithm:rsa-kt",
+                "crypto:algorithm:sha-1"
+              ],
+              "identifiers": [
+                "0x00",
+                "0x0A"
+              ],
+              "name": "TLS_RSA_WITH_3DES_EDE_CBC_SHA"
+            },
+            {
+              "algorithms": [
+                "crypto:algorithm:aes-128-cbc",
+                "crypto:algorithm:rsa-kt",
+                "crypto:algorithm:sha-1"
+              ],
+              "identifiers": [
+                "0x00",
+                "0x2F"
+              ],
+              "name": "TLS_RSA_WITH_AES_128_CBC_SHA"
+            }
+          ],
+          "relatedCryptographicAssets": [
+            {
+              "ref": "crypto:algorithm:3des-cbc",
+              "type": "algorithm"
+            },
+            {
+              "ref": "crypto:algorithm:aes-128-cbc",
+              "type": "algorithm"
+            },
+            {
+              "ref": "crypto:algorithm:rsa-kt",
+              "type": "algorithm"
+            },
+            {
+              "ref": "crypto:algorithm:sha-1",
+              "type": "algorithm"
+            }
+          ],
+          "type": "tls",
+          "version": "1.1"
+        }
+      },
+      "name": "TLS 1.1",
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto:protocol:tls-1.2:6de9e100df070a3b",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "cipherSuites": [
+            {
+              "algorithms": [
+                "crypto:algorithm:aes-128-gcm",
+                "crypto:algorithm:ecdhe",
+                "crypto:algorithm:rsa-pkcs1-sig",
+                "crypto:algorithm:sha-256"
+              ],
+              "identifiers": [
+                "0xC0",
+                "0x2F"
+              ],
+              "name": "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256"
+            },
+            {
+              "algorithms": [
+                "crypto:algorithm:3des-cbc",
+                "crypto:algorithm:rsa-kt",
+                "crypto:algorithm:sha-1"
+              ],
+              "identifiers": [
+                "0x00",
+                "0x0A"
+              ],
+              "name": "TLS_RSA_WITH_3DES_EDE_CBC_SHA"
+            },
+            {
+              "algorithms": [
+                "crypto:algorithm:aes-128-cbc",
+                "crypto:algorithm:rsa-kt",
+                "crypto:algorithm:sha-1"
+              ],
+              "identifiers": [
+                "0x00",
+                "0x2F"
+              ],
+              "name": "TLS_RSA_WITH_AES_128_CBC_SHA"
+            }
+          ],
+          "relatedCryptographicAssets": [
+            {
+              "ref": "crypto:algorithm:3des-cbc",
+              "type": "algorithm"
+            },
+            {
+              "ref": "crypto:algorithm:aes-128-cbc",
+              "type": "algorithm"
+            },
+            {
+              "ref": "crypto:algorithm:aes-128-gcm",
+              "type": "algorithm"
+            },
+            {
+              "ref": "crypto:algorithm:ecdhe",
+              "type": "algorithm"
+            },
+            {
+              "ref": "crypto:algorithm:rsa-kt",
+              "type": "algorithm"
+            },
+            {
+              "ref": "crypto:algorithm:rsa-pkcs1-sig",
+              "type": "algorithm"
+            },
+            {
+              "ref": "crypto:algorithm:sha-1",
+              "type": "algorithm"
+            },
+            {
+              "ref": "crypto:algorithm:sha-256",
+              "type": "algorithm"
+            }
+          ],
+          "type": "tls",
+          "version": "1.2"
+        }
+      },
+      "name": "TLS 1.2",
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto:protocol:tls-1.2:78e89481f0876953",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "cipherSuites": [
+            {
+              "algorithms": [
+                "crypto:algorithm:aes-128-gcm",
+                "crypto:algorithm:ecdhe",
+                "crypto:algorithm:ecdsa",
+                "crypto:algorithm:sha-256"
+              ],
+              "identifiers": [
+                "0xC0",
+                "0x2B"
+              ],
+              "name": "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256"
+            },
+            {
+              "algorithms": [
+                "crypto:algorithm:aes-256-gcm",
+                "crypto:algorithm:ecdhe",
+                "crypto:algorithm:ecdsa",
+                "crypto:algorithm:sha-384"
+              ],
+              "identifiers": [
+                "0xC0",
+                "0x2C"
+              ],
+              "name": "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384"
+            },
+            {
+              "algorithms": [
+                "crypto:algorithm:chacha20-poly1305",
+                "crypto:algorithm:ecdhe",
+                "crypto:algorithm:ecdsa",
+                "crypto:algorithm:sha-256"
+              ],
+              "identifiers": [
+                "0xCC",
+                "0xA9"
+              ],
+              "name": "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256"
+            },
+            {
+              "algorithms": [
+                "crypto:algorithm:aes-128-gcm",
+                "crypto:algorithm:ecdhe",
+                "crypto:algorithm:rsa-pkcs1-sig",
+                "crypto:algorithm:sha-256"
+              ],
+              "identifiers": [
+                "0xC0",
+                "0x2F"
+              ],
+              "name": "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256"
+            },
+            {
+              "algorithms": [
+                "crypto:algorithm:aes-256-gcm",
+                "crypto:algorithm:ecdhe",
+                "crypto:algorithm:rsa-pkcs1-sig",
+                "crypto:algorithm:sha-384"
+              ],
+              "identifiers": [
+                "0xC0",
+                "0x30"
+              ],
+              "name": "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384"
+            },
+            {
+              "algorithms": [
+                "crypto:algorithm:chacha20-poly1305",
+                "crypto:algorithm:ecdhe",
+                "crypto:algorithm:rsa-pkcs1-sig",
+                "crypto:algorithm:sha-256"
+              ],
+              "identifiers": [
+                "0xCC",
+                "0xA8"
+              ],
+              "name": "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256"
+            }
+          ],
+          "relatedCryptographicAssets": [
+            {
+              "ref": "crypto:algorithm:aes-128-gcm",
+              "type": "algorithm"
+            },
+            {
+              "ref": "crypto:algorithm:aes-256-gcm",
+              "type": "algorithm"
+            },
+            {
+              "ref": "crypto:algorithm:chacha20-poly1305",
+              "type": "algorithm"
+            },
+            {
+              "ref": "crypto:algorithm:ecdhe",
+              "type": "algorithm"
+            },
+            {
+              "ref": "crypto:algorithm:ecdsa",
+              "type": "algorithm"
+            },
+            {
+              "ref": "crypto:algorithm:rsa-pkcs1-sig",
+              "type": "algorithm"
+            },
+            {
+              "ref": "crypto:algorithm:sha-256",
+              "type": "algorithm"
+            },
+            {
+              "ref": "crypto:algorithm:sha-384",
+              "type": "algorithm"
+            }
+          ],
+          "type": "tls",
+          "version": "1.2"
+        }
+      },
+      "name": "TLS 1.2",
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto:protocol:tls-1.3:445c333ef2b68eda",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "cipherSuites": [
+            {
+              "algorithms": [
+                "crypto:algorithm:aes-128-gcm",
+                "crypto:algorithm:sha-256"
+              ],
+              "identifiers": [
+                "0x13",
+                "0x01"
+              ],
+              "name": "TLS_AES_128_GCM_SHA256"
+            },
+            {
+              "algorithms": [
+                "crypto:algorithm:aes-256-gcm",
+                "crypto:algorithm:sha-384"
+              ],
+              "identifiers": [
+                "0x13",
+                "0x02"
+              ],
+              "name": "TLS_AES_256_GCM_SHA384"
+            },
+            {
+              "algorithms": [
+                "crypto:algorithm:chacha20-poly1305",
+                "crypto:algorithm:sha-256"
+              ],
+              "identifiers": [
+                "0x13",
+                "0x03"
+              ],
+              "name": "TLS_CHACHA20_POLY1305_SHA256"
+            }
+          ],
+          "relatedCryptographicAssets": [
+            {
+              "ref": "crypto:algorithm:aes-128-gcm",
+              "type": "algorithm"
+            },
+            {
+              "ref": "crypto:algorithm:aes-256-gcm",
+              "type": "algorithm"
+            },
+            {
+              "ref": "crypto:algorithm:chacha20-poly1305",
+              "type": "algorithm"
+            },
+            {
+              "ref": "crypto:algorithm:sha-256",
+              "type": "algorithm"
+            },
+            {
+              "ref": "crypto:algorithm:sha-384",
+              "type": "algorithm"
+            }
+          ],
+          "type": "tls",
+          "version": "1.3"
+        }
+      },
+      "name": "TLS 1.3",
+      "type": "cryptographic-asset"
+    }
+  ],
+  "dependencies": [
+    {
+      "dependsOn": [
+        "crypto:certificate:12d72be6dfa153ab",
+        "crypto:certificate:6457c7d7625283f5",
+        "crypto:certificate:947247e9b8e41b9d",
+        "service:etcd",
+        "service:image-policy/openshift",
+        "service:ingress/default",
+        "service:kube-apiserver",
+        "service:kube-controller-manager",
+        "service:kube-scheduler",
+        "service:kubelet/master",
+        "service:kubelet/worker",
+        "service:oauth-apiserver",
+        "service:oauth-server",
+        "service:openshift-apiserver",
+        "service:sshd/master",
+        "service:sshd/worker"
+      ],
+      "ref": "cluster"
+    },
+    {
+      "dependsOn": [],
+      "ref": "crypto:algorithm:3des-cbc"
+    },
+    {
+      "dependsOn": [],
+      "ref": "crypto:algorithm:aes-128-cbc"
+    },
+    {
+      "dependsOn": [],
+      "ref": "crypto:algorithm:aes-128-gcm"
+    },
+    {
+      "dependsOn": [],
+      "ref": "crypto:algorithm:aes-256-gcm"
+    },
+    {
+      "dependsOn": [],
+      "ref": "crypto:algorithm:chacha20-poly1305"
+    },
+    {
+      "dependsOn": [],
+      "ref": "crypto:algorithm:ec-secp256r1"
+    },
+    {
+      "dependsOn": [],
+      "ref": "crypto:algorithm:ecdhe"
+    },
+    {
+      "dependsOn": [],
+      "ref": "crypto:algorithm:ecdsa"
+    },
+    {
+      "dependsOn": [],
+      "ref": "crypto:algorithm:ed25519"
+    },
+    {
+      "dependsOn": [],
+      "ref": "crypto:algorithm:rsa-2048"
+    },
+    {
+      "dependsOn": [],
+      "ref": "crypto:algorithm:rsa-4096"
+    },
+    {
+      "dependsOn": [],
+      "ref": "crypto:algorithm:rsa-kt"
+    },
+    {
+      "dependsOn": [],
+      "ref": "crypto:algorithm:rsa-pkcs1-sig"
+    },
+    {
+      "dependsOn": [],
+      "ref": "crypto:algorithm:sha-1"
+    },
+    {
+      "dependsOn": [],
+      "ref": "crypto:algorithm:sha-256"
+    },
+    {
+      "dependsOn": [],
+      "ref": "crypto:algorithm:sha-384"
+    },
+    {
+      "dependsOn": [
+        "crypto:algorithm:sha-256"
+      ],
+      "ref": "crypto:algorithm:sig-1.2.840.10045.4.3.2"
+    },
+    {
+      "dependsOn": [
+        "crypto:algorithm:sha-256"
+      ],
+      "ref": "crypto:algorithm:sig-1.2.840.113549.1.1.11"
+    },
+    {
+      "dependsOn": [
+        "crypto:algorithm:sig-1.2.840.113549.1.1.11",
+        "crypto:key:certificate:12d72be6dfa153ab"
+      ],
+      "ref": "crypto:certificate:12d72be6dfa153ab"
+    },
+    {
+      "dependsOn": [
+        "crypto:algorithm:sig-1.2.840.10045.4.3.2",
+        "crypto:key:certificate:6457c7d7625283f5"
+      ],
+      "ref": "crypto:certificate:6457c7d7625283f5"
+    },
+    {
+      "dependsOn": [
+        "crypto:algorithm:sig-1.2.840.113549.1.1.11",
+        "crypto:key:certificate:947247e9b8e41b9d"
+      ],
+      "ref": "crypto:certificate:947247e9b8e41b9d"
+    },
+    {
+      "dependsOn": [
+        "crypto:algorithm:rsa-2048"
+      ],
+      "ref": "crypto:key:certificate:12d72be6dfa153ab"
+    },
+    {
+      "dependsOn": [
+        "crypto:algorithm:ec-secp256r1"
+      ],
+      "ref": "crypto:key:certificate:6457c7d7625283f5"
+    },
+    {
+      "dependsOn": [
+        "crypto:algorithm:rsa-2048"
+      ],
+      "ref": "crypto:key:certificate:947247e9b8e41b9d"
+    },
+    {
+      "dependsOn": [
+        "crypto:algorithm:rsa-4096"
+      ],
+      "ref": "crypto:key:image:7e0a61ec807336f3"
+    },
+    {
+      "dependsOn": [
+        "crypto:algorithm:ed25519"
+      ],
+      "ref": "crypto:key:ssh:8e883a414353ffe5"
+    },
+    {
+      "dependsOn": [
+        "crypto:algorithm:3des-cbc",
+        "crypto:algorithm:aes-128-cbc",
+        "crypto:algorithm:rsa-kt",
+        "crypto:algorithm:sha-1"
+      ],
+      "ref": "crypto:protocol:tls-1.1:8418d4ad5e011ba6"
+    },
+    {
+      "dependsOn": [
+        "crypto:algorithm:3des-cbc",
+        "crypto:algorithm:aes-128-cbc",
+        "crypto:algorithm:aes-128-gcm",
+        "crypto:algorithm:ecdhe",
+        "crypto:algorithm:rsa-kt",
+        "crypto:algorithm:rsa-pkcs1-sig",
+        "crypto:algorithm:sha-1",
+        "crypto:algorithm:sha-256"
+      ],
+      "ref": "crypto:protocol:tls-1.2:6de9e100df070a3b"
+    },
+    {
+      "dependsOn": [
+        "crypto:algorithm:aes-128-gcm",
+        "crypto:algorithm:aes-256-gcm",
+        "crypto:algorithm:chacha20-poly1305",
+        "crypto:algorithm:ecdhe",
+        "crypto:algorithm:ecdsa",
+        "crypto:algorithm:rsa-pkcs1-sig",
+        "crypto:algorithm:sha-256",
+        "crypto:algorithm:sha-384"
+      ],
+      "ref": "crypto:protocol:tls-1.2:78e89481f0876953"
+    },
+    {
+      "dependsOn": [
+        "crypto:algorithm:aes-128-gcm",
+        "crypto:algorithm:aes-256-gcm",
+        "crypto:algorithm:chacha20-poly1305",
+        "crypto:algorithm:sha-256",
+        "crypto:algorithm:sha-384"
+      ],
+      "ref": "crypto:protocol:tls-1.3:445c333ef2b68eda"
+    },
+    {
+      "dependsOn": [
+        "crypto:protocol:tls-1.2:78e89481f0876953",
+        "crypto:protocol:tls-1.3:445c333ef2b68eda"
+      ],
+      "ref": "service:etcd"
+    },
+    {
+      "dependsOn": [
+        "crypto:key:image:7e0a61ec807336f3"
+      ],
+      "ref": "service:image-policy/openshift"
+    },
+    {
+      "dependsOn": [
+        "crypto:protocol:tls-1.1:8418d4ad5e011ba6",
+        "crypto:protocol:tls-1.2:6de9e100df070a3b"
+      ],
+      "ref": "service:ingress/default"
+    },
+    {
+      "dependsOn": [
+        "crypto:protocol:tls-1.2:78e89481f0876953",
+        "crypto:protocol:tls-1.3:445c333ef2b68eda"
+      ],
+      "ref": "service:kube-apiserver"
+    },
+    {
+      "dependsOn": [
+        "crypto:protocol:tls-1.2:78e89481f0876953",
+        "crypto:protocol:tls-1.3:445c333ef2b68eda"
+      ],
+      "ref": "service:kube-controller-manager"
+    },
+    {
+      "dependsOn": [
+        "crypto:protocol:tls-1.2:78e89481f0876953",
+        "crypto:protocol:tls-1.3:445c333ef2b68eda"
+      ],
+      "ref": "service:kube-scheduler"
+    },
+    {
+      "dependsOn": [
+        "crypto:protocol:tls-1.2:78e89481f0876953",
+        "crypto:protocol:tls-1.3:445c333ef2b68eda"
+      ],
+      "ref": "service:kubelet/master"
+    },
+    {
+      "dependsOn": [
+        "crypto:protocol:tls-1.2:78e89481f0876953",
+        "crypto:protocol:tls-1.3:445c333ef2b68eda"
+      ],
+      "ref": "service:kubelet/worker"
+    },
+    {
+      "dependsOn": [
+        "crypto:protocol:tls-1.2:78e89481f0876953",
+        "crypto:protocol:tls-1.3:445c333ef2b68eda"
+      ],
+      "ref": "service:oauth-apiserver"
+    },
+    {
+      "dependsOn": [
+        "crypto:protocol:tls-1.2:78e89481f0876953",
+        "crypto:protocol:tls-1.3:445c333ef2b68eda"
+      ],
+      "ref": "service:oauth-server"
+    },
+    {
+      "dependsOn": [
+        "crypto:protocol:tls-1.2:78e89481f0876953",
+        "crypto:protocol:tls-1.3:445c333ef2b68eda"
+      ],
+      "ref": "service:openshift-apiserver"
+    },
+    {
+      "dependsOn": [
+        "crypto:key:ssh:8e883a414353ffe5"
+      ],
+      "ref": "service:sshd/master"
+    },
+    {
+      "dependsOn": [
+        "crypto:key:ssh:8e883a414353ffe5"
+      ],
+      "ref": "service:sshd/worker"
+    }
+  ],
+  "metadata": {
+    "component": {
+      "bom-ref": "cluster",
+      "name": "OpenShift",
+      "properties": [
+        {
+          "name": "ocp-pqc:cluster-id",
+          "value": "00000000-0000-0000-0000-000000000000"
+        },
+        {
+          "name": "ocp-pqc:control-plane-topology",
+          "value": "HighlyAvailable"
+        },
+        {
+          "name": "ocp-pqc:platform",
+          "value": "None"
+        }
+      ],
+      "type": "platform",
+      "version": "4.22.25"
+    },
+    "properties": [
+      {
+        "name": "ocp-pqc:coverage",
+        "value": "TLS serving surfaces, CA bundle certificates, SSH authorized keys and image signature trust roots. The project README lists what is not checked."
+      },
+      {
+        "name": "ocp-pqc:inventory-method",
+        "value": "Read-only: cluster configuration, operator status, rendered MachineConfigs and CA bundles. Not a network scan."
+      }
+    ],
+    "timestamp": "2026-12-21T00:00:00Z",
+    "tools": {
+      "components": [
+        {
+          "bom-ref": "tool:ansible-ocp-pqc-compliance",
+          "name": "ansible-ocp-pqc-compliance",
+          "type": "application",
+          "version": "0.2.0"
+        }
+      ]
+    }
+  },
+  "serialNumber": "urn:uuid:a50c71df-eadd-5cb1-9cbf-200a6d4af51d",
+  "services": [
+    {
+      "bom-ref": "service:etcd",
+      "group": "control-plane",
+      "name": "etcd",
+      "properties": [
+        {
+          "name": "ocp-pqc:evidence-basis",
+          "value": "operator observedConfig"
+        },
+        {
+          "name": "ocp-pqc:minimum-tls",
+          "value": "1.2"
+        },
+        {
+          "name": "ocp-pqc:mlkem-reference-test",
+          "value": "X25519MLKEM768 was accepted by this component in the project's reference handshake test on OpenShift 4.22 (FIPS off). Not measured on this cluster."
+        },
+        {
+          "name": "ocp-pqc:profile-note",
+          "value": "APIServer profile unset; platform default for OpenShift 4 is Intermediate"
+        },
+        {
+          "name": "ocp-pqc:purpose",
+          "value": "Cluster datastore (etcd): client and peer traffic"
+        },
+        {
+          "name": "ocp-pqc:tls-groups",
+          "value": "not set in the cluster configuration; the component's built-in default applies (not read)"
+        },
+        {
+          "name": "ocp-pqc:where-used",
+          "value": "etcd"
+        }
+      ]
+    },
+    {
+      "bom-ref": "service:image-policy/openshift",
+      "group": "image-signing",
+      "name": "image-policy/openshift",
+      "properties": [
+        {
+          "name": "ocp-pqc:policy-type",
+          "value": "PublicKey"
+        },
+        {
+          "name": "ocp-pqc:purpose",
+          "value": "Verifies image signatures before pull (cluster policy)"
+        },
+        {
+          "name": "ocp-pqc:where-used",
+          "value": "image-policy/openshift"
+        }
+      ]
+    },
+    {
+      "bom-ref": "service:ingress/default",
+      "group": "ingress",
+      "name": "ingress/default",
+      "properties": [
+        {
+          "name": "ocp-pqc:evidence-basis",
+          "value": "IngressController status.tlsProfile"
+        },
+        {
+          "name": "ocp-pqc:minimum-tls",
+          "value": "1.1"
+        },
+        {
+          "name": "ocp-pqc:mlkem-reference-test",
+          "value": "X25519MLKEM768 was accepted by this component in the project's reference handshake test on OpenShift 4.22 (FIPS off). Not measured on this cluster."
+        },
+        {
+          "name": "ocp-pqc:profile-note",
+          "value": "APIServer profile unset; platform default for OpenShift 4 is Intermediate"
+        },
+        {
+          "name": "ocp-pqc:purpose",
+          "value": "Application routes (IngressController default)"
+        },
+        {
+          "name": "ocp-pqc:tls-groups",
+          "value": "not set in the cluster configuration; the component's built-in default applies (not read)"
+        },
+        {
+          "name": "ocp-pqc:where-used",
+          "value": "ingress/default"
+        }
+      ]
+    },
+    {
+      "bom-ref": "service:kube-apiserver",
+      "group": "control-plane",
+      "name": "kube-apiserver",
+      "properties": [
+        {
+          "name": "ocp-pqc:evidence-basis",
+          "value": "operator observedConfig"
+        },
+        {
+          "name": "ocp-pqc:minimum-tls",
+          "value": "1.2"
+        },
+        {
+          "name": "ocp-pqc:mlkem-reference-test",
+          "value": "X25519MLKEM768 was accepted by this component in the project's reference handshake test on OpenShift 4.22 (FIPS off). Not measured on this cluster."
+        },
+        {
+          "name": "ocp-pqc:profile-note",
+          "value": "APIServer profile unset; platform default for OpenShift 4 is Intermediate"
+        },
+        {
+          "name": "ocp-pqc:purpose",
+          "value": "Kubernetes API: clients, nodes and operators"
+        },
+        {
+          "name": "ocp-pqc:tls-groups",
+          "value": "not set in the cluster configuration; the component's built-in default applies (not read)"
+        },
+        {
+          "name": "ocp-pqc:where-used",
+          "value": "kube-apiserver"
+        }
+      ]
+    },
+    {
+      "bom-ref": "service:kube-controller-manager",
+      "group": "control-plane",
+      "name": "kube-controller-manager",
+      "properties": [
+        {
+          "name": "ocp-pqc:evidence-basis",
+          "value": "operator observedConfig"
+        },
+        {
+          "name": "ocp-pqc:minimum-tls",
+          "value": "1.2"
+        },
+        {
+          "name": "ocp-pqc:mlkem-reference-test",
+          "value": "X25519MLKEM768 was accepted by this component in the project's reference handshake test on OpenShift 4.22 (FIPS off). Not measured on this cluster."
+        },
+        {
+          "name": "ocp-pqc:profile-note",
+          "value": "APIServer profile unset; platform default for OpenShift 4 is Intermediate"
+        },
+        {
+          "name": "ocp-pqc:purpose",
+          "value": "Controller manager secure port (metrics and health checks)"
+        },
+        {
+          "name": "ocp-pqc:tls-groups",
+          "value": "not set in the cluster configuration; the component's built-in default applies (not read)"
+        },
+        {
+          "name": "ocp-pqc:where-used",
+          "value": "kube-controller-manager"
+        }
+      ]
+    },
+    {
+      "bom-ref": "service:kube-scheduler",
+      "group": "control-plane",
+      "name": "kube-scheduler",
+      "properties": [
+        {
+          "name": "ocp-pqc:evidence-basis",
+          "value": "operator observedConfig"
+        },
+        {
+          "name": "ocp-pqc:minimum-tls",
+          "value": "1.2"
+        },
+        {
+          "name": "ocp-pqc:mlkem-reference-test",
+          "value": "X25519MLKEM768 was accepted by this component in the project's reference handshake test on OpenShift 4.22 (FIPS off). Not measured on this cluster."
+        },
+        {
+          "name": "ocp-pqc:profile-note",
+          "value": "APIServer profile unset; platform default for OpenShift 4 is Intermediate"
+        },
+        {
+          "name": "ocp-pqc:purpose",
+          "value": "Scheduler secure port (metrics and health checks)"
+        },
+        {
+          "name": "ocp-pqc:tls-groups",
+          "value": "not set in the cluster configuration; the component's built-in default applies (not read)"
+        },
+        {
+          "name": "ocp-pqc:where-used",
+          "value": "kube-scheduler"
+        }
+      ]
+    },
+    {
+      "bom-ref": "service:kubelet/master",
+      "group": "kubelet",
+      "name": "kubelet/master",
+      "properties": [
+        {
+          "name": "ocp-pqc:evidence-basis",
+          "value": "rendered MachineConfig rendered-master-1"
+        },
+        {
+          "name": "ocp-pqc:minimum-tls",
+          "value": "1.2"
+        },
+        {
+          "name": "ocp-pqc:mlkem-reference-test",
+          "value": "X25519MLKEM768 was accepted by this component in the project's reference handshake test on OpenShift 4.22 (FIPS off). Not measured on this cluster."
+        },
+        {
+          "name": "ocp-pqc:profile-note",
+          "value": "APIServer profile unset; platform default for OpenShift 4 is Intermediate"
+        },
+        {
+          "name": "ocp-pqc:purpose",
+          "value": "Node agent API (kubelet) on pool master"
+        },
+        {
+          "name": "ocp-pqc:tls-groups",
+          "value": "not set in the cluster configuration; the component's built-in default applies (not read)"
+        },
+        {
+          "name": "ocp-pqc:where-used",
+          "value": "kubelet/master"
+        }
+      ]
+    },
+    {
+      "bom-ref": "service:kubelet/worker",
+      "group": "kubelet",
+      "name": "kubelet/worker",
+      "properties": [
+        {
+          "name": "ocp-pqc:evidence-basis",
+          "value": "rendered MachineConfig rendered-worker-1"
+        },
+        {
+          "name": "ocp-pqc:minimum-tls",
+          "value": "1.2"
+        },
+        {
+          "name": "ocp-pqc:profile-note",
+          "value": "APIServer profile unset; platform default for OpenShift 4 is Intermediate"
+        },
+        {
+          "name": "ocp-pqc:purpose",
+          "value": "Node agent API (kubelet) on pool worker"
+        },
+        {
+          "name": "ocp-pqc:tls-groups",
+          "value": "not set in the cluster configuration; the component's built-in default applies (not read)"
+        },
+        {
+          "name": "ocp-pqc:where-used",
+          "value": "kubelet/worker"
+        }
+      ]
+    },
+    {
+      "bom-ref": "service:oauth-apiserver",
+      "group": "control-plane",
+      "name": "oauth-apiserver",
+      "properties": [
+        {
+          "name": "ocp-pqc:evidence-basis",
+          "value": "operator observedConfig"
+        },
+        {
+          "name": "ocp-pqc:minimum-tls",
+          "value": "1.2"
+        },
+        {
+          "name": "ocp-pqc:profile-note",
+          "value": "APIServer profile unset; platform default for OpenShift 4 is Intermediate"
+        },
+        {
+          "name": "ocp-pqc:purpose",
+          "value": "OAuth API (aggregated behind the Kubernetes API)"
+        },
+        {
+          "name": "ocp-pqc:tls-groups",
+          "value": "not set in the cluster configuration; the component's built-in default applies (not read)"
+        },
+        {
+          "name": "ocp-pqc:where-used",
+          "value": "oauth-apiserver"
+        }
+      ]
+    },
+    {
+      "bom-ref": "service:oauth-server",
+      "group": "control-plane",
+      "name": "oauth-server",
+      "properties": [
+        {
+          "name": "ocp-pqc:evidence-basis",
+          "value": "operator observedConfig"
+        },
+        {
+          "name": "ocp-pqc:minimum-tls",
+          "value": "1.2"
+        },
+        {
+          "name": "ocp-pqc:mlkem-reference-test",
+          "value": "X25519MLKEM768 was accepted by this component in the project's reference handshake test on OpenShift 4.22 (FIPS off). Not measured on this cluster."
+        },
+        {
+          "name": "ocp-pqc:profile-note",
+          "value": "APIServer profile unset; platform default for OpenShift 4 is Intermediate"
+        },
+        {
+          "name": "ocp-pqc:purpose",
+          "value": "User login (OAuth server)"
+        },
+        {
+          "name": "ocp-pqc:tls-groups",
+          "value": "not set in the cluster configuration; the component's built-in default applies (not read)"
+        },
+        {
+          "name": "ocp-pqc:where-used",
+          "value": "oauth-server"
+        }
+      ]
+    },
+    {
+      "bom-ref": "service:openshift-apiserver",
+      "group": "control-plane",
+      "name": "openshift-apiserver",
+      "properties": [
+        {
+          "name": "ocp-pqc:evidence-basis",
+          "value": "operator observedConfig"
+        },
+        {
+          "name": "ocp-pqc:minimum-tls",
+          "value": "1.2"
+        },
+        {
+          "name": "ocp-pqc:profile-note",
+          "value": "APIServer profile unset; platform default for OpenShift 4 is Intermediate"
+        },
+        {
+          "name": "ocp-pqc:purpose",
+          "value": "OpenShift API (aggregated behind the Kubernetes API)"
+        },
+        {
+          "name": "ocp-pqc:tls-groups",
+          "value": "not set in the cluster configuration; the component's built-in default applies (not read)"
+        },
+        {
+          "name": "ocp-pqc:where-used",
+          "value": "openshift-apiserver"
+        }
+      ]
+    },
+    {
+      "bom-ref": "service:sshd/master",
+      "group": "ssh",
+      "name": "sshd/master",
+      "properties": [
+        {
+          "name": "ocp-pqc:purpose",
+          "value": "Node shell access (sshd) on pool master"
+        },
+        {
+          "name": "ocp-pqc:ssh-kex",
+          "value": "not measured (run with pqc_measure=true)"
+        },
+        {
+          "name": "ocp-pqc:where-used",
+          "value": "sshd/master"
+        }
+      ]
+    },
+    {
+      "bom-ref": "service:sshd/worker",
+      "group": "ssh",
+      "name": "sshd/worker",
+      "properties": [
+        {
+          "name": "ocp-pqc:purpose",
+          "value": "Node shell access (sshd) on pool worker"
+        },
+        {
+          "name": "ocp-pqc:ssh-kex",
+          "value": "not measured (run with pqc_measure=true)"
+        },
+        {
+          "name": "ocp-pqc:where-used",
+          "value": "sshd/worker"
+        }
+      ]
+    }
+  ],
+  "specVersion": "1.7",
+  "version": 1
+}

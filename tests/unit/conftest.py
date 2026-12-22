@@ -71,16 +71,27 @@ def data_url(text, mode="base64", gz=False):
     return "data:," + quote(raw)
 
 
-def rendered_mc(name, kubelet_min="VersionTLS12", fips=False, gz=False):
+KEYS = json.loads((Path(__file__).parent / "fixtures/keys.json").read_text())  # public keys only
+# Comment with an email address: the engine must drop it.
+SSH_KEY_COMMENT = "someone@example.com"
+
+
+def rendered_mc(name, kubelet_min="VersionTLS12", fips=False, gz=False, ssh_keys=None, crypto_policy=None):
     kubelet = {"apiVersion": "kubelet.config.k8s.io/v1beta1", "kind": "KubeletConfiguration",
                "tlsMinVersion": kubelet_min,
                "tlsCipherSuites": MODERN if kubelet_min == "VersionTLS13" else INTERMEDIATE_IANA}
-    return {"metadata": {"name": name}, "spec": {"fips": fips, "config": {"storage": {"files": [
+    files = [
         {"path": "/var/lib/kubelet/config.json",
          "contents": {"source": data_url(json.dumps({AUTHS: {"registry.example.com": {"auth": PULL_SECRET_MARKER}}}))}},
         {"path": "/etc/kubernetes/kubelet.conf",
          "contents": {"source": data_url(yaml.safe_dump(kubelet), gz=gz), **({"compression": "gzip"} if gz else {})}},
-    ]}}}}
+    ]
+    if crypto_policy:
+        files.append({"path": "/etc/crypto-policies/config", "contents": {"source": data_url(crypto_policy + "\n")}})
+    keys = [KEYS["ssh_ed25519"] + " " + SSH_KEY_COMMENT] if ssh_keys is None else ssh_keys
+    return {"metadata": {"name": name}, "spec": {"fips": fips, "config": {
+        "passwd": {"users": [{"name": "core", "sshAuthorizedKeys": keys}]},
+        "storage": {"files": files}}}}
 
 
 def serving(min_v):
@@ -90,12 +101,13 @@ def serving(min_v):
 def make_raw(version="4.22.25", api_profile=None, cp_min="VersionTLS12", ingress_min="VersionTLS12",
              ingress_ciphers=None, kubelet_min="VersionTLS12", fips=False, encryption=None,
              adherence=None, gates_enabled=(), pools=("master", "worker"), bundles=None,
-             encryption_reason="EncryptionCompleted"):
+             encryption_reason="EncryptionCompleted", ipsec=None, topology="HighlyAvailable",
+             image_policies=None, ssh_keys=None):
     raw = {
         "clusterversion": ok({"spec": {"channel": "stable-x", "clusterID": "00000000-0000-0000-0000-000000000000"},
                               "status": {"history": [{"state": "Completed", "version": version}]}}),
         "infrastructure": ok({"status": {"infrastructureName": "test-abcde", "platformStatus": {"type": "None"},
-                                         "controlPlaneTopology": "HighlyAvailable"}}),
+                                         "controlPlaneTopology": topology}}),
         "apiserver": ok({"spec": {k: v for k, v in (("tlsSecurityProfile", api_profile),
                                                      ("encryption", {"type": encryption} if encryption else None),
                                                      ("tlsAdherence", adherence)) if v}}),
@@ -129,9 +141,16 @@ def make_raw(version="4.22.25", api_profile=None, cp_min="VersionTLS12", ingress
             raw[sid]["resources"][0]["status"] = {"conditions": [{
                 "type": "Encrypted", "status": "True" if encryption_reason == "EncryptionCompleted" else "False",
                 "reason": encryption_reason}]}
+    raw["network"] = ok({"spec": {"defaultNetwork": {"type": "OVNKubernetes", "ovnKubernetesConfig": (
+        {"ipsecConfig": {"mode": ipsec}} if ipsec else {})}}})
+    raw["clusterimagepolicies"] = ok(*(image_policies if image_policies is not None else [
+        {"metadata": {"name": "openshift"}, "spec": {"scopes": ["quay.example.com/release"], "policy": {
+            "rootOfTrust": {"policyType": "PublicKey", "publicKey": {
+                "keyData": base64.b64encode(KEYS["pem_rsa4096"].encode()).decode()}}}}}]))
+    raw["imagepolicies"] = ok()
     for p in pools:
         f = fips[p] if isinstance(fips, dict) else fips
-        raw["rendered_mc:rendered-%s-1" % p] = ok(rendered_mc("rendered-%s-1" % p, kubelet_min, f))
+        raw["rendered_mc:rendered-%s-1" % p] = ok(rendered_mc("rendered-%s-1" % p, kubelet_min, f, ssh_keys=ssh_keys))
     for src, pem in (bundles or {"openshift-config-managed/kube-apiserver-server-ca": CERTS["rsa2048"]}).items():
         raw["cm:" + src] = ok({"data": {"ca-bundle.crt": pem}})
     return raw
@@ -160,5 +179,5 @@ def statuses(findings, cid):
     return {f["subject"]: f["status"] for f in by(findings, cid)}
 
 
-__all__ = ["FILES", "pqc", "make_raw", "facts_for", "evaluate", "by", "statuses", "ok", "forbidden",
+__all__ = ["KEYS", "SSH_KEY_COMMENT", "FILES", "pqc", "make_raw", "facts_for", "evaluate", "by", "statuses", "ok", "forbidden",
            "data_url", "rendered_mc", "CERTS", "PULL_SECRET_MARKER", "copy", "os"]

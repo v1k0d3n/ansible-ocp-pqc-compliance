@@ -1,0 +1,17 @@
+---
+# Developer tools the tests use, pinned by version and SHA-256. tools.yml
+# installs them into .venv/bin, never system-wide. To update one, change
+# the version and every checksum together, taking the checksums from the
+# project's own release page.
+pqc_tools:
+  opa:
+    version: "1.23.3"
+    why: Runs the Rego policy tests and the Python-Rego parity test (policy/)
+    url: "https://github.com/open-policy-agent/opa/releases/download/v{version}/opa_{asset}"
+    version_check: ["version"]
+    version_pattern: "^Version: {version}$"
+    assets:
+      Darwin-arm64: {asset: darwin_arm64_static, sha256: 25bb390076004088c21f5f8ecf99ff75f3d7510a208217301d8d009bc7d384f1}
+      Darwin-x86_64: {asset: darwin_amd64, sha256: dd9596c39197c7aed6d828c96e44dab7014897f0dc50de1cb2f9c62a7fb8198d}
+      Linux-x86_64: {asset: linux_amd64_static, sha256: eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c}
+      Linux-aarch64: {asset: linux_arm64_static, sha256: 74ebcc877967025eefbf609436ae620470ddb6a504547d577b717c5610fc85c5}

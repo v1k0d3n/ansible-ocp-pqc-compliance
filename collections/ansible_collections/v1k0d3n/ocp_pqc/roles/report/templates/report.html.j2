@@ -45,7 +45,7 @@ dt { color: var(--muted); } dd { margin: 0; }
 </head>
 <body><main>
 <h1>OpenShift post-quantum cryptography posture</h1>
-<p class="muted">OpenShift {{ c.version | default('unknown') | e }} · cluster {{ c.cluster_id | default('unknown') | e }} · evidence collected {{ pqc_facts.collected_at | e }} by {{ pqc_report_ctx.assessed_by | e }} · run {{ pqc_run_id | e }}{% if pqc_assessment.assess_at | default('', true) %} · <strong>evaluated as of {{ pqc_assessment.assess_at | e }} (pqc_assess_at override)</strong>{% endif %}</p>
+<p class="muted">OpenShift {{ c.version | default('unknown') | e }} · cluster {{ c.cluster_id | default('unknown') | e }} · evidence collected {{ pqc_facts.collected_at | e }}{% set meas = pqc_facts.measurements | default(none) %}{% if meas %} · handshake measurement {{ meas.measured_at | e }}{% else %} · handshakes not measured (opt-in){% endif %} by {{ pqc_report_ctx.assessed_by | e }} · run {{ pqc_run_id | e }}{% if pqc_assessment.assess_at | default('', true) %} · <strong>evaluated as of {{ pqc_assessment.assess_at | e }} (pqc_assess_at override)</strong>{% endif %}</p>
 <p class="note">Evidence mapped to controls, not a compliance determination: the assessor decides. Every check is read-only.
 Tool ocp_pqc {{ pqc_report_ctx.tool_version | e }}, catalog {{ pqc_report_ctx.catalog_version | e }}.</p>
 
@@ -132,6 +132,31 @@ medium <b>{{ s.open_by_severity.medium }}</b>, low <b>{{ s.open_by_severity.low 
 </tbody></table>
 {% endif %}
 
+{% set profs = pqc_profile_results | default([]) %}
+{% set vcls = {'disallowed': 'FAIL', 'unknown': 'MANUAL', 'deprecated': 'RISK_ACCEPTED', 'not_judged': 'NOT_APPLICABLE', 'allowed': 'PASS'} %}
+{% if profs %}
+<h2>Framework profiles (dated)</h2>
+<p class="small">Each profile judges the cryptography in <code>cbom.json</code> against one framework's dates, as of {{ profs[0].assessed_on | e }}. Wording is this tool's summary of the source; check the cited section before relying on it. "Needs evidence" means the inventory does not show the algorithm in use: it is never counted as meeting the framework.</p>
+<table><thead><tr><th>Profile</th><th>Worst result</th><th>Counts</th><th>Next change</th></tr></thead><tbody>
+{% for p in profs %}<tr><td><a href="#profile-{{ p.id }}">{{ p.title | e }}</a></td><td class="st {{ vcls[p.worst] }}">{{ p.labels[p.worst] | e }}</td>
+<td class="small">{% for v in ['disallowed', 'unknown', 'deprecated', 'not_judged', 'allowed'] if p.summary[v] %}{{ p.labels[v] | e }}: {{ p.summary[v] }}{{ '; ' if not loop.last }}{% endfor %}</td>
+<td class="small">{{ (p.upcoming[0].date ~ ': ' ~ p.upcoming[0].count ~ ' → ' ~ p.upcoming[0].label) if p.upcoming else 'none' }}</td></tr>
+{% endfor %}</tbody></table>
+{% for p in profs %}
+<details class="control" id="profile-{{ p.id }}"><summary><span class="st {{ vcls[p.worst] }}">{{ p.labels[p.worst] | e }}</span> <b>{{ p.title | e }}</b></summary>
+<p class="small">Source: {% for d in p.documents %}<a href="{{ d.url | e }}">{{ d.name | e }}</a> ({{ d.version | e }}, checked {{ d.checked | e }}){{ '; ' if not loop.last }}{% endfor %}<br>
+Binding: {{ p.binding | e }}<br>Applies to: {{ p.applies_to | e }}{% if p.upcoming %}<br>Coming changes: {% for u in p.upcoming %}{{ u.date }}: {{ u.count }} → {{ u.label | e }}{{ '; ' if not loop.last }}{% endfor %}{% endif %}</p>
+<table><thead><tr><th>Result</th><th>Kind</th><th>Algorithm or item</th><th>Where</th><th>Next change</th><th>Source</th><th>Note</th></tr></thead><tbody>
+{% for g in p.groups %}<tr><td class="st {{ vcls[g.verdict] }}">{{ g.label | e }}</td><td>{{ g.kind }}</td><td>{{ g.name | e }}</td>
+<td class="small">{{ g.subjects[:6] | join(', ') | e }}{{ (' and ' ~ (g.count - 6) ~ ' more') if g.count > 6 else '' }}</td>
+<td class="small">{{ (g.next.date ~ ': ' ~ g.next.label) if g.next else '' }}</td><td class="small">{{ (g.ref or 'no rule: evidence missing') | e }}</td><td class="small">{{ (g.note or '') | e }}</td></tr>
+{% endfor %}</tbody></table>
+{% if p.manual %}<p><b>Not shown by any tool (assessor checks these):</b></p><ul>
+{% for m in p.manual %}<li><b>{{ m.title | e }}.</b> {{ m.detail | e }}</li>{% endfor %}</ul>{% endif %}
+</details>
+{% endfor %}
+{% endif %}
+
 <h2>Readiness (not scored)</h2>
 <table><thead><tr><th>Check</th><th>Subject</th><th>Status</th><th>Observed</th><th>Note</th></tr></thead><tbody>
 {% for f in pqc_findings | rejectattr('scored') %}<tr><td>{{ f.control_id }} {{ f.title | e }}</td><td>{{ f.subject | e }}</td><td class="st {{ f.status }}">{{ f.status }}</td><td>{{ (f.observed or '') | e }}</td><td class="small">{{ (f.note or '') | e }}</td></tr>
@@ -149,6 +174,32 @@ medium <b>{{ s.open_by_severity.medium }}</b>, low <b>{{ s.open_by_severity.low 
 <td>{{ crt.key_type }}{{ ('-' ~ crt.key_size) if crt.key_type == 'RSA' else '' }}</td><td>{{ crt.not_after[:10] }}</td><td>{{ 'yes' if crt.post_quantum else 'no' }}</td></tr>
 {% endfor %}{% if b.error %}<tr><td>{{ b.source | e }}</td><td colspan="5" class="st ERROR">{{ b.error | e }}</td></tr>{% endif %}{% endfor %}
 </tbody></table>
+
+<h3>SSH keys in rendered MachineConfigs</h3>
+<table><thead><tr><th>Pool</th><th>User</th><th>Type</th><th class="num">Bits</th><th>Fingerprint</th><th>Crypto-policy</th></tr></thead><tbody>
+{% for p in pqc_facts.pools | default([], true) %}{% for k in (p.ssh.authorized_keys if p.ssh else []) %}<tr><td>{{ p.name | e }}</td><td>{{ k.user | e }}</td><td>{{ k.type | e }}</td>
+<td class="num">{{ k.bits | default('', true) }}</td><td class="small"><code>{{ (k.fingerprint or k.error or '') | e }}</code></td><td class="small">{{ (p.ssh.crypto_policy or 'image default') | e }}</td></tr>
+{% endfor %}{% endfor %}</tbody></table>
+<h3>Image signature trust roots</h3>
+<table><thead><tr><th>Policy</th><th>Type</th><th>Trust root</th><th>Key</th><th>PQ</th></tr></thead><tbody>
+{% for pol in (pqc_facts.image_policies.policies if pqc_facts.image_policies else []) %}{% for k in pol['keys'] %}<tr><td>{{ pol.name | e }}<br><span class="muted small">{{ pol.scopes | join(', ') | e }}</span></td><td>{{ pol.policy_type | e }}</td>
+<td class="small">{{ k.role | e }}</td><td>{{ k.key_type | e }}{{ ('-' ~ k.key_size) if k.key_type in ['RSA', 'DSA'] and k.key_size else '' }}</td><td>{{ 'yes' if k.post_quantum else 'no' }}</td></tr>
+{% endfor %}{% endfor %}</tbody></table>
+<p>Pod network encryption: {{ ('OVN IPsec ' ~ pqc_facts.network.ipsec_mode) if pqc_facts.network else 'not read' }}.</p>
+
+{% if meas %}
+<h3>Measured endpoints</h3>
+<p class="small">Read from {{ meas['from'] | e }} at {{ meas.measured_at | e }}. No login, no completed handshake. Inconclusive probes count as neither accepted nor refused.</p>
+<table><thead><tr><th>Endpoint</th><th>Where</th><th>TLS versions accepted</th><th>TLS 1.3 groups accepted</th><th>TLS 1.2 groups accepted</th><th class="num">Inconclusive</th></tr></thead><tbody>
+{% for name, m0 in (meas.tls | default({})) | dictsort %}{% set m = {'skipped': none, 'error': none, 'target': '', 'versions': {}, 'groups_tls13': {}, 'groups_tls12': {}, 'inconclusive': {}} | combine(m0) %}{% if m.skipped or m.error %}<tr><td>{{ name | e }}</td><td class="small">{{ (m.target or '') | e }}</td><td colspan="4" class="small">not measured: {{ (m.skipped or m.error) | e }}</td></tr>
+{% else %}<tr><td>{{ name | e }}</td><td class="small">{{ m.target | e }}</td><td>{{ ((m.versions | dict2items | selectattr('value', 'equalto', true) | map(attribute='key') | join(', ')) or 'none') | e }}</td>
+<td class="small">{{ (m.groups_tls13 | dict2items | selectattr('value', 'equalto', true) | map(attribute='key') | sort | join(', ')) | e }}</td><td class="small">{{ (m.groups_tls12 | dict2items | selectattr('value', 'equalto', true) | map(attribute='key') | sort | join(', ')) | e }}</td><td class="num">{{ (m.inconclusive | default({})) | length }}</td></tr>
+{% endif %}{% endfor %}</tbody></table>
+<table><thead><tr><th>sshd</th><th>Where</th><th>Key exchange offered</th><th>Host key algorithms</th></tr></thead><tbody>
+{% for name, m0 in (meas.ssh | default({})) | dictsort %}{% set m = {'skipped': none, 'error': none, 'target': '', 'kex': [], 'host_key_algorithms': []} | combine(m0) %}<tr><td>{{ name | e }}</td><td class="small">{{ (m.target or '') | e }}</td>
+<td class="small">{{ (('not measured: ' ~ (m.skipped or m.error)) if (m.skipped or m.error) else (m.kex | reject('match', '^(ext-info|kex-strict)') | join(', '))) | e }}</td><td class="small">{{ ((m.host_key_algorithms | default([])) | join(', ')) | e }}</td></tr>
+{% endfor %}</tbody></table>
+{% endif %}
 
 <h2>Evidence sources</h2>
 <table><thead><tr><th>Source</th><th>Read</th><th>Detail</th></tr></thead><tbody>

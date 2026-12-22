@@ -22,11 +22,12 @@ if [[ -x .venv/bin/python ]]; then
   else
     bad ".venv/bin/python is not a virtualenv" "scripts/setup.sh --recreate"
   fi
-  want=$({ cat requirements.txt collections/requirements.yml; [[ -f .venv/.pqc-dev ]] && cat requirements-dev.txt; } | shasum -a 256 | cut -d' ' -f1)
+  want=$({ cat requirements.txt collections/requirements.yml; [[ -f .venv/.pqc-dev ]] && cat requirements-dev.txt config/tools.yml; } | shasum -a 256 | cut -d' ' -f1)
   if [[ -f .venv/.pqc-stamp && $(cat .venv/.pqc-stamp) == "$want" ]]; then
     ok "installed packages match the pinned requirements"
   else
-    bad "requirements changed since the last setup" "scripts/setup.sh"
+    if [[ -f .venv/.pqc-dev ]]; then fix="scripts/setup.sh --dev"; else fix="scripts/setup.sh"; fi
+    bad "requirements changed since the last setup" "$fix"
   fi
   for mod in ansible kubernetes cryptography yaml; do
     if .venv/bin/python -c "import $mod" 2>/dev/null; then ok "python module $mod"; else bad "python module $mod missing" "scripts/setup.sh"; fi
@@ -49,6 +50,14 @@ if command -v oc >/dev/null; then ok "oc $(oc version --client 2>/dev/null | awk
   warn "oc not found: optional for the playbooks, needed for 'just can-i', login and break-glass"; fi
 if command -v just >/dev/null; then ok "just $(just --version | awk '{print $2}')"; else warn "just not found (optional): brew install just"; fi
 if command -v openssl >/dev/null; then ok "$(openssl version | cut -d' ' -f1-2) (handshake checks in docs/VERIFY.md need OpenSSL 3.5+)"; fi
+if [[ -f .venv/.pqc-dev ]]; then
+  want_opa=$(awk '/^  opa:/{f=1} f && /version:/{gsub(/"/,"",$2); print $2; exit}' config/tools.yml)
+  if [[ -x .venv/bin/opa ]] && .venv/bin/opa version 2>/dev/null | grep -qx "Version: $want_opa"; then
+    ok "opa $want_opa in .venv/bin (Rego policy tests)"
+  else
+    bad "opa $want_opa missing from .venv/bin (needed for the Rego tests)" "just tools   (or: .venv/bin/ansible-playbook tools.yml)"
+  fi
+fi
 
 if [[ $OFFLINE -eq 0 ]]; then
   echo "== cluster"

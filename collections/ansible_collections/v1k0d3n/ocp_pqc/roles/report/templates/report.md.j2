@@ -12,6 +12,8 @@
 | Cluster ID | {{ c.cluster_id | default('unknown') }} |
 | Platform / topology | {{ c.platform | default('unknown') }} / {{ c.control_plane_topology | default('unknown') }} |
 | Evidence collected | {{ pqc_facts.collected_at }} |
+{% set meas = pqc_facts.measurements | default(none) %}
+| Handshake measurement | {{ ('taken ' ~ meas.measured_at ~ ' from ' ~ meas['from']) if meas else 'not run (opt-in: just audit-measure)' }} |
 {% if pqc_assessment.assess_at | default('', true) %}
 | **Evaluated as of** | **{{ pqc_assessment.assess_at }} (pqc_assess_at override: expiry dates judged at this time)** |
 {% endif %}
@@ -146,6 +148,7 @@ No controls were assessed.
 {% endfor %}
 {% endif %}
 
+{% include 'profiles.md.j2' %}
 ## Readiness (not scored)
 
 | Check | Subject | Status | Observed | Note |
@@ -177,6 +180,52 @@ No controls were assessed.
 {% endif %}
 {% endfor %}
 
+### SSH keys in rendered MachineConfigs
+
+| Pool | User | Type | Bits | Fingerprint | Crypto-policy |
+|---|---|---|---:|---|---|
+{% for p in pqc_facts.pools | default([], true) %}
+{% for k in (p.ssh.authorized_keys if p.ssh else []) %}
+| {{ p.name }} | {{ cell(k.user) }} | {{ cell(k.type) }} | {{ k.bits | default('', true) }} | {{ cell(k.fingerprint or k.error) }} | {{ cell(p.ssh.crypto_policy or 'image default') }} |
+{% endfor %}
+{% endfor %}
+
+### Image signature trust roots
+
+| Policy | Type | Trust root | Key | Post-quantum |
+|---|---|---|---|---|
+{% for pol in (pqc_facts.image_policies.policies if pqc_facts.image_policies else []) %}
+{% for k in pol['keys'] %}
+| {{ cell(pol.name) }} | {{ cell(pol.policy_type) }} | {{ cell(k.role) }} | {{ k.key_type }}{{ ('-' ~ k.key_size) if k.key_type in ['RSA', 'DSA'] and k.key_size else '' }} | {{ 'yes' if k.post_quantum else 'no' }} |
+{% endfor %}
+{% endfor %}
+
+Pod network encryption: {{ ('OVN IPsec ' ~ pqc_facts.network.ipsec_mode) if pqc_facts.network else 'not read' }}.
+
+{% if meas %}
+### Measured endpoints
+
+Read from {{ meas['from'] }} at {{ meas.measured_at }}. No login, no
+completed handshake. "Inconclusive" probes count as neither accepted nor
+refused.
+
+| Endpoint | Where | TLS versions accepted | TLS 1.3 groups accepted | TLS 1.2 groups accepted | Inconclusive |
+|---|---|---|---|---|---:|
+{% for name, m0 in (meas.tls | default({})) | dictsort %}{% set m = {'skipped': none, 'error': none, 'target': '', 'versions': {}, 'groups_tls13': {}, 'groups_tls12': {}, 'inconclusive': {}} | combine(m0) %}
+{% if m.skipped or m.error %}
+| {{ name }} | {{ cell(m.target) }} | {{ cell('not measured: ' ~ (m.skipped or m.error)) }} | | | |
+{% else %}
+| {{ name }} | {{ cell(m.target) }} | {{ (m.versions | dict2items | selectattr('value', 'equalto', true) | map(attribute='key') | join(', ')) or 'none' }} | {{ (m.groups_tls13 | dict2items | selectattr('value', 'equalto', true) | map(attribute='key') | sort | join(', ')) or '' }} | {{ (m.groups_tls12 | dict2items | selectattr('value', 'equalto', true) | map(attribute='key') | sort | join(', ')) or '' }} | {{ (m.inconclusive | default({})) | length }} |
+{% endif %}
+{% endfor %}
+
+| sshd | Where | Key exchange offered | Host key algorithms |
+|---|---|---|---|
+{% for name, m0 in (meas.ssh | default({})) | dictsort %}{% set m = {'skipped': none, 'error': none, 'target': '', 'kex': [], 'host_key_algorithms': []} | combine(m0) %}
+| {{ name }} | {{ cell(m.target) }} | {{ cell(('not measured: ' ~ (m.skipped or m.error)) if (m.skipped or m.error) else (m.kex | reject('match', '^(ext-info|kex-strict)') | join(', '))) }} | {{ cell((m.host_key_algorithms | default([])) | join(', ')) }} |
+{% endfor %}
+
+{% endif %}
 ## Evidence sources
 
 | Source | Read | Detail |

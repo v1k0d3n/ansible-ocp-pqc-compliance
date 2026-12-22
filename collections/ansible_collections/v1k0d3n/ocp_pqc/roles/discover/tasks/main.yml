@@ -34,6 +34,39 @@
   failed_when: false
   no_log: true
 
+- name: Name the trust bundles the cluster configuration points to
+  ansible.builtin.set_fact:
+    pqc_trust_bundles: >-
+      {{ ([{'source': 'openshift-config/' ~ _proxy_ca, 'key': 'ca-bundle.crt',
+            'purpose': 'Proxy trusted CA: trusted cluster-wide for outbound TLS (Proxy spec.trustedCA)'}] if _proxy_ca else [])
+         + ([{'source': 'openshift-config/' ~ _image_ca, 'key': '*',
+              'purpose': 'Registry CAs: trusted for image pulls from the named registry (Image spec.additionalTrustedCA)'}]
+            if _image_ca else []) }}
+  vars:
+    _proxy_ca: "{{ ((pqc_reads.results | selectattr('item.id', 'equalto', 'proxy') | first).resources | default([{}]) | first
+      | default({})).spec.trustedCA.name | default('') }}"
+    _image_ca: "{{ ((pqc_reads.results | selectattr('item.id', 'equalto', 'image_config') | first).resources | default([{}])
+      | first | default({})).spec.additionalTrustedCA.name | default('') }}"
+
+- name: Read the trust bundles the cluster configuration names (ConfigMaps only)
+  kubernetes.core.k8s_info:
+    api_version: v1
+    kind: ConfigMap
+    namespace: "{{ item.source.split('/')[0] }}"
+    name: "{{ item.source.split('/')[1] }}"
+  loop: "{{ pqc_trust_bundles }}"
+  loop_control:
+    label: "{{ item.source }}"
+  register: pqc_trust_reads
+  failed_when: false
+  no_log: true
+
+- name: Combine the fixed and configured CA bundles
+  ansible.builtin.set_fact:
+    pqc_all_bundles: "{{ pqc_certificate_bundles + pqc_trust_bundles }}"
+    pqc_bundle_reads: "{{ {'results': pqc_bundle_reads.results + pqc_trust_reads.results} }}"
+  no_log: true
+
 - name: Find the rendered configuration each pool is running
   ansible.builtin.set_fact:
     pqc_running_configs: >-
@@ -53,7 +86,7 @@
 - name: Build assessment facts (secrets are dropped here)
   ansible.builtin.set_fact:
     pqc_facts: >-
-      {{ pqc_raw | v1k0d3n.ocp_pqc.pqc_build_facts(bundles=pqc_certificate_bundles, collected_at=pqc_collected_at) }}
+      {{ pqc_raw | v1k0d3n.ocp_pqc.pqc_build_facts(bundles=pqc_all_bundles, collected_at=pqc_collected_at) }}
   vars:
     pqc_raw: >-
       {{ dict(pqc_reads.results | map(attribute='item.id') | zip(pqc_reads.results))
@@ -65,8 +98,8 @@
 
 - name: Add the purpose of each CA bundle
   ansible.builtin.set_fact:
-    pqc_facts: "{{ pqc_facts | combine({'bundle_purpose': dict(pqc_certificate_bundles | map(attribute='source')
-      | zip(pqc_certificate_bundles | map(attribute='purpose', default='')))}) }}"
+    pqc_facts: "{{ pqc_facts | combine({'bundle_purpose': dict(pqc_all_bundles | map(attribute='source')
+      | zip(pqc_all_bundles | map(attribute='purpose', default='')))}) }}"
 
 - name: Show what could and could not be read
   ansible.builtin.debug:

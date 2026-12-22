@@ -106,3 +106,13 @@ vulnerabilities:
       practically forgeable: collisions were shown in 2017.
     references:
       - "https://csrc.nist.gov/pubs/sp/800/131/a/r2/final"
+  CLEARTEXT_TRANSIT:
+    name: Unencrypted traffic between nodes
+    cve: []
+    summary: >-
+      Pod traffic that crosses between nodes travels unencrypted unless the
+      application encrypts it. Anyone with access to the node network can read
+      or alter it. This is a classical exposure, separate from the quantum
+      risk, but it leaves nothing for post-quantum key exchange to protect.
+    references:
+      - "NIST SP 800-53 Rev. 5 SC-8, SC-8(1)"

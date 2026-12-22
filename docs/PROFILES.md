@@ -1,0 +1,79 @@
+# Dated framework profiles
+
+A profile judges the run's CBOM (`cbom.json`) against one framework's
+dates. It answers: is this algorithm allowed today, and when does that
+change? Results are in the report under "Framework profiles" and in
+`findings.json` (`profiles`).
+
+Profiles do not change the control findings or the score.
+
+## Available profiles
+
+| Profile | Framework | Default |
+|---|---|---|
+| `nist-ir-8547` | NIST IR 8547 (final, October 2026) | On |
+| `us-federal` | OMB M-26-15 and EO 14412 (U.S. federal HVAs and high-impact systems) | On |
+| `bsi-tr-02102` | BSI TR-02102-1 and -2, version 2026-01 (Germany) | On |
+| `eu-pqc-high-risk` | EU Coordinated Implementation Roadmap v1.1, high-risk use cases | On |
+| `eu-pqc-medium-risk` | Same roadmap, medium-risk use cases | Off |
+| `pci-dss-12.3.3` | PCI DSS v4.0.1 requirement 12.3.3 (inventory only) | Off |
+
+CNSA 2.0 has no profile yet. NSA's source documents could not be checked
+(the download server refuses automated clients). The `cnsa_2_0` framework
+and control PQC-KEX-02 are still available.
+
+## Choose profiles
+
+1. Edit `pqc_profiles` in `config/settings.yml`, or pass it on the command line:
+
+   ```sh
+   just audit -e '{"pqc_profiles": ["nist-ir-8547", "pci-dss-12.3.3"]}'
+   ```
+
+2. Run the audit. An unknown profile name stops the run and lists the valid ones.
+
+## Score a CBOM from somewhere else
+
+Any CycloneDX 1.6 or 1.7 CBOM works, for example one a vendor sent you.
+No cluster is contacted.
+
+```sh
+just score-cbom /path/to/cbom.json
+just score-cbom /path/to/cbom.json -e '{"pqc_profiles": ["bsi-tr-02102"]}'
+```
+
+The result is in `reports/cbom-score-<time>/profiles.md`. A CBOM with a
+reference to a component it does not define is refused.
+
+## Read the results
+
+| Result | Means |
+|---|---|
+| Allowed (label varies: approved, recommended, meets) | The framework allows it on the assessment date |
+| Deprecated (migrate by the deadline, transition due) | Allowed now, with a deadline. The "next change" column shows the date |
+| Disallowed (not recommended, past the deadline) | Not allowed by the framework on the assessment date |
+| Needs evidence / needs review | The inventory does not show what is used, or the framework leaves it to your assessor |
+| Not judged | No rule in the profile covers it. Never counted as allowed |
+
+- Missing evidence is never counted as allowed. On OpenShift 4.x the TLS 1.3
+  key exchange is not in the configuration, so it shows "needs evidence".
+- Results are as of the day the evidence was collected (the CBOM's
+  timestamp). To judge on another date, for example to see what 2031 looks
+  like: `just audit -e pqc_assess_at=2031-01-01T00:00:00Z`.
+- Each row cites the section of the source document. The wording is this
+  project's summary. Check the source before relying on it.
+- PCI DSS 12.3.3 checks the inventory, not the algorithms. Three parts of
+  12.3.3 cannot be shown by a tool and are listed for your assessor. The
+  report is evidence for 12.3.3, not a statement of PCI DSS compliance.
+
+## Add or change a profile
+
+1. Copy a file in
+   `collections/ansible_collections/v1k0d3n/ocp_pqc/roles/assess/files/profiles/`.
+2. Give every document a `url`, `version` and `checked` date, and every rule a
+   `ref` to the section it comes from. The audit refuses a profile without them.
+3. Rules are checked in order; the first match decides. `from` is the first
+   day a verdict applies ("after 2030" means `from: "2031-01-01"`).
+4. Add a test in `tests/unit/test_profiles.py` for each date boundary.
+5. Run `just policy-data` so the Rego policy ([POLICY.md](POLICY.md)) gets the change.
+6. Run `just check`.

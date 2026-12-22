@@ -18,6 +18,11 @@ Generated from `roles/assess/files/catalog.yml` (catalog 2026.12.1) by `just con
 | [PQC-PKI-01](#pqc-pki-01) | Certificates use post-quantum signatures | medium | yes | all |
 | [PQC-PKI-02](#pqc-pki-02) | Certificates meet classical minimum strength | high | yes | all |
 | [PQC-PKI-03](#pqc-pki-03) | No expired certificates in trust bundles | low | yes | all |
+| [PQC-SSH-01](#pqc-ssh-01) | SSH key exchange offers ML-KEM | high | yes | all |
+| [PQC-SSH-02](#pqc-ssh-02) | SSH keys meet classical minimum strength | high | yes | all |
+| [PQC-SSH-03](#pqc-ssh-03) | SSH keys use post-quantum signatures | medium | yes | all |
+| [PQC-NET-01](#pqc-net-01) | Pod traffic between nodes is encrypted (OVN IPsec) | medium | yes | all |
+| [PQC-SIG-01](#pqc-sig-01) | Image signature trust roots use post-quantum keys | medium | yes | all |
 | [PQC-OPS-01](#pqc-ops-01) | Cluster operators are settled | info | no | all |
 | [PQC-OPS-02](#pqc-ops-02) | Custom MachineConfigPools carry their selector label | info | no | all |
 
@@ -156,7 +161,7 @@ References:
 
 **ML-KEM hybrid key exchange is in effect** · severity high · Post-quantum key establishment
 
-- **Checks:** Per surface: TLS 1.3 is the minimum, the configured TLS groups (OpenShift 5.x) include an ML-KEM hybrid group, and this OpenShift release is known to offer X25519MLKEM768. Releases not yet verified by handshake are reported MANUAL, not PASS. So is every surface when FIPS mode is on or cannot be read: in FIPS mode the ML-KEM hybrids may not be offered at all (see PQC-FIPS-01). The result comes from configuration, not from connecting, and it describes what each endpoint accepts. A client that does not offer ML-KEM still gets classical key exchange: Red Hat states that kube-apiserver's connections to etcd use classical key exchange.
+- **Checks:** Per surface: TLS 1.3 is the minimum, the configured TLS groups (OpenShift 5.x) include an ML-KEM hybrid group, and this OpenShift release is known to offer X25519MLKEM768. Releases not yet verified by handshake are reported MANUAL, not PASS. So is every surface when FIPS mode is on or cannot be read: in FIPS mode the ML-KEM hybrids may not be offered at all (see PQC-FIPS-01). Without the opt-in measurement the result comes from configuration, not from connecting. With it (just audit-measure), what the endpoint accepted decides: an ML-KEM hybrid group accepted at TLS 1.3 only passes, none accepted fails. Either way it describes what each endpoint accepts. A client that does not offer ML-KEM still gets classical key exchange: Red Hat states that kube-apiserver's connections to etcd use classical key exchange.
 - **Why it matters:** ML-KEM (FIPS 203) hybrid key exchange protects session keys against future quantum attack while keeping classical X25519 security. It only protects connections that negotiate it.
 - **Impact while open:** Sessions that use classical key exchange only are exposed to harvest-now-decrypt-later collection for as long as the recorded data stays sensitive.
 - **Fix:** Enforce TLS 1.3 on the surface (PQC-TLS-01 to 03). On OpenShift 5.x the named profiles include X25519MLKEM768 by default; a Custom groups list (TLSGroupPreferences feature gate, Tech Preview) must keep an ML-KEM group. (ocp-pqc-upgrades Steps 1-4)
@@ -185,7 +190,7 @@ Deadlines:
 
 **ML-KEM-1024 key establishment (CNSA 2.0)** · severity high · Post-quantum key establishment
 
-- **Checks:** Per surface: TLS 1.3 only, the configured TLS groups are ML-KEM-1024 groups only (SecP384r1MLKEM1024), and the TLSGroupPreferences feature gate is enabled so the groups are applied. Groups come from configuration, not a handshake, so the best result is MANUAL: confirm by handshake that nothing else is accepted.
+- **Checks:** Per surface: TLS 1.3 only, the configured TLS groups are ML-KEM-1024 groups only (SecP384r1MLKEM1024), and the TLSGroupPreferences feature gate is enabled so the groups are applied. With the opt-in measurement, any other group the endpoint accepts fails the check. The best result is MANUAL: whether a hybrid group meets CNSA 2.0 is for the authorizing official.
 - **Why it matters:** CNSA 2.0 specifies ML-KEM-1024 for key establishment in National Security Systems. The default X25519MLKEM768 group uses ML-KEM-768 and does not meet it. The NSA-authored TLS profile (draft-becker-cnsa2-tls-profile, an informational Internet-Draft) requires pure ML-KEM-1024 and says no other algorithm may be accepted. OpenShift offers no pure ML-KEM-1024 group, only the SecP384r1MLKEM1024 hybrid, so no OpenShift configuration meets that profile as written: whether the hybrid is acceptable is for your authorizing official. This control covers key establishment only; the profile's cipher suite (AES-256) and signature (ML-DSA-87) requirements are not checked here.
 - **Impact while open:** National Security Systems cannot claim CNSA 2.0 key establishment.
 - **Fix:** On OpenShift 5.x with the TLSGroupPreferences feature gate (Tech Preview), use a Custom TLS 1.3 profile whose groups list only SecP384r1MLKEM1024. Confirm hybrid use with your authorizing official. Not available on OpenShift 4.x. (Not automated)
@@ -332,6 +337,115 @@ References:
 
 - NIST SP 800-53 Rev. 5 SC-17: Public key infrastructure certificates
 
+## PQC-SSH-01
+
+**SSH key exchange offers ML-KEM** · severity high · Remote access
+
+- **Checks:** The key exchange methods sshd offers on one node of each pool. The API does not hold them, so without measurement (just audit-measure) this is MANUAL; the report shows the crypto-policy and any sshd override the rendered MachineConfig sets. Measurement reads the server's own offer (the SSH KEXINIT message) before any login. PASS needs mlkem768x25519-sha256 in the offer.
+- **Why it matters:** SSH sessions to nodes (break-glass access, debugging) carry commands and output an operator may consider sensitive. Classical key exchange (curve25519, ECDH, DH) can be broken by a cryptographically relevant quantum computer, so recorded sessions could be decrypted later. mlkem768x25519-sha256 combines ML-KEM-768 (FIPS 203) with X25519. sntrup761x25519-sha512 is post-quantum but not a NIST-standardized algorithm.
+- **Impact while open:** Recorded SSH sessions to nodes can be decrypted once such a computer exists ("harvest now, decrypt later").
+- **Fix:** Update to an OpenShift release whose RHCOS sshd offers mlkem768x25519-sha256, or set a crypto-policy that enables it through a MachineConfig. Measure again after the change. Limit SSH access to nodes in the meantime. (Not automated)
+- **Disruption:** A MachineConfig change drains and reboots every node in the pool, one at a time.
+- **Rollback:** Delete the MachineConfig; the pool drains and reboots again.
+
+References:
+
+- NIST SP 800-53 Rev. 5 AC-17(2): Remote access protection of confidentiality and integrity using encryption
+- NIST SP 800-53 Rev. 5 SC-8(1): Cryptographic protection of transmitted information
+- FIPS 203 FIPS 203: Module-Lattice-Based Key-Encapsulation Mechanism Standard (ML-KEM)
+- NIST IR 8547 Section 4.1.2: Quantum-vulnerable key establishment
+
+Deadlines:
+
+- 2030-12-31: U.S. federal high value assets and high-impact systems (M-26-15 also prioritizes systems with highly sensitive data): PQC key establishment; not national security systems (EO 14412 Sec. 4(b)(ii), implemented by OMB M-26-15)
+- 2035-12-31: Quantum-vulnerable key establishment disallowed under NIST standards after 2035 (NIST IR 8547)
+
+## PQC-SSH-02
+
+**SSH keys meet classical minimum strength** · severity high · Remote access
+
+- **Checks:** Each SSH public key authorized in the rendered MachineConfig of each pool (usually for the core user), and the host key types a node offers when measured. DSA, and RSA under 2048 bits, fail. Only the key type, size and SHA-256 fingerprint are read; key comments (often an email address) are dropped.
+- **Why it matters:** Before the quantum deadline, keys must still meet today's classical minimum. FIPS 186-5 no longer approves DSA for signatures, and NIST SP 800-131A Rev. 2 sets 112-bit security (RSA 2048) as the minimum.
+- **Impact while open:** A weak authorized key or host key can be broken with classical computing, giving node access or allowing impersonation of a node.
+- **Fix:** Replace weak keys in the MachineConfig that sets sshAuthorizedKeys (99-<pool>-ssh) with Ed25519, ECDSA or RSA 3072+ keys. (Not automated)
+- **Disruption:** Changing sshAuthorizedKeys alone is applied without a node reboot by the Machine Config Operator.
+- **Rollback:** Restore the previous key list in the same MachineConfig.
+
+```sh
+oc get machineconfig 99-worker-ssh -o jsonpath='{.spec.config.passwd.users[*].sshAuthorizedKeys}'
+```
+
+References:
+
+- NIST SP 800-53 Rev. 5 IA-5(2): Public key-based authentication
+- NIST SP 800-131A Rev. 2 Section 3, Table 2: Digital signature key lengths
+
+## PQC-SSH-03
+
+**SSH keys use post-quantum signatures** · severity medium · Remote access
+
+- **Checks:** Whether each authorized key and each offered host key type uses a post-quantum signature algorithm (ML-DSA or SLH-DSA). Host keys need measurement.
+- **Why it matters:** RSA, ECDSA and EdDSA SSH keys can be forged with a cryptographically relevant quantum computer. NIST IR 8547 deprecates them after 2030 and disallows them after 2035. Unlike key exchange, this is not a risk for recorded sessions; it is a deadline for replacement.
+- **Impact while open:** Once such a computer exists, an attacker could impersonate a node to an operator or log in with a forged key.
+- **Fix:** No in-product remediation exists yet: RHCOS sshd has no post-quantum key type. Track as a plan of action and milestone (POA&M) item that depends on the vendor. (Not available (vendor dependency))
+- **Disruption:** Not applicable.
+- **Rollback:** Not applicable.
+
+References:
+
+- FIPS 204 FIPS 204: Module-Lattice-Based Digital Signature Standard (ML-DSA)
+- NIST IR 8547 Section 4.1.1, Table 2: RSA, ECDSA, EdDSA deprecated after 2030, disallowed after 2035
+- NIST SP 800-53 Rev. 5 IA-5(2): Public key-based authentication
+- NIST SP 800-53 Rev. 5 CA-5: Plan of action and milestones
+
+Deadlines:
+
+- 2031-12-31: U.S. federal high value assets and high-impact systems (M-26-15 also prioritizes systems with highly sensitive data): PQC digital signatures; not national security systems (EO 14412 Sec. 4(b)(iii), implemented by OMB M-26-15)
+- 2035-12-31: RSA, ECDSA and EdDSA signatures disallowed under NIST standards after 2035 (NIST IR 8547)
+
+## PQC-NET-01
+
+**Pod traffic between nodes is encrypted (OVN IPsec)** · severity medium · Data in transit
+
+- **Checks:** The OVN-Kubernetes IPsec mode in the cluster Network operator configuration. Full encrypts pod traffic between nodes; External encrypts only traffic to hosts outside the cluster; Disabled encrypts nothing. With Full the result is MANUAL: the IKE key exchange is not in the API. Not applicable on a single node or another network type.
+- **Why it matters:** Applications often rely on the cluster network instead of encrypting their own traffic. Without IPsec that traffic crosses the node network unencrypted. With IPsec, its key exchange is the next quantum exposure.
+- **Impact while open:** Without encryption, anyone on the node network can read or alter pod traffic. With classical IPsec, recorded traffic can be decrypted later.
+- **Fix:** Enable IPsec Full, or record a risk acceptance if every application encrypts its own traffic. (Not automated)
+- **Disruption:** Enabling IPsec rolls out the ovn-ipsec daemon sets and, on some releases, reboots nodes. It adds encryption overhead to pod traffic between nodes. Read the release documentation first.
+- **Rollback:** Set the IPsec mode back to Disabled (the same rollout).
+
+```sh
+oc get network.operator cluster -o jsonpath='{.spec.defaultNetwork.ovnKubernetesConfig.ipsecConfig}{"\n"}'
+```
+
+References:
+
+- NIST SP 800-53 Rev. 5 SC-8(1): Cryptographic protection of transmitted information
+- NIST SP 800-53 Rev. 5 SC-8: Transmission confidentiality and integrity
+
+## PQC-SIG-01
+
+**Image signature trust roots use post-quantum keys** · severity medium · Supply chain
+
+- **Checks:** The public keys and CA certificates in every ClusterImagePolicy and ImagePolicy, the trust roots CRI-O uses to verify image signatures (including the built-in policy for OpenShift release images on recent releases). Not applicable when no policy exists.
+- **Why it matters:** Image signatures prove that a release or application image is what its publisher built. RSA and ECDSA signing keys can be forged with a cryptographically relevant quantum computer, which would let an attacker sign a malicious image that the cluster trusts.
+- **Impact while open:** Once such a computer exists, a forged signature could get a malicious image accepted by the nodes.
+- **Fix:** No in-product remediation exists yet: the signing tooling OpenShift verifies (sigstore) and the release signing key are classical. Track as a POA&M item that depends on the vendor. (Not available (vendor dependency))
+- **Disruption:** Not applicable.
+- **Rollback:** Not applicable.
+
+References:
+
+- NIST SP 800-53 Rev. 5 SI-7(15): Code authentication
+- FIPS 204 FIPS 204: Module-Lattice-Based Digital Signature Standard (ML-DSA)
+- NIST IR 8547 Section 4.1.1, Table 2: RSA, ECDSA, EdDSA deprecated after 2030, disallowed after 2035
+- NIST SP 800-53 Rev. 5 CA-5: Plan of action and milestones
+
+Deadlines:
+
+- 2031-12-31: U.S. federal high value assets and high-impact systems (M-26-15 also prioritizes systems with highly sensitive data): PQC digital signatures; not national security systems (EO 14412 Sec. 4(b)(iii), implemented by OMB M-26-15)
+- 2035-12-31: RSA, ECDSA and EdDSA signatures disallowed under NIST standards after 2035 (NIST IR 8547)
+
 ## PQC-OPS-01
 
 **Cluster operators are settled** · severity info · Readiness
@@ -385,6 +499,7 @@ References:
 | STATIC_RSA_KEX | Static RSA key exchange (no forward secrecy) | - | The session key is encrypted to the server's long-term RSA key. Anyone who later obtains that key decrypts every recorded session. Implementations have repeatedly been exposed to Bleichenbacher-style oracles (ROBOT, 2017). NIST SP 800-52 Rev. 2 deprecates RSA key transport in TLS; SP 800-131A Rev. 2 disallows PKCS#1 v1.5 key transport after 2023. |
 | QUANTUM_SIGNATURE_FORGERY | Quantum-vulnerable signatures | - | Shor's algorithm breaks RSA, ECDSA and EdDSA. With a cryptanalytically relevant quantum computer an adversary could forge certificates and impersonate services. NIST IR 8547 deprecates these signatures after 2030 and disallows them after 2035. |
 | WEAK_CLASSICAL_KEY | Weak classical key or hash | - | RSA or DSA keys under 2048 bits, curves under 256 bits, or SHA-1 / MD5 signatures. NIST SP 800-131A Rev. 2 puts RSA under 2048 bits and SHA-1 signature generation below its 112-bit minimum (curves under 224 bits; this audit's 256-bit limit is stricter). SHA-1 signatures are practically forgeable: collisions were shown in 2017. |
+| CLEARTEXT_TRANSIT | Unencrypted traffic between nodes | - | Pod traffic that crosses between nodes travels unencrypted unless the application encrypts it. Anyone with access to the node network can read or alter it. This is a classical exposure, separate from the quantum risk, but it leaves nothing for post-quantum key exchange to protect. |
 
 ## Frameworks
 

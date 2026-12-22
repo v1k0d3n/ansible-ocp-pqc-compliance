@@ -61,3 +61,17 @@
 - name: Summarize findings
   ansible.builtin.set_fact:
     pqc_summary: "{{ pqc_findings | v1k0d3n.ocp_pqc.pqc_summarize }}"
+
+- name: Read the tool version
+  ansible.builtin.include_vars:
+    file: "{{ role_path }}/../../galaxy.yml"
+    name: pqc_galaxy
+
+- name: Build the cryptography bill of materials (CBOM)
+  ansible.builtin.set_fact:
+    pqc_cbom: >-
+      {{ pqc_facts | v1k0d3n.ocp_pqc.pqc_cbom(pqc_data_platform, pqc_galaxy.version,
+           pqc_facts | v1k0d3n.ocp_pqc.pqc_surfaces(pqc_data_platform)) }}
+
+- name: Judge the CBOM under the selected dated profiles
+  ansible.builtin.include_tasks: profiles.yml

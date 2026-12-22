@@ -1,7 +1,58 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
+- Rego policy for OPA (`policy/`, see docs/POLICY.md): judges
+  any CycloneDX CBOM against the same dated profiles as the audit, with
+  `summary`, `deny` and `warn` for pipelines. Tests compare it with the
+  Python engine on every test CBOM, profile and deadline date.
+- `tools.yml` (`just tools`, also run by `just setup-dev`) installs pinned
+  OPA into `.venv/bin` after checking its SHA-256. `just doctor` reports it.
+- PCI DSS 12.3.3 rows: one row per result listing its services, instead of
+  one row per service with the service named twice.
+- Profiles judge a cipher suite or group once per TLS version it is used in,
+  and judge public keys listed without a service or certificate. Grouped
+  rows give `uses` next to `count` (subjects). Results no longer depend on
+  the order of the CBOM.
+
+- Opt-in handshake measurement: `just audit-measure` (`pqc_measure: true`).
+  The controller reads what each endpoint accepts: no login and no completed
+  handshake.
+  - TLS: versions, plus TLS 1.3 and 1.2 key exchange groups.
+  - sshd: key exchange and host key algorithms.
+
+  Measured results decide PQC-KEX-01/02, the TLS version controls and
+  PQC-SSH-01/02/03. A measured old TLS version fails a control whatever the
+  configuration says. A measurement never turns a FAIL or ERROR into a
+  PASS, and an unclear probe counts as neither accepted nor refused. The
+  CBOM lists the measured groups, so profiles judge them. Addresses are
+  never written to reports. New module: `pqc_measure` (standard library
+  only). New read, used only by the measurement: the cluster Ingress config
+  (OAuth host name).
+- Dated framework profiles judge the CBOM against NIST IR 8547, OMB M-26-15 /
+  EO 14412, BSI TR-02102 (2026-01), the EU PQC roadmap (high- and
+  medium-risk) and PCI DSS 12.3.3 (inventory only). Each result shows the
+  verdict on the assessment date, the next change and the source section.
+  Missing evidence is never counted as allowed. Choose with `pqc_profiles`.
+  CNSA 2.0 has no profile: its NSA sources could not be checked.
+- `score_cbom.yml` (`just score-cbom <file>`) judges any CycloneDX 1.6/1.7
+  CBOM against the same profiles, with no cluster access.
+- New report: `cbom.json`, a CycloneDX 1.7 cryptography bill of materials
+  (TLS endpoints, protocols, cipher suites, algorithms, CA certificates,
+  SSH and image-signing public keys, with purpose and where used). Built
+  from the same read-only evidence; no new cluster reads. Checked against
+  the official schema in CI and with `just validate-cbom`.
+- New controls (read-only, from the API):
+  - PQC-SSH-01: SSH key exchange offers ML-KEM (MANUAL until measured).
+  - PQC-SSH-02: SSH keys meet classical minimum strength (authorized keys
+    from rendered MachineConfigs; host keys when measured).
+  - PQC-SSH-03: SSH keys use post-quantum signatures (vendor dependency).
+  - PQC-NET-01: OVN IPsec mode (not applicable on a single node).
+  - PQC-SIG-01: image signature trust roots (ClusterImagePolicy, ImagePolicy).
+- The proxy trusted CA and registry CA ConfigMaps named in the cluster
+  configuration are now assessed with the platform CA bundles.
+- New reads need new permissions: rbac/auditor.yaml and the access check
+  are updated. SSH key comments are never read into reports.
 - Reports: every control gets a detail section, passing ones included, so
   each control ID in the summary table links to its section (11 of 14 links
   were dead before). The separate "Checks passed" and "Not applicable"

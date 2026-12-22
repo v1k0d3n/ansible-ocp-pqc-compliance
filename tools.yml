@@ -1,0 +1,81 @@
+---
+# Install the developer tools the tests need into .venv/bin (never
+# system-wide). Each download is pinned in config/tools.yml and checked
+# against its SHA-256 before it is used. Safe to run again: a tool already
+# at the pinned version is left alone.
+#   ansible-playbook tools.yml        (run by: scripts/setup.sh --dev, just tools)
+- name: Install pinned developer tools into .venv/bin
+  hosts: localhost
+  gather_facts: true
+  gather_subset: [platform]
+  vars_files:
+    - config/tools.yml
+  vars:
+    pqc_tools_bin: "{{ playbook_dir }}/.venv/bin"
+    pqc_platform: "{{ ansible_facts.system }}-{{ ansible_facts.architecture }}"
+  tasks:
+    - name: Check the virtualenv exists
+      ansible.builtin.stat:
+        path: "{{ pqc_tools_bin }}/python"
+      register: pqc_tools_venv
+
+    - name: Stop without a virtualenv
+      ansible.builtin.assert:
+        that: pqc_tools_venv.stat.exists
+        fail_msg: "No .venv yet. Run: scripts/setup.sh --dev"
+        quiet: true
+
+    - name: Check this platform has a pinned build
+      ansible.builtin.assert:
+        that: pqc_platform in item.value.assets
+        fail_msg: >-
+          No pinned {{ item.key }} build for {{ pqc_platform }}. Supported:
+          {{ item.value.assets | list | join(', ') }}. Install {{ item.key }} {{ item.value.version }} yourself.
+        quiet: true
+      loop: "{{ pqc_tools | dict2items }}"
+      loop_control:
+        label: "{{ item.key }}"
+
+    - name: Read the installed versions
+      ansible.builtin.command:
+        argv: "{{ [pqc_tools_bin ~ '/' ~ item.key] + item.value.version_check }}"
+      loop: "{{ pqc_tools | dict2items }}"
+      loop_control:
+        label: "{{ item.key }}"
+      register: pqc_tools_have
+      changed_when: false
+      failed_when: false
+
+    - name: Download each tool that is missing or at another version (SHA-256 checked)
+      ansible.builtin.get_url:
+        url: "{{ item.item.value.url | replace('{version}', item.item.value.version)
+                 | replace('{asset}', item.item.value.assets[pqc_platform].asset) }}"
+        checksum: "sha256:{{ item.item.value.assets[pqc_platform].sha256 }}"
+        dest: "{{ pqc_tools_bin }}/{{ item.item.key }}"
+        mode: "0755"
+        force: true
+      loop: "{{ pqc_tools_have.results }}"
+      loop_control:
+        label: "{{ item.item.key }} {{ item.item.value.version }}"
+      when: >-
+        item.rc != 0 or
+        (item.stdout_lines | select('match', item.item.value.version_pattern | replace('{version}', item.item.value.version | regex_escape)) | list | length == 0)
+
+    - name: Confirm the pinned versions run
+      ansible.builtin.command:
+        argv: "{{ [pqc_tools_bin ~ '/' ~ item.key] + item.value.version_check }}"
+      loop: "{{ pqc_tools | dict2items }}"
+      loop_control:
+        label: "{{ item.key }}"
+      register: pqc_tools_now
+      changed_when: false
+      failed_when: >-
+        pqc_tools_now.rc != 0 or
+        (pqc_tools_now.stdout_lines | select('match', item.value.version_pattern | replace('{version}', item.value.version | regex_escape)) | list | length == 0)
+
+    - name: Show what is installed
+      ansible.builtin.debug:
+        msg: "ready in .venv/bin: {{ item.key }} {{ item.value.version }} ({{ item.value.why }})"
+      loop: "{{ pqc_tools | dict2items }}"
+      loop_control:
+        label: "{{ item.key }}"

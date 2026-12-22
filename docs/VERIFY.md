@@ -1,9 +1,10 @@
 # Verify a handshake by hand
 
 A finding is MANUAL when the configuration is right (TLS 1.3 only) but this
-OpenShift release has not been verified to offer ML-KEM. Measure it, record
-the result with the finding, and add the release to
-`mlkem_verified_releases` in `roles/assess/files/platform.yml` once confirmed.
+OpenShift release has not been verified to offer ML-KEM. `just audit-measure`
+([MEASURE.md](MEASURE.md)) does this for every endpoint it can reach. Use the
+steps below for the rest (`openshift-apiserver`, `oauth-apiserver`), or to
+double-check a result. Record the result with the finding.
 
 These checks need OpenSSL 3.5 or newer. Run them from a node and check first
 with `openssl version` (a 4.22.25 node had OpenSSL 3.5.8).
