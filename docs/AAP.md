@@ -39,17 +39,18 @@ collection is in the repository next to the playbooks and needs no install.
 | Template | Playbook | Notes |
 |---|---|---|
 | PQC access check | `access_check.yml` | Run first. Fails when a permission is missing |
-| PQC audit | `audit.yml` | Read-only. Add a survey for `pqc_frameworks`, `pqc_require_fips` |
+| PQC audit | `audit.yml` | Read-only. Add a survey for `pqc_frameworks`, `pqc_profiles`, `pqc_require_fips` |
 | PQC audit, measured | `audit.yml` | Extra variable `pqc_measure: true`. The EE must reach the nodes: [MEASURE.md](MEASURE.md) |
 
-Settings for both: inventory with `localhost` only, the EE from step 1, the
+Settings for all three: inventory with `localhost` only, the EE from step 1, the
 credential from step 2. Extra variables override `config/settings.yml`.
 
 ## 5. Results in AAP
 
 - The job output ends with the summary (status per control, open findings).
-- `set_stats` publishes `pqc_run_id`, `pqc_cluster_version` and `pqc_summary`
-  as job artifacts, available to workflow templates and the API.
+- `set_stats` publishes `pqc_run_id`, `pqc_cluster_version`, `pqc_summary`
+  and `pqc_manifest_sha256` (the hash of `SHA256SUMS.txt`) as job artifacts,
+  available to workflow templates and the API.
 - Report files are written inside the job container and are lost when the job
   ends. To keep them, set `pqc_report_dir` to a persistent path mounted into
   the EE (Settings → Job settings → Paths to expose to isolated jobs), or add a

@@ -75,9 +75,15 @@ How a measurement changes a finding:
 |---|---|
 | An old TLS version accepted | FAIL, whatever the configuration says |
 | ML-KEM hybrid group accepted, TLS 1.3 only | PASS. The note lists any classical groups also accepted |
+| Only pure ML-KEM accepted (no hybrid) | MANUAL: confirm your policy accepts pure ML-KEM |
+| ML-KEM probes unclear | MANUAL. The note gives each probe's reason |
 | No ML-KEM group accepted | FAIL |
-| sshd offers no `mlkem768x25519-sha256` | FAIL |
-| Probe unclear, endpoint unreachable, or not measured | No change. The note says why |
+| sshd offers an ML-KEM key exchange (`mlkem768x25519-sha256`) | PASS. The note lists classical key exchanges still offered |
+| sshd offers only `sntrup761x25519` as post-quantum | FAIL: not a NIST-standardized algorithm |
+| sshd offers no post-quantum key exchange | FAIL |
+| Measurement failed (unreachable, no Ready node, no reply) | TLS: no change, the note says why. SSH: MANUAL |
+| Pool with no machines | SSH: NOT_APPLICABLE |
+| Endpoint not reachable from outside (pod network) | No change. Check it by hand: [VERIFY.md](VERIFY.md) |
 
 A measurement never turns a FAIL or ERROR into a PASS.
 

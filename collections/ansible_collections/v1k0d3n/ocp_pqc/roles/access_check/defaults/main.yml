@@ -41,7 +41,8 @@ pqc_access_requirements:
     - {verb: list, group: config.openshift.io, resource: imagepolicies, why: Namespaced image signature trust roots (public keys)}
     - {verb: get, group: config.openshift.io, resource: ingresses, why: OAuth server host name (used only by the opt-in measurement)}
     - {verb: get, group: "", resource: configmaps, namespace: openshift-config, name: user-ca-bundle, why: Proxy trusted CA bundle (usual name; public certificates only)}
-  # Preliminary: remediation playbooks are not part of this release yet.
+  # Writes the report's TLS fixes need (applied by hand or with ocp-pqc-upgrades).
+  # This project never makes them; the check itself is read-only.
   remediate:
     - {verb: patch, group: config.openshift.io, resource: apiservers, why: Set the cluster TLS profile}
     - {verb: patch, group: operator.openshift.io, resource: ingresscontrollers, namespace: openshift-ingress-operator, why: Set the router TLS profile}

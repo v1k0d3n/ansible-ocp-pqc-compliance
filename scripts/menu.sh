@@ -19,20 +19,24 @@ ITEMS='#Start here
 2|doctor|Check workstation, login and cluster
 #Cluster access
 3|access|Check audit permissions (can-i, read-only)
-4|access-remediate|Check remediation permissions (read-only)
+4|access-remediate|Check permissions to apply the TLS fixes (read-only)
 5|can-i|Same audit check with plain oc auth can-i
 #Audit (read-only)
 6|audit|Run the audit and write reports
 7|audit-cnsa|Run the audit including CNSA 2.0
 8|audit-fips|Run the audit with FIPS required
-9|compare|Compare the two newest runs (fixed / regressed / open)
+9|audit-measure|Run the audit and measure what endpoints accept (opt-in)
+10|compare|Compare the two newest runs (fixed / regressed / open)
 #Reports
-10|reports|List runs
-11|open|Open the newest HTML report
-12|show|Print the newest Markdown report
+11|reports|List runs
+12|open|Open the newest HTML report
+13|show|Print the newest Markdown report
+14|validate-cbom|Check the newest cbom.json against the CycloneDX schema
+15|verify-report|Check the newest run against its SHA-256 manifest
 #Develop
-13|check|Run every CI check (tests, lint, public-safety)
-14|controls|Regenerate docs/CONTROLS.md'
+16|check|Run the fast CI checks (tests, lint, Rego, public-safety)
+17|tools|Install pinned OPA into .venv/bin
+18|controls|Regenerate docs/CONTROLS.md'
 
 while true; do
   echo

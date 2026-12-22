@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Rego policy: with no `on` parameter it judges as of the CBOM's own
+  timestamp, like the audit and `score_cbom.yml` (was: today).
+- Docs checked against the code: new `docs/COVERAGE.md`; shorter README;
+  corrected the effect of `pqc_read_machineconfigs: false` (SSH checks too),
+  the control status and compare groups, the measurement effects, KMS for
+  etcd encryption, and the CNSA 2.0 wording. The menu adds the measured
+  audit, CBOM validation, checksum check and `tools`.
+
 ## 0.2.0
 
 - Rego policy for OPA (`policy/`, see docs/POLICY.md): judges

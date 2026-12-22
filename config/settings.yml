@@ -19,8 +19,9 @@ pqc_frameworks:
 # Score FIPS mode as required.
 pqc_require_fips: false
 
-# Read rendered MachineConfigs for kubelet TLS and FIPS evidence. They hold
-# the cluster pull secret; nothing from them is printed or stored.
+# Read rendered MachineConfigs for kubelet TLS, FIPS and SSH evidence. They
+# hold the cluster pull secret; only those settings and the public SSH keys
+# are kept, nothing else is printed or stored.
 pqc_read_machineconfigs: true
 
 # Opt-in handshake measurement (just audit-measure). The controller connects

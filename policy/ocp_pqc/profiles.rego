@@ -13,8 +13,8 @@
 #   opa eval -d policy -i cbom.json \
 #     'data.ocp_pqc.profiles.evaluate_at("2031-01-01", ["nist-ir-8547"])'
 #
-# Without params the date is today (UTC) and the profiles are the audit's
-# defaults. To change them, pass one more data file (-d params.json):
+# Without params the date is the CBOM's metadata.timestamp (else today, UTC)
+# and the profiles are the audit's defaults. To change them, pass one more data file (-d params.json):
 #   {"ocp_pqc_params": {"on": "2031-01-01", "selected": ["pci-dss-12.3.3"]}}
 #
 # Rules every result follows:
@@ -31,7 +31,12 @@ params := as_obj(data.ocp_pqc_params) if {
 	data.ocp_pqc_params
 } else := {}
 
-default_on := time.format([time.now_ns(), "UTC", "2006-01-02"])
+# Like the audit: the CBOM's own timestamp (when the evidence was
+# collected), else today.
+default_on := substring(input.metadata.timestamp, 0, 10) if {
+	is_string(input.metadata.timestamp)
+	count(input.metadata.timestamp) >= 10
+} else := time.format([time.now_ns(), "UTC", "2006-01-02"])
 
 on := substring(object.get(params, "on", default_on), 0, 10)
 
