@@ -32,7 +32,25 @@ rollback first.
    The backup contains every cluster secret. Store it securely, never in a repository.
 
 3. Keep the installer's `auth/kubeconfig` (certificate login, no OAuth needed).
-4. Confirm SSH or console access to a control-plane node.
+4. Confirm SSH or console access to every control-plane node. With
+   [ansible-ocp-pqc-remediate](https://github.com/v1k0d3n/ansible-ocp-pqc-remediate):
+
+   ```sh
+   just ssh-verify
+   ```
+
+   SSH is the failsafe, not the normal way to a node. For everyday work use
+   `oc`, for example `oc debug node/<node>`. Red Hat's Support guide says
+   "Accessing cluster nodes by using SSH is not recommended", and keeps SSH
+   for when the API or the kubelet does not answer (OpenShift Container
+   Platform 4.22, Support, Troubleshooting, "Verifying node health":
+   [documentation](https://docs.redhat.com/en/documentation/openshift_container_platform/)).
+
+   The audit never logs in to a node. It reads the authorized SSH keys from
+   the API (PQC-SSH-02, PQC-SSH-03). `just audit-measure` also reads what
+   sshd offers on port 22, without logging in. Neither proves that you hold
+   a key the nodes accept: only a login does, and `just ssh-verify` is that
+   login.
 
 ## Symptom: `oc` cannot reach the API after an APIServer change
 
