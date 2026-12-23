@@ -1,7 +1,7 @@
 # Verify a handshake by hand
 
-A finding is MANUAL when the configuration is right (TLS 1.3 only) but this
-OpenShift release has not been verified to offer ML-KEM. `just audit-measure`
+PQC-KEX-01 is MANUAL when the configuration is right (TLS 1.3 only) but no
+handshake on your cluster has shown that the endpoint accepts ML-KEM. `just audit-measure`
 ([MEASURE.md](MEASURE.md)) does this for every endpoint it can reach. Use the
 steps below for the rest (`openshift-apiserver`, `oauth-apiserver`), or to
 double-check a result. Record the result with the finding.

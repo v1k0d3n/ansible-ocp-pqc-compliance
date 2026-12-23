@@ -27,7 +27,7 @@ assert st(b, "PQC-DAR-01") == {"RISK_ACCEPTED"}
 assert "FAIL" in st(o, "PQC-TLS-04") and "FAIL" in st(o, "PQC-TLS-05")
 assert st(m, "PQC-TLS-01") == {"PASS"}
 kex = {f["subject"]: f["status"] for f in m["findings"] if f["control_id"] == "PQC-KEX-01"}
-assert kex["kube-apiserver"] == "PASS" and kex["openshift-apiserver"] == "MANUAL", kex  # measured surfaces only
+assert set(kex.values()) == {"MANUAL"}, kex  # not measured: configuration alone never passes ML-KEM
 assert b["summary"]["open_total"] > m["summary"]["open_total"]
 PY
 grep -q 'SWEET32' "$R/$O/report.md" || fail "old report lacks SWEET32 callout"

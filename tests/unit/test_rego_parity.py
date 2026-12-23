@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from conftest import CERTS, KEYS, facts_for, make_raw, pqc
+from conftest import CERTS, KEYS, facts_for, make_raw, pq_vendor_bom, pqc
 from test_profiles import DEFS
 
 from ansible_collections.v1k0d3n.ocp_pqc.plugins.plugin_utils import cbom, profiles
@@ -107,6 +107,8 @@ def corpus(platform):
     odd["dependencies"].append({"ref": "svc:other", "dependsOn": ["crypto:protocol:ike", "crypto:missing"]})
     out["malformed parts"] = odd
 
+    out["vendor: post-quantum algorithms"] = pq_vendor_bom()
+
     for path in sorted(glob.glob(str(ROOT / "reports/*/cbom.json")))[-2:]:
         # Local only: reports/ is never committed (it holds cluster details).
         out["local report " + Path(path).parent.name] = json.loads(Path(path).read_text())
@@ -144,7 +146,7 @@ def test_corpus_covers_every_kind_of_use(boms):
 
 @pytest.mark.parametrize("name", ["4.22 intermediate", "4.22 modern", "5.0 named groups", "legacy", "measured",
                                   "vendor: algorithms only", "vendor: keys and algorithms", "legacy, reordered",
-                                  "malformed parts"])
+                                  "malformed parts", "vendor: post-quantum algorithms"])
 def test_rego_matches_python(boms, name, tmp_path):
     assert rego(boms[name], tmp_path) == python(boms[name])
 

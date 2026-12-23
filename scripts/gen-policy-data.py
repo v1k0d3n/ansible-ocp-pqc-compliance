@@ -74,6 +74,7 @@ def build():
         "pq_families": sorted(profiles.PQ_FAMILIES),
         "qv_families": sorted(profiles.QV_FAMILIES),
         "pq_name_prefixes": list(profiles.PQ_NAME_PREFIXES),
+        "pq_prefix_family": profiles.PQ_PREFIX_FAMILY,
         "rsa_rows": [list(r) for r in profiles._RSA_ROWS],
         "curve_strength": profiles._CURVE_STRENGTH,
         "standalone_kind": profiles.STANDALONE_KIND,

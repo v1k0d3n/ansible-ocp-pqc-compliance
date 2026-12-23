@@ -1,6 +1,6 @@
 # Controls
 
-Generated from `roles/assess/files/catalog.yml` (catalog 2026.12.1) by `just controls`. Do not edit by hand.
+Generated from `roles/assess/files/catalog.yml` (catalog 2026.12.2) by `just controls`. Do not edit by hand.
 
 | Control | Title | Severity | Scored | Applies to |
 |---|---|---|---|---|
@@ -9,7 +9,7 @@ Generated from `roles/assess/files/catalog.yml` (catalog 2026.12.1) by `just con
 | [PQC-TLS-03](#pqc-tls-03) | Kubelet accepts TLS 1.3 only | high | yes | all |
 | [PQC-TLS-04](#pqc-tls-04) | TLS 1.2 minimum (no TLS 1.0 or 1.1) | critical | yes | all |
 | [PQC-TLS-05](#pqc-tls-05) | No weak TLS 1.2 cipher suites | high | yes | all |
-| [PQC-KEX-01](#pqc-kex-01) | ML-KEM hybrid key exchange is in effect | high | yes | all |
+| [PQC-KEX-01](#pqc-kex-01) | Endpoint accepts ML-KEM hybrid key exchange, TLS 1.3 only | high | yes | all |
 | [PQC-KEX-02](#pqc-kex-02) | ML-KEM-1024 key establishment (CNSA 2.0) | high | yes | when NSA CNSA 2.0 is selected |
 | [PQC-CFG-01](#pqc-cfg-01) | Cluster TLS profile is set explicitly | low | yes | all |
 | [PQC-CFG-02](#pqc-cfg-02) | All components adhere to the cluster TLS profile | medium | yes | all |
@@ -159,9 +159,9 @@ References:
 
 ## PQC-KEX-01
 
-**ML-KEM hybrid key exchange is in effect** · severity high · Post-quantum key establishment
+**Endpoint accepts ML-KEM hybrid key exchange, TLS 1.3 only** · severity high · Post-quantum key establishment
 
-- **Checks:** Per surface: TLS 1.3 is the minimum, the configured TLS groups (OpenShift 5.x) include an ML-KEM hybrid group, and this OpenShift release is known to offer X25519MLKEM768. Releases not yet verified by handshake are reported MANUAL, not PASS. So is every surface when FIPS mode is on or cannot be read: in FIPS mode the ML-KEM hybrids may not be offered at all (see PQC-FIPS-01). Without the opt-in measurement the result comes from configuration, not from connecting. With it (just audit-measure), what the endpoint accepted decides: an ML-KEM hybrid group accepted at TLS 1.3 only passes, none accepted fails. Either way it describes what each endpoint accepts. A client that does not offer ML-KEM still gets classical key exchange: Red Hat states that kube-apiserver's connections to etcd use classical key exchange.
+- **Checks:** Per surface: TLS 1.3 is the minimum and the configured TLS groups (OpenShift 5.x) include an ML-KEM hybrid group. Configuration alone never passes: without the opt-in measurement (just audit-measure) a surface that could pass is MANUAL, even when the project's reference test saw this component accept X25519MLKEM768 on the same release. With the measurement, the endpoint must accept an ML-KEM hybrid group and refuse every version below TLS 1.3. If the measurement fails, or a refusal is not confirmed, the result is MANUAL. With FIPS mode on or unreadable every surface is MANUAL: in FIPS mode the ML-KEM hybrids may not be offered at all (see PQC-FIPS-01). A PASS means the endpoint accepts ML-KEM, not that every connection uses it: a client that does not offer ML-KEM still gets classical key exchange, and Red Hat states that kube-apiserver's connections to etcd use classical key exchange.
 - **Why it matters:** ML-KEM (FIPS 203) hybrid key exchange protects session keys against future quantum attack while keeping classical X25519 security. It only protects connections that negotiate it.
 - **Impact while open:** Sessions that use classical key exchange only are exposed to harvest-now-decrypt-later collection for as long as the recorded data stays sensitive.
 - **Fix:** Enforce TLS 1.3 on the surface (PQC-TLS-01 to 03). On OpenShift 5.x the named profiles include X25519MLKEM768 by default; a Custom groups list (TLSGroupPreferences feature gate, Tech Preview) must keep an ML-KEM group. (ocp-pqc-upgrades Steps 1-4)

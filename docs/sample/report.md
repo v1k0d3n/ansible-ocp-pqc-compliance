@@ -8,7 +8,7 @@
 | Evidence collected | 2026-12-21T00:00:00Z |
 | Handshake measurement | not run (opt-in: just audit-measure) |
 | Assessed by | test-user |
-| Tool / catalog | ocp_pqc 0.2.0 / catalog 2026.12.1 |
+| Tool / catalog | ocp_pqc 0.2.1 / catalog 2026.12.2 |
 | Frameworks | NIST SP 800-53 Rev. 5, NIST SP 800-52 Rev. 2, NIST SP 800-131A Rev. 2, NIST IR 8547, FIPS 203, FIPS 204, FIPS 205, OMB M-26-15, RFC 8996 |
 | Run | sample |
 
@@ -34,7 +34,7 @@ Open findings by severity: critical **1**, high **25**, medium **8**, low **2**.
 | PQC-CFG-02 | All components adhere to the cluster TLS profile | medium | **NOT_APPLICABLE** | 0 |
 | PQC-DAR-01 | etcd data is encrypted at rest | medium | **RISK_ACCEPTED** | 0 |
 | PQC-FIPS-01 | FIPS mode is enabled consistently | high | **NOT_APPLICABLE** | 0 |
-| PQC-KEX-01 | ML-KEM hybrid key exchange is in effect | high | **OPEN** | 10 |
+| PQC-KEX-01 | Endpoint accepts ML-KEM hybrid key exchange, TLS 1.3 only | high | **OPEN** | 10 |
 | PQC-KEX-02 | ML-KEM-1024 key establishment (CNSA 2.0) | high | **NOT_APPLICABLE** | 0 |
 | PQC-NET-01 | Pod traffic between nodes is encrypted (OVN IPsec) | medium | **OPEN** | 1 |
 | PQC-PKI-01 | Certificates use post-quantum signatures | medium | **OPEN** | 2 |
@@ -156,11 +156,11 @@ Implementation: Not automated (installation time only).
 - **Rollback:** Not applicable.
 - **References:** NIST SP 800-53 Rev. 5 SC-13 (Cryptographic protection (FIPS-validated cryptography))
 
-### PQC-KEX-01: ML-KEM hybrid key exchange is in effect
+### PQC-KEX-01: Endpoint accepts ML-KEM hybrid key exchange, TLS 1.3 only
 
 Status **OPEN** · Severity **high** · Category Post-quantum key establishment
 
-- **What is checked:** Per surface: TLS 1.3 is the minimum, the configured TLS groups (OpenShift 5.x) include an ML-KEM hybrid group, and this OpenShift release is known to offer X25519MLKEM768. Releases not yet verified by handshake are reported MANUAL, not PASS. So is every surface when FIPS mode is on or cannot be read: in FIPS mode the ML-KEM hybrids may not be offered at all (see PQC-FIPS-01). Without the opt-in measurement the result comes from configuration, not from connecting. With it (just audit-measure), what the endpoint accepted decides: an ML-KEM hybrid group accepted at TLS 1.3 only passes, none accepted fails. Either way it describes what each endpoint accepts. A client that does not offer ML-KEM still gets classical key exchange: Red Hat states that kube-apiserver's connections to etcd use classical key exchange.
+- **What is checked:** Per surface: TLS 1.3 is the minimum and the configured TLS groups (OpenShift 5.x) include an ML-KEM hybrid group. Configuration alone never passes: without the opt-in measurement (just audit-measure) a surface that could pass is MANUAL, even when the project's reference test saw this component accept X25519MLKEM768 on the same release. With the measurement, the endpoint must accept an ML-KEM hybrid group and refuse every version below TLS 1.3. If the measurement fails, or a refusal is not confirmed, the result is MANUAL. With FIPS mode on or unreadable every surface is MANUAL: in FIPS mode the ML-KEM hybrids may not be offered at all (see PQC-FIPS-01). A PASS means the endpoint accepts ML-KEM, not that every connection uses it: a client that does not offer ML-KEM still gets classical key exchange, and Red Hat states that kube-apiserver's connections to etcd use classical key exchange.
 - **Why it matters:** ML-KEM (FIPS 203) hybrid key exchange protects session keys against future quantum attack while keeping classical X25519 security. It only protects connections that negotiate it.
 - **Impact while open:** Sessions that use classical key exchange only are exposed to harvest-now-decrypt-later collection for as long as the recorded data stays sensitive.
 
@@ -672,7 +672,7 @@ meeting the framework.
 
 ### <a id="profile-eu-pqc-high-risk"></a>EU PQC roadmap, high-risk use cases
 
-- Source: [A Coordinated Implementation Roadmap for the Transition to Post-Quantum Cryptography](https://digital-strategy.ec.europa.eu/en/library/coordinated-implementation-roadmap-transition-post-quantum-cryptography) (Part 1, version 1.1 (11.06.2025), checked 2026-12-22)
+- Source: [A Coordinated Implementation Roadmap for the Transition to Post-Quantum Cryptography](https://digital-strategy.ec.europa.eu/en/library/coordinated-implementation-roadmap-transition-post-quantum-cryptography) (Part 1, version 1.1 (11.06.2025), checked 2026-12-22); [EU Roadmap on PQC, Frequently Asked Questions (NIS Cooperation Group)](https://ec.europa.eu/newsroom/dae/redirection/document/132120) (15.04.2026, checked 2026-12-22)
 - Binding: Coordinated roadmap of the EU Member States (NIS Cooperation Group), following Commission Recommendation (EU) 2024/1101. A recommendation, not law.
 - Applies to: Systems your risk assessment classes as high-risk under the roadmap.
 - Coming changes: 2031-01-01: 21 → not to be used alone

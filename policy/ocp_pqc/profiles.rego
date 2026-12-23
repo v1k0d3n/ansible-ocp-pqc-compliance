@@ -191,6 +191,23 @@ pq_of(ref) if {
 	pq_own(r)
 } else := false
 
+# The post-quantum family of one algorithm (profiles.py _pq_family).
+pq_fam_own(ref) := f if {
+	f := get(algp(ref), "algorithmFamily")
+	f in reg.pq_families
+} else := f if {
+	some p in reg.pq_name_prefixes
+	startswith(upper(pystr(get(comps[ref], "name"))), p)
+	f := object.get(reg.pq_prefix_family, p, p)
+} else := null
+
+# Every family in a combiner, joined with "+". Profiles approve by this,
+# never by pq alone.
+pq_family_of(ref) := concat("+", sort([f | some f in fams])) if {
+	fams := {f | some r in alg_reach(ref); f := pq_fam_own(r); f != null}
+	count(fams) > 0
+} else := null
+
 hybrid_of(ref) if {
 	combiner(ref)
 	parts := [pq_of(d) | some d in cparts(ref)]
@@ -246,6 +263,7 @@ alg(ref) := {
 	"primitive": primitive,
 	"curve": curve,
 	"pq": pq,
+	"pq_family": pq_family_of(ref),
 	"hybrid": hybrid_of(ref),
 	"quantum_vulnerable": qv(pq, family, get(props, "nistQuantumSecurityLevel"), primitive),
 	"size": size,

@@ -1091,6 +1091,8 @@ def _mlkem_measured(res, m, fips):
     expected = "TLS 1.3 only, ML-KEM hybrid group accepted"
     if m.get("error"):
         res["note"] = _join(res.get("note"), "Handshake measurement failed: %s." % m["error"])
+        if res["status"] == "PASS":  # a failed measurement never leaves a PASS standing
+            res["status"] = "MANUAL"
         return res
     accepted = measured_accepted(m, "groups_tls13")
     if res["status"] in ("FAIL", "ERROR"):
@@ -1114,6 +1116,13 @@ def _mlkem_measured(res, m, fips):
     pure = [g for g in accepted if g in PURE_ML_KEM_GROUPS]
     classical = [g for g in accepted if g not in ML_KEM_GROUPS and g not in PURE_ML_KEM_GROUPS]
     fips_note = ("FIPS mode is %s; this is what the endpoint accepted." % fips) if fips != "off" else None
+    unclear = [n for n, lvl in MEASURED_LEVELS.items() if lvl < 13 and versions.get(n) is None]
+    if hybrid and unclear:
+        return dict(res, status="MANUAL", expected=expected,
+                    observed="measured: accepts %s; refusal of %s not confirmed" % (
+                        ", ".join(hybrid), ", ".join(TLS_LABEL[MEASURED_LEVELS[n]] for n in unclear)),
+                    note="A client that negotiates an older version uses classical key exchange. %s" % "; ".join(
+                        "%s: %s" % (n, (m.get("inconclusive") or {}).get(n, "no clear answer")) for n in unclear))
     if hybrid:
         chosen = m.get("chosen_tls13")
         return dict(res, status="PASS", expected=expected,
@@ -1279,7 +1288,7 @@ def eval_mlkem(ctx):
 
 
 def _mlkem_config(results, s, release, verified_surfaces, fips):
-    """KEX-01 from configuration and the reference test (no measurement)."""
+    """KEX-01 from configuration alone (no measurement): never PASS."""
     level = tls_level(s["min"])
     ev = {"basis": s["basis"], "release": release,
           "configured_groups": s["groups"] or "component default"}
@@ -1303,10 +1312,12 @@ def _mlkem_config(results, s, release, verified_surfaces, fips):
                           note="Confirm with a handshake that offers only the configured ML-KEM group: "
                                "just audit-measure, or docs/VERIFY.md"))
     elif s["surface"] in verified_surfaces:
-        results.append(_r(s["surface"], "PASS", "TLS 1.3 only; X25519MLKEM768 verified for this surface on %s" % release,
+        # The project's reference test is not evidence about this cluster: MANUAL until measured.
+        results.append(_r(s["surface"], "MANUAL", "TLS 1.3 only; not measured on this cluster",
                           "TLS 1.3 only, ML-KEM hybrid group", ev,
-                          note="Verified by the project's handshake test on this release, not on this "
-                               "cluster. To measure this cluster: just audit-measure"))
+                          note="This component accepted X25519MLKEM768 in the project's reference handshake test "
+                               "on %s, not on this cluster. To measure this cluster: just audit-measure, "
+                               "or docs/VERIFY.md" % release))
     else:
         results.append(_r(s["surface"], "MANUAL", "TLS 1.3 only; ML-KEM on %s not verified for this surface" % release,
                           "TLS 1.3 only, ML-KEM hybrid group", ev,

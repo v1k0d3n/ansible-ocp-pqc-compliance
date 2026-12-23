@@ -1,6 +1,26 @@
 # Changelog
 
-## Unreleased
+## 0.2.1
+
+Accuracy fixes from an outside review. Results change: read this before
+comparing with an older report.
+
+- PQC-KEX-01 never passes from configuration. Without `just audit-measure`
+  a TLS 1.3-only endpoint is MANUAL, even where the project's own reference
+  handshake saw ML-KEM on the same release (was: PASS). A failed measurement,
+  or an older TLS version neither accepted nor refused, is also MANUAL.
+- PQC-KEX-01 is renamed "Endpoint accepts ML-KEM hybrid key exchange, TLS 1.3
+  only" (was: "...is in effect"). A PASS means the endpoint accepts ML-KEM,
+  not that every connection uses it.
+- Profiles allow only the post-quantum algorithms each source approves, matched
+  by the new `pq_family` fact. Before, anything post-quantum was allowed.
+  - Key establishment, NIST IR 8547, US federal and EU: ML-KEM only.
+  - HQC, FrodoKEM, Classic McEliece and hybrids built on them: "needs evidence".
+  - Signatures: NIST and the EU allow ML-DSA, SLH-DSA, LMS/HSS and XMSS.
+    US federal allows ML-DSA and SLH-DSA (the two M-26-15 names); LMS and
+    XMSS need review.
+  - BSI is unchanged.
+- The EU profiles cite the roadmap FAQ (15.04.2026) as a second source.
 
 - Rego policy: with no `on` parameter it judges as of the CBOM's own
   timestamp, like the audit and `score_cbom.yml` (was: today).

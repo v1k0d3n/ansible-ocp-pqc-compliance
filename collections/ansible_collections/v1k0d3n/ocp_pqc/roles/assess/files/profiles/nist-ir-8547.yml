@@ -25,12 +25,21 @@ labels:
   unknown: needs evidence
 rules:
   - id: pq-key-establishment
-    match: {kind: key-exchange, pq: true}
+    match: {kind: key-exchange, pq_family: ML-KEM}
     verdicts: [{verdict: allowed}]
     ref: "Section 4.1.2, Table 5; Section 3.2.1"
     note: >-
       ML-KEM, or a hybrid that includes ML-KEM (a composite allowed under
       SP 800-56C when one component is approved).
+  - id: pq-key-establishment-not-approved
+    match: {kind: key-exchange, pq: true}
+    verdicts: [{verdict: unknown}]
+    ref: "Section 4.1.2; Section 3.2.1"
+    note: >-
+      Post-quantum, but not approved: ML-KEM is the only approved
+      post-quantum key-establishment scheme. HQC is selected but approved
+      only once its FIPS is published. A hybrid is approved only through an
+      approved component; review it.
   - id: quantum-vulnerable-key-establishment
     match: {kind: key-exchange, quantum_vulnerable: true}
     verdicts:
@@ -40,10 +49,20 @@ rules:
     ref: "Section 4.1.2, Table 4"
     note: "Quantum-vulnerable key establishment: deprecated after 2030, disallowed after 2035."
   - id: pq-signature
-    match: {kind: [certificate-signature, public-key], pq: true}
+    match: {kind: [certificate-signature, public-key], pq_family: [ML-DSA, SLH-DSA, LMS, XMSS]}
     verdicts: [{verdict: allowed}]
     ref: "Section 4.1.1, Table 3"
     note: ML-DSA, SLH-DSA, LMS/HSS or XMSS/XMSS^MT.
+  - id: pq-kem-key
+    match: {kind: public-key, pq_family: ML-KEM}
+    verdicts: [{verdict: allowed}]
+    ref: "Section 4.1.2, Table 5"
+    note: An ML-KEM key (FIPS 203).
+  - id: pq-not-approved
+    match: {kind: [certificate-signature, public-key], pq: true}
+    verdicts: [{verdict: unknown}]
+    ref: "Sections 4.1.1 and 4.1.2"
+    note: Post-quantum, but not an algorithm NIST IR 8547 lists as approved; review it.
   - id: eddsa
     match: {kind: public-key, family: EdDSA, strength_gte: 128}
     verdicts:

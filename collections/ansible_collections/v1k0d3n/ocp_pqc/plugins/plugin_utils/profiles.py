@@ -33,6 +33,8 @@ PQ_FAMILIES = {"ML-KEM", "ML-DSA", "SLH-DSA", "LMS", "XMSS", "HQC", "FrodoKEM", 
 QV_FAMILIES = {"RSAES-OAEP", "RSAES-PKCS1", "RSASSA-PKCS1", "RSASSA-PSS", "ECDH", "ECDSA", "EdDSA", "DSA",
                "FFDH", "MQV", "ECIES", "ElGamal", "SM2"}
 PQ_NAME_PREFIXES = ("ML-KEM", "ML-DSA", "SLH-DSA", "LMS", "HSS", "XMSS", "HQC")
+# Name prefix -> family, for pq_family (HSS is the multi-tree form of LMS).
+PQ_PREFIX_FAMILY = {"HSS": "LMS"}
 # SP 800-57 Part 1 Table 2. A size between two rows gets the lower strength.
 _RSA_ROWS = ((15360, 256), (7680, 192), (3072, 128), (2048, 112), (1024, 80))
 _CURVE_STRENGTH = {"P-256": 128, "P-384": 192, "P-521": 256, "Curve25519": 128, "Ed25519": 128,
@@ -63,16 +65,31 @@ def _rsa_strength(bits):
     return None
 
 
-def _alg_facts(name, props, deps_pq=None):
-    """Facts about one algorithm from its CycloneDX algorithmProperties."""
+def _pq_family(family, name):
+    """The post-quantum family of one algorithm, or None."""
+    if family in PQ_FAMILIES:
+        return family
+    upper = str(name).upper()
+    prefix = next((p for p in PQ_NAME_PREFIXES if upper.startswith(p)), None)
+    return PQ_PREFIX_FAMILY.get(prefix, prefix)
+
+
+def _alg_facts(name, props, parts=None):
+    """Facts about one algorithm from its CycloneDX algorithmProperties.
+    `parts`: facts of the algorithms a combiner combines."""
     family = props.get("algorithmFamily")
     primitive = props.get("primitive")
     curve = (props.get("ellipticCurve") or props.get("curve") or "").split("/")[-1] or None
-    pq = family in PQ_FAMILIES or any(str(name).upper().startswith(p) for p in PQ_NAME_PREFIXES)
+    own = _pq_family(family, name)
+    pq = own is not None
     hybrid = False
-    if primitive == "combiner" and deps_pq is not None:
+    # Profiles approve by pq_family, never by pq alone: "post-quantum" is not "approved".
+    families = {own} if own else set()
+    if primitive == "combiner" and parts is not None:
+        deps_pq = [p["pq"] for p in parts]
         hybrid = any(deps_pq) and not all(deps_pq)
         pq = pq or any(deps_pq)
+        families |= {p["pq_family"] for p in parts if p.get("pq_family")}
     level = props.get("nistQuantumSecurityLevel")
     qv = None
     if pq:
@@ -94,7 +111,8 @@ def _alg_facts(name, props, deps_pq=None):
     if strength is None and curve:
         strength = _CURVE_STRENGTH.get(curve)
     return {"name": name, "family": family, "primitive": primitive, "curve": curve, "pq": pq,
-            "hybrid": hybrid, "quantum_vulnerable": qv, "size": size, "strength": strength,
+            "pq_family": "+".join(sorted(families)) or None, "hybrid": hybrid, "quantum_vulnerable": qv,
+            "size": size, "strength": strength,
             "param": props.get("parameterSetIdentifier")}
 
 
@@ -106,7 +124,7 @@ def _group_facts(group):
     spec = ALGORITHMS[key]
     if key in COMBINERS:
         parts = [_alg_facts(ALGORITHMS[p]["name"], ALGORITHMS[p]["props"]) for p in COMBINERS[key]]
-        facts = _alg_facts(spec["name"], spec["props"], [p["pq"] for p in parts])
+        facts = _alg_facts(spec["name"], spec["props"], parts)
         facts["components"] = [p["name"] for p in parts]
     else:
         facts = _alg_facts(spec["name"], spec["props"])
@@ -141,7 +159,7 @@ def extract_uses(bom):
         props = (comp.get("cryptoProperties") or {}).get("algorithmProperties") or {}
         parts = None
         if props.get("primitive") == "combiner":
-            parts = [alg(d)["pq"] for d in deps.get(ref, []) if d in comps]
+            parts = [alg(d) for d in deps.get(ref, []) if d in comps]
         reached.add(ref)
         return _alg_facts(comp.get("name"), props, parts)
 

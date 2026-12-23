@@ -16,7 +16,7 @@ default_profile:
   "5": Intermediate
 
 # Surfaces where a handshake proved X25519MLKEM768 is accepted, per release.
-# Only these can PASS PQC-KEX-01; any other surface at TLS 1.3 is MANUAL.
+# Shown as context in PQC-KEX-01 and the CBOM; never a PASS for another cluster.
 # 4.22: 4.22.25, single-node, FIPS off, measured from a node with OpenSSL
 # 3.5.8 (openssl s_client -groups X25519MLKEM768). This shows what the
 # servers accept, not what clients offer (Red Hat states kube-apiserver to

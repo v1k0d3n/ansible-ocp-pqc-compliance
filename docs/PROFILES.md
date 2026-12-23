@@ -58,6 +58,10 @@ To do the same in a pipeline with Open Policy Agent: [POLICY.md](POLICY.md).
 | Needs evidence / needs review | The inventory does not show what is used, or the framework leaves it to your assessor |
 | Not judged | No rule in the profile covers it. Never counted as allowed |
 
+- Post-quantum is not the same as approved. Each profile allows only the
+  algorithms its source approves (for example, NIST IR 8547 approves ML-KEM
+  for key establishment, not HQC or FrodoKEM yet). Any other post-quantum
+  algorithm shows "needs evidence" for your assessor to review.
 - Missing evidence is never counted as allowed. On OpenShift 4.x the TLS 1.3
   key exchange is not in the configuration, so it shows "needs evidence"
   unless you run `just audit-measure` ([MEASURE.md](MEASURE.md)).
@@ -80,6 +84,10 @@ To do the same in a pipeline with Open Policy Agent: [POLICY.md](POLICY.md).
    `ref` to the section it comes from. The audit refuses a profile without them.
 3. Rules are checked in order; the first match decides. `from` is the first
    day a verdict applies ("after 2030" means `from: "2031-01-01"`).
+   To allow post-quantum algorithms, match the family the source names
+   (`pq_family: ML-KEM`, or `[ML-DSA, SLH-DSA, LMS, XMSS]`), never `pq: true`
+   alone. A hybrid's `pq_family` is its post-quantum part. The tests refuse
+   a rule that allows `pq: true`.
 4. Add a test in `tests/unit/test_profiles.py` for each date boundary.
 5. Run `just policy-data` so the Rego policy ([POLICY.md](POLICY.md)) gets the change.
 6. Run `just check`.
