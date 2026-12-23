@@ -8,7 +8,7 @@
 | Evidence collected | 2026-12-21T00:00:00Z |
 | Handshake measurement | not run (opt-in: just audit-measure) |
 | Assessed by | test-user |
-| Tool / catalog | ocp_pqc 0.2.2 / catalog 2026.12.2 |
+| Tool / catalog | ocp_pqc 0.2.3 / catalog 2026.12.3 |
 | Frameworks | NIST SP 800-53 Rev. 5, NIST SP 800-52 Rev. 2, NIST SP 800-131A Rev. 2, NIST IR 8547, FIPS 203, FIPS 204, FIPS 205, OMB M-26-15, RFC 8996 |
 | Run | sample |
 
@@ -141,7 +141,7 @@ oc get authentication.operator.openshift.io -o=jsonpath='{range .items[0].status
 Status **NOT_APPLICABLE** · Severity **high** · Category Cryptographic modules
 
 - **What is checked:** spec.fips of the rendered MachineConfig each pool runs. Scored only when settings require FIPS (pqc_require_fips: true); pools that differ always fail.
-- **Why it matters:** Systems that must use FIPS 140-validated cryptography need FIPS mode on every node. FIPS mode and post-quantum key exchange currently conflict. Red Hat states that the OpenShift control plane's ML-KEM key exchange has no FIPS-mode support and that FIPS mode restricts components to approved classical or hybrid curves such as SecP256r1MLKEM768 (https://access.redhat.com/security/pqc/openshift). OpenShift 5.0 documentation says X25519MLKEM768 is not FIPS-approved and that components in FIPS mode ignore it. In Red Hat's FIPS build of Go (golang-fips 000-fips.patch), FIPS mode limits TLS groups to P-256, P-384 and P-521. With FIPS mode on, PQC-KEX-01 and PQC-KEX-02 report MANUAL instead of PASS.
+- **Why it matters:** Systems that must use FIPS 140-validated cryptography need FIPS mode on every node. FIPS mode and post-quantum key exchange currently conflict. Red Hat states that the OpenShift control plane's ML-KEM key exchange has no FIPS-mode support and that FIPS mode restricts components to approved classical or hybrid curves such as SecP256r1MLKEM768 (https://access.redhat.com/security/pqc/openshift). OpenShift 5.0 documentation says X25519MLKEM768 is not FIPS-approved and that components in FIPS mode ignore it. In Red Hat's FIPS build of Go (golang-fips 000-fips.patch), FIPS mode limits TLS groups to P-256, P-384 and P-521. With FIPS mode on or unknown, PQC-KEX-01 is MANUAL unless a handshake measurement shows what the endpoint accepts. PQC-KEX-02 is never PASS.
 - **Impact if not met:** Cryptography on nodes without FIPS mode is not provided by validated modules.
 
 | Subject | Status | Observed | Expected | Evidence | Note |
@@ -160,7 +160,7 @@ Implementation: Not automated (installation time only).
 
 Status **OPEN** · Severity **high** · Category Post-quantum key establishment
 
-- **What is checked:** Per surface: TLS 1.3 is the minimum and the configured TLS groups (OpenShift 5.x) include an ML-KEM hybrid group. Configuration alone never passes: without the opt-in measurement (just audit-measure) a surface that could pass is MANUAL, even when the project's reference test saw this component accept X25519MLKEM768 on the same release. With the measurement, the endpoint must accept an ML-KEM hybrid group and refuse every version below TLS 1.3. If the measurement fails, or a refusal is not confirmed, the result is MANUAL. With FIPS mode on or unreadable every surface is MANUAL: in FIPS mode the ML-KEM hybrids may not be offered at all (see PQC-FIPS-01). A PASS means the endpoint accepts ML-KEM, not that every connection uses it: a client that does not offer ML-KEM still gets classical key exchange, and Red Hat states that kube-apiserver's connections to etcd use classical key exchange.
+- **What is checked:** Per surface: TLS 1.3 is the minimum and the configured TLS groups (OpenShift 5.x) include an ML-KEM hybrid group. Configuration alone never passes: without the opt-in measurement (just audit-measure) a surface that could pass is MANUAL, even when the project's reference test saw this component accept X25519MLKEM768 on the same release. With the measurement, the endpoint must accept an ML-KEM hybrid group and refuse every version below TLS 1.3. If the measurement fails, or a refusal is not confirmed, the result is MANUAL. With FIPS mode on or unreadable, an unmeasured surface is MANUAL, because FIPS mode may remove the ML-KEM hybrids (see PQC-FIPS-01); a measured surface is judged by what it accepted, and the note records the FIPS state. A PASS describes key exchange only, not FIPS 140 validation. A PASS means the endpoint accepts ML-KEM, not that every connection uses it: a client that does not offer ML-KEM still gets classical key exchange, and Red Hat states that kube-apiserver's connections to etcd use classical key exchange.
 - **Why it matters:** ML-KEM (FIPS 203) hybrid key exchange protects session keys against future quantum attack while keeping classical X25519 security. It only protects connections that negotiate it.
 - **Impact while open:** Sessions that use classical key exchange only are exposed to harvest-now-decrypt-later collection for as long as the recorded data stays sensitive.
 

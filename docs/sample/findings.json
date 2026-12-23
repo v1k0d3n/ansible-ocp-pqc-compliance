@@ -1,6 +1,6 @@
 {
   "assessed_by": "test-user",
-  "catalog_version": "2026.12.2",
+  "catalog_version": "2026.12.3",
   "cluster": {
     "channel": "stable-x",
     "cluster_id": "00000000-0000-0000-0000-000000000000",
@@ -5654,5 +5654,5 @@
     "open_total": 36,
     "unscored_open": []
   },
-  "tool_version": "0.2.2"
+  "tool_version": "0.2.3"
 }

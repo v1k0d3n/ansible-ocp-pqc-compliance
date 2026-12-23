@@ -46,6 +46,19 @@ The result is in `reports/cbom-score-<time>/`: `profiles.md`, `profiles.json`
 and `SHA256SUMS.txt`. A CBOM that is not CycloneDX 1.6/1.7, or that refers to
 a component it does not define, is refused.
 
+How components are read:
+
+- Every component is judged, with or without a `bom-ref`. One without is
+  listed under its position, e.g. `(component 3, no bom-ref)`, if it has no name.
+- ML-KEM, ML-DSA and SLH-DSA are approved only with a parameter set their
+  standard defines: ML-KEM-512/768/1024 (FIPS 203), ML-DSA-44/65/87
+  (FIPS 204), SLH-DSA-SHA2 or SHAKE 128/192/256 s/f (FIPS 205). The set comes
+  from the name or `parameterSetIdentifier`. Missing, unknown (`ML-KEM-999`),
+  draft (`ML-KEM-768-ipd`) or conflicting sets need evidence, and the note
+  says why.
+- LMS and XMSS parameter sets (SP 800-208) are not checked. Confirm them
+  yourself.
+
 To do the same in a pipeline with Open Policy Agent: [POLICY.md](POLICY.md).
 
 ## Read the results
@@ -86,8 +99,9 @@ To do the same in a pipeline with Open Policy Agent: [POLICY.md](POLICY.md).
    day a verdict applies ("after 2030" means `from: "2031-01-01"`).
    To allow post-quantum algorithms, match the family the source names
    (`pq_family: ML-KEM`, or `[ML-DSA, SLH-DSA, LMS, XMSS]`), never `pq: true`
-   alone. A hybrid's `pq_family` is its post-quantum part. The tests refuse
-   a rule that allows `pq: true`.
+   alone. A hybrid's `pq_family` is its post-quantum part. For ML-KEM,
+   ML-DSA and SLH-DSA, `pq_family` is set only when the parameter set is
+   valid (see above). The tests refuse a rule that allows `pq: true`.
 4. Add a test in `tests/unit/test_profiles.py` for each date boundary.
 5. Run `just policy-data` so the Rego policy ([POLICY.md](POLICY.md)) gets the change.
 6. Run `just check`.

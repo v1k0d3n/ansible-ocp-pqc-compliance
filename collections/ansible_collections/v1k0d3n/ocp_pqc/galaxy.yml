@@ -1,7 +1,7 @@
 ---
 namespace: v1k0d3n
 name: ocp_pqc
-version: 0.2.2
+version: 0.2.3
 readme: README.md
 authors:
   - ansible-ocp-pqc-compliance contributors

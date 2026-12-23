@@ -211,3 +211,37 @@ def pq_vendor_bom():
             "metadata": {"timestamp": "2026-12-22T00:00:00Z"}, "components": comps, "services": [],
             "dependencies": [{"ref": "crypto:algorithm:x25519-frodo",
                               "dependsOn": ["crypto:algorithm:frodo-part", "crypto:algorithm:x25519"]}]}
+
+
+def pq_param_bom():
+    """A vendor CBOM whose post-quantum names or parameter sets are not all
+    ones FIPS 203/204/205 define, plus assets with no bom-ref."""
+    def alg(ref, name, family=None, primitive="kem", param=None):
+        a = _alg(ref, name, family, primitive)
+        if param is not None:
+            a["cryptoProperties"]["algorithmProperties"]["parameterSetIdentifier"] = param
+        return a
+    comps = [
+        alg("k999", "ML-KEM-999", "ML-KEM", param="999"),
+        alg("kunknown", "ML-KEM-unknown"),
+        alg("kipd", "ML-KEM-768-ipd", "ML-KEM"),
+        alg("kmismatch", "ML-KEM-768", "ML-KEM", param="1024"),
+        alg("kparam", "Vendor KEM", "ML-KEM", param="ML-KEM-1024"),
+        alg("kbare", "ML-KEM", "ML-KEM"),
+        alg("d66", "ML-DSA-66", "ML-DSA", "signature"),
+        alg("d87", "ML-DSA-87", "ML-DSA", "signature", param=87),
+        alg("slh-ok", "SLH-DSA-SHAKE-256f", "SLH-DSA", "signature"),
+        alg("slh-bad", "SLH-DSA-SHA2-129s", "SLH-DSA", "signature"),
+        alg("slh-nohash", "SLH-DSA", "SLH-DSA", "signature", param="128s"),
+        alg("hyb", "X25519MLKEM999", primitive="combiner"),
+        alg("hyb-x", "X25519 (hybrid part)", "ECDH", primitive="key-agree"),
+        alg("hyb-k", "ML-KEM-999 (hybrid part)", "ML-KEM"),
+        alg("noref-hqc", "HQC-128", "HQC"),
+        alg("noref-kem", "ML-KEM-512", "ML-KEM"),
+    ]
+    for c in comps[-2:]:
+        del c["bom-ref"]
+    return {"bomFormat": "CycloneDX", "specVersion": "1.7", "version": 1,
+            "metadata": {"timestamp": "2026-12-22T00:00:00Z"}, "components": comps, "services": [],
+            "dependencies": [{"ref": "crypto:algorithm:hyb",
+                              "dependsOn": ["crypto:algorithm:hyb-k", "crypto:algorithm:hyb-x"]}]}

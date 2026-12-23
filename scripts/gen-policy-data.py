@@ -61,7 +61,7 @@ def build():
     kex = {}
     for key in sorted(set(profiles.SUITE_KEX_PREFIX.values()) - {"ecdhe"}):
         f = profiles._alg_facts(cbom.ALGORITHMS[key]["name"], cbom.ALGORITHMS[key]["props"])
-        kex[key] = {k: v for k, v in f.items() if v is not None}
+        kex[key] = {k: v for k, v in f.items() if v is not None and k != "_problems"}
     defs = [_jsonable(yaml.safe_load(open(f))) for f in sorted(glob.glob(str(PROFILES / "*.yml")))]
     problems = check(defs)
     if problems:
@@ -75,6 +75,9 @@ def build():
         "qv_families": sorted(profiles.QV_FAMILIES),
         "pq_name_prefixes": list(profiles.PQ_NAME_PREFIXES),
         "pq_prefix_family": profiles.PQ_PREFIX_FAMILY,
+        "pq_param_sets": profiles.PQ_PARAM_SETS,
+        "pq_param_token": profiles.PQ_PARAM_TOKEN,
+        "no_ref": profiles.NO_REF,
         "rsa_rows": [list(r) for r in profiles._RSA_ROWS],
         "curve_strength": profiles._CURVE_STRENGTH,
         "standalone_kind": profiles.STANDALONE_KIND,

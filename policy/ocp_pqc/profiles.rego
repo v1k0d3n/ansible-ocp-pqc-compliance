@@ -126,11 +126,19 @@ else := "."
 
 comp_list := as_arr(object.get(input, "components", []))
 
-comps := {r: comp_list[i] |
+comps := object.union(norefs, refd)
+
+refd := {r: comp_list[i] |
 	some i, c in comp_list
 	r := get(c, "bom-ref")
 	truthy(r)
 	not comp_later(i, r)
+}
+
+# A component without a bom-ref is judged too, under a stable internal id.
+norefs := {sprintf(reg.no_ref, [i]): c |
+	some i, c in comp_list
+	not truthy(get(c, "bom-ref"))
 }
 
 comp_later(i, r) if {
@@ -191,14 +199,74 @@ pq_of(ref) if {
 	pq_own(r)
 } else := false
 
-# The post-quantum family of one algorithm (profiles.py _pq_family).
-pq_fam_own(ref) := f if {
+# The post-quantum family an algorithm claims (profiles.py _pq_family).
+pq_fam_claim(ref) := f if {
 	f := get(algp(ref), "algorithmFamily")
 	f in reg.pq_families
 } else := f if {
 	some p in reg.pq_name_prefixes
 	startswith(upper(pystr(get(comps[ref], "name"))), p)
 	f := object.get(reg.pq_prefix_family, p, p)
+} else := null
+
+# A FIPS 203/204/205 family counts only with a valid parameter set
+# (profiles.py _pq_param_problem).
+pq_fam_own(ref) := null if pq_problem(ref) != null
+
+else := pq_fam_claim(ref)
+
+pq_problem(ref) := param_problem(pq_fam_claim(ref), get(comps[ref], "name"), get(algp(ref), "parameterSetIdentifier"))
+
+param_token(family, text) := m[0][1] if {
+	t0 := trim_space(pystr(text))
+	prefix := concat("", [family, "-"])
+	t := trim_prefix_once(t0, prefix)
+	m := regex.find_all_string_submatch_n(object.get(reg.pq_param_token, family, reg.pq_param_token["*"]), t, 1)
+	count(m) > 0
+} else := null
+
+trim_prefix_once(t, prefix) := substring(t, count(prefix), -1) if startswith(upper(t), prefix)
+
+else := t
+
+param_problem(family, name, param) := msg if {
+	spec := reg.pq_param_sets[family]
+	sets := concat(", ", [concat("-", [family, x]) | some x in spec.sets])
+	seen := param_seen(family, name, param)
+	msg := param_msg(family, spec, sets, seen)
+} else := null
+
+param_seen(family, name, param) := [t |
+	some x in array.concat(param_from_name(family, name), param_from_value(param))
+	t := param_token(family, x)
+	t != null
+]
+
+param_from_name(family, name) := [name] if {
+	truthy(name)
+	startswith(upper(pystr(name)), concat("", [family, "-"]))
+} else := []
+
+param_from_value(param) := [] if param == null
+
+else := [] if param == ""
+
+else := [param]
+
+param_msg(family, spec, sets, seen) := sprintf("the %s parameter set is not recorded (%s defines %s)", [family, spec.standard, sets]) if {
+	count(seen) == 0
+} else := sprintf("%s-%s is not a parameter set %s defines (%s)", [family, bad[0], spec.standard, sets]) if {
+	upsets := {upper(x) | some x in spec.sets}
+	bad := [t | some t in seen; not upsets[upper(t)]]
+	count(bad) > 0
+} else := sprintf("the name and parameterSetIdentifier name different %s parameter sets", [family]) if {
+	count({upper(t) | some t in seen}) > 1
+}
+
+# Every problem found in an algorithm or the algorithms it combines.
+pq_detail_of(ref) := concat("; ", sort([p | some p in probs])) if {
+	probs := {p | some r in alg_reach(ref); p := pq_problem(r); p != null}
+	count(probs) > 0
 } else := null
 
 # Every family in a combiner, joined with "+". Profiles approve by this,
@@ -272,6 +340,7 @@ alg(ref) := {
 		rs_family(family, size), rs_name(name, size), curve_strength(curve),
 	]),
 	"param": get(props, "parameterSetIdentifier"),
+	"unknown_detail": pq_detail_of(ref),
 } if {
 	props := algp(ref)
 	name := get(comps[ref], "name")

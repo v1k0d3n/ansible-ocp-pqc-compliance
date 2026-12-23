@@ -48,8 +48,9 @@ rules:
     verdicts: [{verdict: unknown}]
     ref: "M-26-15 Appendix A"
     note: >-
-      Post-quantum, but not ML-KEM, the key-establishment algorithm M-26-15
-      selects (HQC is listed only as a future consideration); review it.
+      Post-quantum, but not ML-KEM with a parameter set FIPS 203 defines, the
+      key-establishment algorithm M-26-15 selects (HQC is listed only as a
+      future consideration); review it.
   - id: quantum-vulnerable-key-establishment
     match: {kind: key-exchange, quantum_vulnerable: true}
     verdicts:
@@ -72,7 +73,8 @@ rules:
     verdicts: [{verdict: unknown}]
     ref: "M-26-15 Appendix A"
     note: >-
-      Post-quantum, but not named in M-26-15 Appendix A. LMS and XMSS are
+      Post-quantum, but not named in M-26-15 Appendix A, or without a
+      parameter set FIPS 204 or 205 defines. LMS and XMSS are
       NIST-approved (SP 800-208; see the nist-ir-8547 profile); confirm
       their use with your agency.
   - id: quantum-vulnerable-signature
