@@ -16,6 +16,13 @@ install a newer one and point setup at it: `sudo dnf install python3.14`, then
 `PYTHON=python3.14 just setup`. To rebuild from scratch:
 `scripts/setup.sh --recreate`.
 
+If setup stops before printing `Ready.`:
+
+1. Run `scripts/doctor.sh --offline` to see what is missing.
+2. If installing collections failed, check access to Galaxy (or your mirror,
+   proxy and CA settings), then run the step on its own for detail:
+   `.venv/bin/ansible-galaxy collection install -r collections/requirements.yml -p .ansible/collections -vvv`
+
 ## Audit options
 
 | Command | What it does |

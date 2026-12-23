@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.2
+
+Setup fix. Audit results are unchanged.
+
+- `just setup` (without `--dev`) exited with status 1 after installing
+  everything, so it never printed `Ready.`. It now finishes. CI runs it on
+  RHEL 9 and macOS, twice, so this cannot come back unnoticed.
+- Moving from `setup.sh --dev` back to `setup.sh` clears the developer marker,
+  so `just doctor` no longer reports changed requirements afterwards.
+- Setup and doctor compute the dependency checksum the same way, in Python.
+  Existing `.venv` checksums stay valid.
+
 ## 0.2.1
 
 Accuracy fixes from an outside review. Results change: read this before

@@ -8,8 +8,6 @@
 #   PYTHON=/path/to/python3.13  choose the interpreter (3.13 or newer)
 set -euo pipefail
 cd "$(dirname "$0")/.."
-# SHA-256 of stdin: sha256sum on RHEL and Linux, shasum on macOS.
-sha256() { if command -v sha256sum >/dev/null 2>&1; then sha256sum; else shasum -a 256; fi; }
 
 DEV=0 RECREATE=0
 for arg in "$@"; do
@@ -75,9 +73,12 @@ if [[ $DEV -eq 1 ]]; then
 fi
 
 # Stamp what was installed so scripts/doctor.sh can detect drift.
-{ cat requirements.txt collections/requirements.yml; [[ $DEV -eq 1 ]] && cat requirements-dev.txt config/tools.yml; } \
-  | sha256 | cut -d' ' -f1 > "$VENV/.pqc-stamp"
-[[ $DEV -eq 1 ]] && touch "$VENV/.pqc-dev" || true
+"$VPY" scripts/dependency-stamp.py "$DEV" > "$VENV/.pqc-stamp"
+if [[ $DEV -eq 1 ]]; then
+  touch "$VENV/.pqc-dev"
+else
+  rm -f "$VENV/.pqc-dev"
+fi
 
 echo
 echo "Ready. $("$VENV/bin/ansible" --version | head -1), $("$VPY" --version)"
