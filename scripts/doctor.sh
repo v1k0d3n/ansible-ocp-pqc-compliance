@@ -22,7 +22,11 @@ if [[ -x .venv/bin/python ]]; then
   else
     bad ".venv/bin/python is not a virtualenv" "scripts/setup.sh --recreate"
   fi
-  want=$({ cat requirements.txt collections/requirements.yml; [[ -f .venv/.pqc-dev ]] && cat requirements-dev.txt config/tools.yml; } | shasum -a 256 | cut -d' ' -f1)
+  stamp_files=(requirements.txt collections/requirements.yml)
+  if [[ -f .venv/.pqc-dev ]]; then
+    stamp_files+=(requirements-dev.txt config/tools.yml)
+  fi
+  want=$(cat "${stamp_files[@]}" | shasum -a 256 | cut -d' ' -f1)
   if [[ -f .venv/.pqc-stamp && $(cat .venv/.pqc-stamp) == "$want" ]]; then
     ok "installed packages match the pinned requirements"
   else

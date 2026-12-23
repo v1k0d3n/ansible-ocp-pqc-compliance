@@ -65,7 +65,7 @@ echo "== installing $REQ into $VENV"
 
 echo "== installing collections into .ansible/collections"
 "$VENV/bin/ansible-galaxy" collection install --upgrade -r collections/requirements.yml \
-  -p .ansible/collections >/dev/null
+  -p .ansible/collections
 
 if [[ $DEV -eq 1 ]]; then
   echo "== installing pinned developer tools into $VENV/bin (config/tools.yml, SHA-256 checked)"
@@ -73,9 +73,17 @@ if [[ $DEV -eq 1 ]]; then
 fi
 
 # Stamp what was installed so scripts/doctor.sh can detect drift.
-{ cat requirements.txt collections/requirements.yml; [[ $DEV -eq 1 ]] && cat requirements-dev.txt config/tools.yml; } \
-  | shasum -a 256 | cut -d' ' -f1 > "$VENV/.pqc-stamp"
-[[ $DEV -eq 1 ]] && touch "$VENV/.pqc-dev" || true
+echo "== recording dependency checksum"
+stamp_files=(requirements.txt collections/requirements.yml)
+if [[ $DEV -eq 1 ]]; then
+  stamp_files+=(requirements-dev.txt config/tools.yml)
+fi
+cat "${stamp_files[@]}" | shasum -a 256 | cut -d' ' -f1 > "$VENV/.pqc-stamp"
+if [[ $DEV -eq 1 ]]; then
+  touch "$VENV/.pqc-dev"
+elif [[ -f $VENV/.pqc-dev ]]; then
+  rm "$VENV/.pqc-dev"
+fi
 
 echo
 echo "Ready. $("$VENV/bin/ansible" --version | head -1), $("$VPY" --version)"

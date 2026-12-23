@@ -6,6 +6,29 @@ on:
 permissions:
   contents: read
 jobs:
+  setup-smoke-test:
+    name: Standard setup (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+      - name: Install standard dependencies and check the workstation
+        run: |
+          PYTHON=python scripts/setup.sh
+          scripts/doctor.sh --offline
+      - name: Repeat setup in the existing environment
+        run: |
+          PYTHON=python scripts/setup.sh
+          test -s .venv/.pqc-stamp
+          test ! -f .venv/.pqc-dev
+          scripts/doctor.sh --offline
+
   checks:
     runs-on: ubuntu-latest
     strategy:

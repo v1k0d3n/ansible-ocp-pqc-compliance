@@ -8,22 +8,66 @@ OpenShift 4.x and 5.x, from your workstation or from Ansible Automation Platform
 
 ## Run your first audit
 
-You need Python 3.13 or newer, [`oc`](https://mirror.openshift.com/pub/openshift-v4/clients/ocp/stable/)
-and [`just`](https://github.com/casey/just) (`brew install just`).
+### Prepare your workstation
+
+Install Git, Bash, Python 3.13 or newer with `venv`, [just](https://github.com/casey/just)
+and the [OpenShift CLI](https://mirror.openshift.com/pub/openshift-v4/clients/ocp/stable/)
+(`oc`). Choose an `oc` version compatible with your cluster and put it on your
+`PATH`. On macOS with Homebrew, you can install Python and just with
+`brew install python@3.14 just`.
+
+Setup needs access to PyPI and Ansible Galaxy or configured mirrors. It
+installs Python packages (including Ansible) in `.venv/` and collections in
+`.ansible/collections/`. The recipes use these automatically.
 
 ```sh
 git clone https://github.com/v1k0d3n/ansible-ocp-pqc-compliance.git
 cd ansible-ocp-pqc-compliance
-
-just setup                                 # installs everything into .venv
-just login https://api.<cluster>:6443      # opens your browser to log in
-just access                                # confirms you can read what the audit needs
-just audit                                 # about a minute
-just open                                  # opens the report
+just setup
+scripts/doctor.sh --offline
 ```
 
-Run `just` on its own for a menu. If `just access` reports missing
-permissions, see [docs/AUTHENTICATION.md](docs/AUTHENTICATION.md).
+Look for `Ready.` at the end of setup and `doctor: ready` after the offline
+check. Neither step needs cluster credentials. Contributors can use
+`just setup-dev` for the additional [development tools](docs/DEVELOPMENT.md).
+
+### Connect and audit
+
+Replace the example URL with your cluster's API endpoint.
+
+```sh
+just login https://api.example.com:6443    # opens your browser to log in
+just whoami                              # confirm the identity and cluster
+just doctor                              # check the workstation and cluster
+just access                              # check read permissions
+just audit                               # write reports to reports/<run>/
+just open                                # open the latest HTML report
+```
+
+Run `just` on its own for a menu. Review [authentication and permissions](docs/AUTHENTICATION.md)
+before granting access. Rendered MachineConfigs can contain the cluster pull
+secret. See [measurement requirements](docs/MEASURE.md) before running the
+optional active endpoint checks with `just audit-measure`.
+
+### Troubleshoot setup
+
+- **Python selection.** To choose the interpreter for a new environment, run
+  `PYTHON="$(command -v python3.13)" just setup` with Python 3.13 installed.
+  Setup reuses an existing environment. To change its interpreter, use
+  `PYTHON="$(command -v python3.13)" scripts/setup.sh --recreate`. This
+  deletes and rebuilds `.venv/` and leaves the reports in place.
+- **Setup exits before printing `Ready.`** Run `scripts/doctor.sh --offline`
+  to see which dependencies are present. To find the failing command, rerun
+  with `bash -x scripts/setup.sh`. Review trace output for sensitive values
+  before sharing it.
+- **Collection installation fails.** Check access to Galaxy or your internal
+  mirror, including proxy and trusted CA settings. For details, run the
+  collection installer directly from the repository root.
+
+```sh
+.venv/bin/ansible-galaxy collection install --upgrade \
+  -r collections/requirements.yml -p .ansible/collections -vvv
+```
 
 ## What you can do
 
