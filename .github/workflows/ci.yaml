@@ -8,40 +8,46 @@ permissions:
 jobs:
   checks:
     runs-on: ubuntu-latest
+    # Every step runs on RHEL 9 (UBI 9), with RHEL's own Python.
+    container: registry.access.redhat.com/ubi9/ubi:latest
     strategy:
       fail-fast: false
       matrix:
         include:
           # Newest supported toolchain (pinned in requirements*.txt).
-          - {name: latest, python: "3.13", constraints: ""}
+          - {name: latest, python: "3.14", constraints: ""}
           # Every ansible-core release still in use, oldest first.
           # 2.16 is what AAP 2.5 execution environments ship.
           - {name: ansible-core-2.16, python: "3.12", constraints: "ansible-core==2.16.*"}
           - {name: ansible-core-2.17, python: "3.12", constraints: "ansible-core==2.17.*"}
-          - {name: ansible-core-2.18, python: "3.13", constraints: "ansible-core==2.18.*"}
-          - {name: ansible-core-2.19, python: "3.13", constraints: "ansible-core==2.19.*"}
-          - {name: ansible-core-2.20, python: "3.13", constraints: "ansible-core==2.20.*"}
-          - {name: ansible-core-2.21, python: "3.13", constraints: "ansible-core==2.21.*"}
+          - {name: ansible-core-2.18, python: "3.12", constraints: "ansible-core==2.18.*"}
+          - {name: ansible-core-2.19, python: "3.12", constraints: "ansible-core==2.19.*"}
+          - {name: ansible-core-2.20, python: "3.14", constraints: "ansible-core==2.20.*"}
+          - {name: ansible-core-2.21, python: "3.14", constraints: "ansible-core==2.21.*"}
     name: checks (${{ matrix.name }})
     env:
       PYTHONWARNINGS: "ignore:DSA is deprecated"
       ANSIBLE_CONFIG: ${{ github.workspace }}/ansible.cfg
     steps:
+      - name: Install packages
+        run: >-
+          dnf -y -q install --setopt=install_weak_deps=False
+          python${{ matrix.python }} git-core perl-interpreter openssl diffutils findutils which file tar
+          && dnf -q clean all
       - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
-        with:
-          python-version: ${{ matrix.python }}
+      - name: Trust the checkout
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - name: Public-safety scan
         run: scripts/check-public-safe.sh
       - name: Create .venv
         run: |
           if [ -n "${{ matrix.constraints }}" ]; then
-            python -m venv .venv
+            python${{ matrix.python }} -m venv .venv
             .venv/bin/pip install --quiet "${{ matrix.constraints }}" kubernetes cryptography PyYAML jsonpatch pytest \
               "$(grep '^cyclonedx-python-lib' requirements-dev.txt)"
             .venv/bin/ansible-galaxy collection install -r collections/requirements.yml -p .ansible/collections
           else
-            PYTHON=python scripts/setup.sh --dev
+            PYTHON=python${{ matrix.python }} scripts/setup.sh --dev
           fi
       - name: Install pinned tools (OPA, SHA-256 checked)
         # setup.sh --dev already ran this on the latest job; running it again changes nothing.
@@ -64,9 +70,10 @@ jobs:
       - name: Lint
         if: matrix.name == 'latest'
         run: |
+          .venv/bin/pip install --quiet "shellcheck-py==0.12.0.*"
           .venv/bin/yamllint -s .
           .venv/bin/ansible-lint --offline
-          shellcheck scripts/*.sh tests/integration/run.sh .githooks/pre-commit
+          .venv/bin/shellcheck scripts/*.sh tests/integration/run.sh .githooks/pre-commit
       - name: Controls doc is current
         if: matrix.name == 'latest'
         run: .venv/bin/python scripts/gen-controls-doc.py --check

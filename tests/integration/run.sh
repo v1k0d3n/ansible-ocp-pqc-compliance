@@ -34,7 +34,7 @@ grep -q 'SWEET32' "$R/$O/report.md" || fail "old report lacks SWEET32 callout"
 grep -q 'CVE-2016-2183' "$R/$O/report.html" || fail "old html lacks CVE"
 grep -q '2030-12-31' "$R/$B/report.md" || fail "baseline lacks OMB deadline"
 grep -q 'remove","path":"/spec/tlsSecurityProfile' "$R/$B/break-glass.txt" || fail "break-glass lacks restore patch"
-head -1 "$R/$B/poam.csv" | grep -q '^poam_id,weakness' || fail "poam header"
+grep -q '^poam_id,weakness' <<<"$(head -1 "$R/$B/poam.csv")" || fail "poam header"
 [[ $(wc -l < "$R/$B/poam.csv") -gt 5 ]] || fail "poam rows"
 grep -q -i 'auths\|PULL-SECRET' -r "$R" && fail "pull secret material in reports"
 # Dated profiles: shown in both reports and in findings.json.
