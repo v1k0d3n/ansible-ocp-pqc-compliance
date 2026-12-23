@@ -7,24 +7,34 @@ permissions:
   contents: read
 jobs:
   setup-smoke-test:
-    name: Standard setup (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
+    name: Standard setup (${{ matrix.platform }})
+    runs-on: ${{ matrix.runner }}
+    container: ${{ matrix.image }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        include:
+          - platform: UBI 9
+            runner: ubuntu-latest
+            image: registry.access.redhat.com/ubi9/ubi:latest
+          - platform: macOS
+            runner: macos-latest
     steps:
+      - name: Install workstation prerequisites
+        if: matrix.image
+        run: dnf -y install git-core python3.14 python3.14-pip
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
+        if: runner.os == 'macOS'
         with:
           python-version: "3.14"
       - name: Install standard dependencies and check the workstation
         run: |
-          PYTHON=python scripts/setup.sh
+          PYTHON=python3.14 scripts/setup.sh
           scripts/doctor.sh --offline
       - name: Repeat setup in the existing environment
         run: |
-          PYTHON=python scripts/setup.sh
+          PYTHON=python3.14 scripts/setup.sh
           test -s .venv/.pqc-stamp
           test ! -f .venv/.pqc-dev
           scripts/doctor.sh --offline

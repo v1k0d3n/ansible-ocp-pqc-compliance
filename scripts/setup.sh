@@ -74,11 +74,7 @@ fi
 
 # Stamp what was installed so scripts/doctor.sh can detect drift.
 echo "== recording dependency checksum"
-stamp_files=(requirements.txt collections/requirements.yml)
-if [[ $DEV -eq 1 ]]; then
-  stamp_files+=(requirements-dev.txt config/tools.yml)
-fi
-cat "${stamp_files[@]}" | shasum -a 256 | cut -d' ' -f1 > "$VENV/.pqc-stamp"
+"$VPY" scripts/dependency-stamp.py "$DEV" > "$VENV/.pqc-stamp"
 if [[ $DEV -eq 1 ]]; then
   touch "$VENV/.pqc-dev"
 elif [[ -f $VENV/.pqc-dev ]]; then
