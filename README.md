@@ -98,13 +98,17 @@ reported as ERROR or MANUAL, never as PASS. What is and isn't covered:
 
 ## Before you fix anything
 
-1. Take an etcd backup.
+1. Take an etcd backup with
+   [ansible-ocp-pqc-remediate](https://github.com/v1k0d3n/ansible-ocp-pqc-remediate):
+   `just etcd-backup`. It checks the cluster first and copies the backup off
+   the node, verified.
 2. Keep `break-glass.txt` from your latest run somewhere off the cluster.
 3. Read the finding's disruption and rollback. Some fixes reboot nodes.
 
 Recovery: [docs/BREAK-GLASS.md](docs/BREAK-GLASS.md). This project only tells
 you what to fix. To apply the TLS changes with prechecks and rollback, use
-[ocp-pqc-upgrades](https://github.com/v1k0d3n/ocp-pqc-upgrades).
+[ocp-pqc-upgrades](https://github.com/v1k0d3n/ocp-pqc-upgrades) for now;
+they are moving into ansible-ocp-pqc-remediate.
 
 ## Docs
 

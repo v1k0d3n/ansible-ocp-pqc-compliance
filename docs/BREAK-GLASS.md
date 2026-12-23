@@ -11,7 +11,16 @@ rollback first.
    the cluster. It holds the exact commands that restore the APIServer,
    IngressController and KubeletConfig TLS settings as they were at audit time.
 2. Take an etcd backup from one control-plane node only, and copy it off
-   the node:
+   the node. With
+   [ansible-ocp-pqc-remediate](https://github.com/v1k0d3n/ansible-ocp-pqc-remediate)
+   (checks first, SHA-256-verified copy, restore steps in its
+   docs/ETCD-BACKUP.md):
+
+   ```sh
+   just etcd-backup
+   ```
+
+   By hand:
 
    ```sh
    oc debug --as-root node/<control-plane-node>
