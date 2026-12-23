@@ -11,8 +11,9 @@ just doctor              # checks .venv, tools, login and that the cluster answe
 
 `setup` creates `.venv` with Python 3.13 or newer and installs the pinned
 packages and the `kubernetes.core` collection into it. Nothing is installed
-outside the repository. If your default `python3` is older, point it at a newer
-one: `PYTHON=python3.13 just setup`. To rebuild from scratch:
+outside the repository. If your default `python3` is older (RHEL 9 ships 3.9),
+install a newer one and point setup at it: `sudo dnf install python3.14`, then
+`PYTHON=python3.14 just setup`. To rebuild from scratch:
 `scripts/setup.sh --recreate`.
 
 ## Audit options

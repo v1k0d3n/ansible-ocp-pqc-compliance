@@ -8,6 +8,8 @@
 #   PYTHON=/path/to/python3.13  choose the interpreter (3.13 or newer)
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# SHA-256 of stdin: sha256sum on RHEL and Linux, shasum on macOS.
+sha256() { if command -v sha256sum >/dev/null 2>&1; then sha256sum; else shasum -a 256; fi; }
 
 DEV=0 RECREATE=0
 for arg in "$@"; do
@@ -47,8 +49,8 @@ fi
 
 if [[ ! -x $VENV/bin/python ]]; then
   PY=$(find_python) || {
-    echo "error: Python $MIN_MAJOR.$MIN_MINOR or newer not found. Install it (for example: brew install python@3.13" >&2
-    echo "       or dnf install python3.13), or set PYTHON=/path/to/python3.13." >&2
+    echo "error: Python $MIN_MAJOR.$MIN_MINOR or newer not found. Install it (RHEL 9: sudo dnf install python3.14;" >&2
+    echo "       macOS: brew install python@3.14), or set PYTHON=/path/to/python3.14." >&2
     exit 1
   }
   echo "== creating $VENV with $PY ($("$PY" --version 2>&1))"
@@ -74,7 +76,7 @@ fi
 
 # Stamp what was installed so scripts/doctor.sh can detect drift.
 { cat requirements.txt collections/requirements.yml; [[ $DEV -eq 1 ]] && cat requirements-dev.txt config/tools.yml; } \
-  | shasum -a 256 | cut -d' ' -f1 > "$VENV/.pqc-stamp"
+  | sha256 | cut -d' ' -f1 > "$VENV/.pqc-stamp"
 [[ $DEV -eq 1 ]] && touch "$VENV/.pqc-dev" || true
 
 echo

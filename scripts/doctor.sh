@@ -7,6 +7,8 @@
 # Exit: 0 ready, 1 problems found (each with the command that fixes it).
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 2
+# SHA-256 of stdin: sha256sum on RHEL and Linux, shasum on macOS.
+sha256() { if command -v sha256sum >/dev/null 2>&1; then sha256sum; else shasum -a 256; fi; }
 
 OFFLINE=0; [[ ${1:-} == --offline ]] && OFFLINE=1
 PROBLEMS=0
@@ -22,7 +24,7 @@ if [[ -x .venv/bin/python ]]; then
   else
     bad ".venv/bin/python is not a virtualenv" "scripts/setup.sh --recreate"
   fi
-  want=$({ cat requirements.txt collections/requirements.yml; [[ -f .venv/.pqc-dev ]] && cat requirements-dev.txt config/tools.yml; } | shasum -a 256 | cut -d' ' -f1)
+  want=$({ cat requirements.txt collections/requirements.yml; [[ -f .venv/.pqc-dev ]] && cat requirements-dev.txt config/tools.yml; } | sha256 | cut -d' ' -f1)
   if [[ -f .venv/.pqc-stamp && $(cat .venv/.pqc-stamp) == "$want" ]]; then
     ok "installed packages match the pinned requirements"
   else
@@ -52,7 +54,7 @@ if command -v just >/dev/null; then ok "just $(just --version | awk '{print $2}'
 if command -v openssl >/dev/null; then ok "$(openssl version | cut -d' ' -f1-2) (handshake checks in docs/VERIFY.md need OpenSSL 3.5+)"; fi
 if [[ -f .venv/.pqc-dev ]]; then
   want_opa=$(awk '/^  opa:/{f=1} f && /version:/{gsub(/"/,"",$2); print $2; exit}' config/tools.yml)
-  if [[ -x .venv/bin/opa ]] && .venv/bin/opa version 2>/dev/null | grep -qx "Version: $want_opa"; then
+  if [[ -x .venv/bin/opa ]] && grep -qx "Version: $want_opa" <<<"$(.venv/bin/opa version 2>/dev/null)"; then
     ok "opa $want_opa in .venv/bin (Rego policy tests)"
   else
     bad "opa $want_opa missing from .venv/bin (needed for the Rego tests)" "just tools   (or: .venv/bin/ansible-playbook tools.yml)"

@@ -6,10 +6,12 @@
 # (one per line, case-insensitive). That file is git-ignored: it never
 # leaves your machine.
 #
-# Exit code: 0 = clean, 1 = findings.
+# Exit code: 0 = clean, 1 = findings, 2 = could not run.
 
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 2
+# The allowlist filter needs perl. Without it the scan must fail, never pass.
+command -v perl >/dev/null 2>&1 || { echo "public-safe: perl is required (RHEL: dnf install perl-interpreter)" >&2; exit 2; }
 
 SELF=scripts/check-public-safe.sh
 FILES=$( { git ls-files; git diff --cached --name-only --diff-filter=ACMR; } | sort -u \

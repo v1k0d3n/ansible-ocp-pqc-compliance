@@ -9,7 +9,11 @@ OpenShift 4.x and 5.x, from your workstation or from Ansible Automation Platform
 ## Run your first audit
 
 You need Python 3.13 or newer, [`oc`](https://mirror.openshift.com/pub/openshift-v4/clients/ocp/stable/)
-and [`just`](https://github.com/casey/just) (`brew install just`).
+and [`just`](https://github.com/casey/just):
+
+- RHEL 9: `sudo dnf install python3.14 git`, and `just` from its
+  [releases page](https://github.com/casey/just/releases).
+- macOS: `brew install python@3.14 just`.
 
 ```sh
 git clone https://github.com/v1k0d3n/ansible-ocp-pqc-compliance.git
