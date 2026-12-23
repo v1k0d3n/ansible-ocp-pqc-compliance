@@ -36,7 +36,8 @@ rules:
     verdicts: [{verdict: unknown}]
     ref: "Roadmap Sections 4.1 and 6.3; FAQ answer 3.4"
     note: >-
-      Post-quantum, but not ML-KEM. The roadmap keeps no algorithm list and
+      Post-quantum, but not ML-KEM with a parameter set FIPS 203 defines. The
+      roadmap keeps no algorithm list and
       recommends standardised solutions; check the ECCG Agreed Cryptographic
       Mechanisms and your national agency.
   - id: quantum-vulnerable-key-exchange
@@ -59,8 +60,9 @@ rules:
     verdicts: [{verdict: unknown}]
     ref: "Roadmap Sections 4.1 and 6.3; FAQ answer 3.4"
     note: >-
-      Post-quantum, but not a NIST-standardised algorithm. The roadmap keeps
-      no algorithm list; check the ECCG Agreed Cryptographic Mechanisms.
+      Post-quantum, but not a NIST-standardised algorithm and parameter set.
+      The roadmap keeps no algorithm list; check the ECCG Agreed
+      Cryptographic Mechanisms.
   - id: quantum-vulnerable-signature
     match: {kind: [certificate-signature, public-key], quantum_vulnerable: true}
     verdicts:

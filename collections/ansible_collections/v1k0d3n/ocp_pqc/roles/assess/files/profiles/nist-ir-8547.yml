@@ -36,8 +36,9 @@ rules:
     verdicts: [{verdict: unknown}]
     ref: "Section 4.1.2; Section 3.2.1"
     note: >-
-      Post-quantum, but not approved: ML-KEM is the only approved
-      post-quantum key-establishment scheme. HQC is selected but approved
+      Post-quantum, but not approved: ML-KEM, with a parameter set FIPS 203
+      defines, is the only approved post-quantum key-establishment scheme.
+      HQC is selected but approved
       only once its FIPS is published. A hybrid is approved only through an
       approved component; review it.
   - id: quantum-vulnerable-key-establishment
@@ -62,7 +63,7 @@ rules:
     match: {kind: [certificate-signature, public-key], pq: true}
     verdicts: [{verdict: unknown}]
     ref: "Sections 4.1.1 and 4.1.2"
-    note: Post-quantum, but not an algorithm NIST IR 8547 lists as approved; review it.
+    note: Post-quantum, but not an algorithm and parameter set NIST IR 8547 lists as approved; review it.
   - id: eddsa
     match: {kind: public-key, family: EdDSA, strength_gte: 128}
     verdicts:

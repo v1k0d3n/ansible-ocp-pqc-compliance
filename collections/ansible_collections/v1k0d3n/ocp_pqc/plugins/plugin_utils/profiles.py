@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import datetime as _dt
 import fnmatch
+import re
 
 from ansible_collections.v1k0d3n.ocp_pqc.plugins.plugin_utils.cbom import ALGORITHMS, COMBINERS, PROP, TLS_GROUPS
 
@@ -35,6 +36,17 @@ QV_FAMILIES = {"RSAES-OAEP", "RSAES-PKCS1", "RSASSA-PKCS1", "RSASSA-PSS", "ECDH"
 PQ_NAME_PREFIXES = ("ML-KEM", "ML-DSA", "SLH-DSA", "LMS", "HSS", "XMSS", "HQC")
 # Name prefix -> family, for pq_family (HSS is the multi-tree form of LMS).
 PQ_PREFIX_FAMILY = {"HSS": "LMS"}
+# Parameter sets each standard defines. A family listed here gets pq_family
+# only when its parameter set is one of these, from the name or
+# parameterSetIdentifier (and the two agree). LMS and XMSS (SP 800-208) are
+# not checked: their sets have no common naming in CBOMs.
+PQ_PARAM_SETS = {
+    "ML-KEM": {"standard": "FIPS 203", "sets": ["512", "768", "1024"]},
+    "ML-DSA": {"standard": "FIPS 204", "sets": ["44", "65", "87"]},
+    "SLH-DSA": {"standard": "FIPS 205",
+                "sets": ["%s-%s%s" % (h, n, v) for h in ("SHA2", "SHAKE") for n in ("128", "192", "256")
+                         for v in ("s", "f")]},
+}
 # SP 800-57 Part 1 Table 2. A size between two rows gets the lower strength.
 _RSA_ROWS = ((15360, 256), (7680, 192), (3072, 128), (2048, 112), (1024, 80))
 _CURVE_STRENGTH = {"P-256": 128, "P-384": 192, "P-521": 256, "Curve25519": 128, "Ed25519": 128,
@@ -44,6 +56,10 @@ _CURVE_STRENGTH = {"P-256": 128, "P-384": 192, "P-521": 256, "Curve25519": 128, 
 # what it does.
 STANDALONE_KIND = {"kem": "key-exchange", "key-agree": "key-exchange", "combiner": "key-exchange",
                    "signature": "public-key"}
+# Regex for a parameter-set token (Python re and Rego RE2 read it the same way).
+PQ_PARAM_TOKEN = {"SLH-DSA": r"^((?:SHA2-|SHAKE-)?[0-9]+[A-Za-z]?)(?:$|[ (])", "*": r"^([0-9]+)(?:$|[ (])"}
+# Internal id of a component that has no bom-ref (its position in components).
+NO_REF = "(component %d, no bom-ref)"
 SUITE_KEX_PREFIX = {"TLS_ECDHE_": "ecdhe", "TLS_DHE_": "ffdhe", "TLS_RSA_": "rsa-kt"}
 
 
@@ -74,6 +90,38 @@ def _pq_family(family, name):
     return PQ_PREFIX_FAMILY.get(prefix, prefix)
 
 
+def _param_token(family, text):
+    """The parameter set named by `text` ("ML-KEM-768", "768", "SHA2-128s"), or None.
+    It must end the text or be followed by a space or "(": "ML-KEM-768-ipd" (a draft) names none."""
+    text = str(text).strip()
+    if text.upper().startswith(family + "-"):
+        text = text[len(family) + 1:]
+    m = re.match(PQ_PARAM_TOKEN.get(family, PQ_PARAM_TOKEN["*"]), text)
+    return m.group(1) if m else None
+
+
+def _pq_param_problem(family, name, param):
+    """Why the parameter set of a FIPS 203/204/205 algorithm cannot be accepted, or None."""
+    spec = PQ_PARAM_SETS.get(family)
+    if not spec:
+        return None
+    seen = []
+    if str(name or "").upper().startswith(family + "-"):
+        seen.append(_param_token(family, name))
+    if param not in (None, ""):
+        seen.append(_param_token(family, param))
+    seen = [t for t in seen if t]
+    sets = ", ".join("%s-%s" % (family, x) for x in spec["sets"])
+    if not seen:
+        return "the %s parameter set is not recorded (%s defines %s)" % (family, spec["standard"], sets)
+    bad = [t for t in seen if t.upper() not in [x.upper() for x in spec["sets"]]]
+    if bad:
+        return "%s-%s is not a parameter set %s defines (%s)" % (family, bad[0], spec["standard"], sets)
+    if len({t.upper() for t in seen}) > 1:
+        return "the name and parameterSetIdentifier name different %s parameter sets" % family
+    return None
+
+
 def _alg_facts(name, props, parts=None):
     """Facts about one algorithm from its CycloneDX algorithmProperties.
     `parts`: facts of the algorithms a combiner combines."""
@@ -83,13 +131,20 @@ def _alg_facts(name, props, parts=None):
     own = _pq_family(family, name)
     pq = own is not None
     hybrid = False
-    # Profiles approve by pq_family, never by pq alone: "post-quantum" is not "approved".
+    # Profiles approve by pq_family, never by pq alone: "post-quantum" is not
+    # "approved". A FIPS 203/204/205 family counts only with a valid parameter set.
+    problems = set()
+    problem = _pq_param_problem(own, name, props.get("parameterSetIdentifier"))
+    if problem:
+        problems.add(problem)
+        own = None
     families = {own} if own else set()
     if primitive == "combiner" and parts is not None:
         deps_pq = [p["pq"] for p in parts]
         hybrid = any(deps_pq) and not all(deps_pq)
         pq = pq or any(deps_pq)
         families |= {p["pq_family"] for p in parts if p.get("pq_family")}
+        problems.update(x for p in parts for x in p.get("_problems", ()))
     level = props.get("nistQuantumSecurityLevel")
     qv = None
     if pq:
@@ -113,7 +168,8 @@ def _alg_facts(name, props, parts=None):
     return {"name": name, "family": family, "primitive": primitive, "curve": curve, "pq": pq,
             "pq_family": "+".join(sorted(families)) or None, "hybrid": hybrid, "quantum_vulnerable": qv,
             "size": size, "strength": strength,
-            "param": props.get("parameterSetIdentifier")}
+            "param": props.get("parameterSetIdentifier"),
+            "unknown_detail": "; ".join(sorted(problems)) or None, "_problems": sorted(problems)}
 
 
 def _group_facts(group):
@@ -149,7 +205,8 @@ class _Uses:
 
 def extract_uses(bom):
     """Every judged use of cryptography in a CBOM, sorted."""
-    comps = {c.get("bom-ref"): c for c in bom.get("components", []) if c.get("bom-ref")}
+    # A component without a bom-ref is judged too, under a stable internal id.
+    comps = {c.get("bom-ref") or NO_REF % i: c for i, c in enumerate(bom.get("components", []))}
     deps = {d["ref"]: d.get("dependsOn", []) for d in bom.get("dependencies", [])}
     uses = _Uses()
     reached = set()
@@ -297,7 +354,7 @@ def _closure(graph, roots):
 
 
 def _strip(facts):
-    return {k: v for k, v in facts.items() if k != "name"}
+    return {k: v for k, v in facts.items() if k not in ("name", "_problems")}
 
 
 def _matches(match, use):

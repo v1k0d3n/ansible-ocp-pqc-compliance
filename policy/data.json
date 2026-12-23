@@ -242,6 +242,7 @@
     "quantum_vulnerable": true
    }
   },
+  "no_ref": "(component %d, no bom-ref)",
   "pq_families": [
    "Classic-McEliece",
    "FrodoKEM",
@@ -261,6 +262,45 @@
    "XMSS",
    "HQC"
   ],
+  "pq_param_sets": {
+   "ML-DSA": {
+    "sets": [
+     "44",
+     "65",
+     "87"
+    ],
+    "standard": "FIPS 204"
+   },
+   "ML-KEM": {
+    "sets": [
+     "512",
+     "768",
+     "1024"
+    ],
+    "standard": "FIPS 203"
+   },
+   "SLH-DSA": {
+    "sets": [
+     "SHA2-128s",
+     "SHA2-128f",
+     "SHA2-192s",
+     "SHA2-192f",
+     "SHA2-256s",
+     "SHA2-256f",
+     "SHAKE-128s",
+     "SHAKE-128f",
+     "SHAKE-192s",
+     "SHAKE-192f",
+     "SHAKE-256s",
+     "SHAKE-256f"
+    ],
+    "standard": "FIPS 205"
+   }
+  },
+  "pq_param_token": {
+   "*": "^([0-9]+)(?:$|[ (])",
+   "SLH-DSA": "^((?:SHA2-|SHAKE-)?[0-9]+[A-Za-z]?)(?:$|[ (])"
+  },
   "pq_prefix_family": {
    "HSS": "LMS"
   },
@@ -739,7 +779,7 @@
        "kind": "key-exchange",
        "pq": true
       },
-      "note": "Post-quantum, but not ML-KEM. The roadmap keeps no algorithm list and recommends standardised solutions; check the ECCG Agreed Cryptographic Mechanisms and your national agency.",
+      "note": "Post-quantum, but not ML-KEM with a parameter set FIPS 203 defines. The roadmap keeps no algorithm list and recommends standardised solutions; check the ECCG Agreed Cryptographic Mechanisms and your national agency.",
       "ref": "Roadmap Sections 4.1 and 6.3; FAQ answer 3.4",
       "verdicts": [
        {
@@ -797,7 +837,7 @@
        ],
        "pq": true
       },
-      "note": "Post-quantum, but not a NIST-standardised algorithm. The roadmap keeps no algorithm list; check the ECCG Agreed Cryptographic Mechanisms.",
+      "note": "Post-quantum, but not a NIST-standardised algorithm and parameter set. The roadmap keeps no algorithm list; check the ECCG Agreed Cryptographic Mechanisms.",
       "ref": "Roadmap Sections 4.1 and 6.3; FAQ answer 3.4",
       "verdicts": [
        {
@@ -879,7 +919,7 @@
        "kind": "key-exchange",
        "pq": true
       },
-      "note": "Post-quantum, but not ML-KEM. The roadmap keeps no algorithm list and recommends standardised solutions; check the ECCG Agreed Cryptographic Mechanisms and your national agency.",
+      "note": "Post-quantum, but not ML-KEM with a parameter set FIPS 203 defines. The roadmap keeps no algorithm list and recommends standardised solutions; check the ECCG Agreed Cryptographic Mechanisms and your national agency.",
       "ref": "Roadmap Sections 4.1 and 6.3; FAQ answer 3.4",
       "verdicts": [
        {
@@ -937,7 +977,7 @@
        ],
        "pq": true
       },
-      "note": "Post-quantum, but not a NIST-standardised algorithm. The roadmap keeps no algorithm list; check the ECCG Agreed Cryptographic Mechanisms.",
+      "note": "Post-quantum, but not a NIST-standardised algorithm and parameter set. The roadmap keeps no algorithm list; check the ECCG Agreed Cryptographic Mechanisms.",
       "ref": "Roadmap Sections 4.1 and 6.3; FAQ answer 3.4",
       "verdicts": [
        {
@@ -1014,7 +1054,7 @@
        "kind": "key-exchange",
        "pq": true
       },
-      "note": "Post-quantum, but not approved: ML-KEM is the only approved post-quantum key-establishment scheme. HQC is selected but approved only once its FIPS is published. A hybrid is approved only through an approved component; review it.",
+      "note": "Post-quantum, but not approved: ML-KEM, with a parameter set FIPS 203 defines, is the only approved post-quantum key-establishment scheme. HQC is selected but approved only once its FIPS is published. A hybrid is approved only through an approved component; review it.",
       "ref": "Section 4.1.2; Section 3.2.1",
       "verdicts": [
        {
@@ -1089,7 +1129,7 @@
        ],
        "pq": true
       },
-      "note": "Post-quantum, but not an algorithm NIST IR 8547 lists as approved; review it.",
+      "note": "Post-quantum, but not an algorithm and parameter set NIST IR 8547 lists as approved; review it.",
       "ref": "Sections 4.1.1 and 4.1.2",
       "verdicts": [
        {
@@ -1367,7 +1407,7 @@
        "kind": "key-exchange",
        "pq": true
       },
-      "note": "Post-quantum, but not ML-KEM, the key-establishment algorithm M-26-15 selects (HQC is listed only as a future consideration); review it.",
+      "note": "Post-quantum, but not ML-KEM with a parameter set FIPS 203 defines, the key-establishment algorithm M-26-15 selects (HQC is listed only as a future consideration); review it.",
       "ref": "M-26-15 Appendix A",
       "verdicts": [
        {
@@ -1436,7 +1476,7 @@
        ],
        "pq": true
       },
-      "note": "Post-quantum, but not named in M-26-15 Appendix A. LMS and XMSS are NIST-approved (SP 800-208; see the nist-ir-8547 profile); confirm their use with your agency.",
+      "note": "Post-quantum, but not named in M-26-15 Appendix A, or without a parameter set FIPS 204 or 205 defines. LMS and XMSS are NIST-approved (SP 800-208; see the nist-ir-8547 profile); confirm their use with your agency.",
       "ref": "M-26-15 Appendix A",
       "verdicts": [
        {

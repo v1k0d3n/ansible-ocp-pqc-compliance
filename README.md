@@ -125,7 +125,7 @@ you what to fix. To apply the TLS changes with prechecks and rollback, use
 
 ## Status
 
-Version 0.2.2. Tested live on an OpenShift 4.22 single-node cluster, with and
+Version 0.2.3. Tested live on an OpenShift 4.22 single-node cluster, with and
 without the measurement. Not yet tested live on OpenShift 5.x, multi-node
 clusters, FIPS clusters or in AAP. Details:
 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md#what-has-been-tested).

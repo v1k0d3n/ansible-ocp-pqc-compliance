@@ -63,7 +63,7 @@ still show the summary and one full finding.
 
 | Check | Result |
 |---|---|
-| Unit tests | 242 pass, including regression tests for every false-PASS path three independent reviews found, probe tests against OpenSSL `s_server`, and a Python-Rego comparison on every test CBOM |
+| Unit tests | 250 pass, including regression tests for every false-PASS path three independent reviews found, probe tests against OpenSSL `s_server`, and a Python-Rego comparison on every test CBOM |
 | Rego policy | `opa test`: 12 pass. `opa check --strict` and `opa fmt` clean |
 | Offline end-to-end | Every report format renders for four cluster states (including a measured one), the CBOM is schema-valid, CBOM scoring and comparison work |
 | CI | On RHEL 9 (UBI 9, RHEL's own Python 3.12 and 3.14), every ansible-core release from 2.16 (AAP 2.5) to the current one: unit tests, `ansible-test sanity`, syntax check, Rego policy tests and the offline render test. Lint (ansible-lint production profile, yamllint, shellcheck) on the current release. Plain `scripts/setup.sh`, run twice, on RHEL 9 and macOS |

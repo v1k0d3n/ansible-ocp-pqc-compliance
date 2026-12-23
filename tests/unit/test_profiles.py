@@ -4,7 +4,7 @@ import glob
 
 import pytest
 import yaml
-from conftest import CERTS, FILES, facts_for, make_raw, pq_vendor_bom, pqc
+from conftest import CERTS, FILES, facts_for, make_raw, pq_param_bom, pq_vendor_bom, pqc
 
 from ansible_collections.v1k0d3n.ocp_pqc.plugins.plugin_utils import cbom, profiles
 
@@ -261,3 +261,49 @@ def test_vendor_cbom_without_metadata_component_is_checked_not_crashed():
     assert cbom.check_refs(bom) == []
     bom["dependencies"].append({"ref": "crypto:algorithm:x25519-frodo", "dependsOn": ["crypto:missing"]})
     assert any("crypto:missing" in p for p in cbom.check_refs(bom))
+
+
+# Only a parameter set the standard defines is approved (FIPS 203 ML-KEM
+# 512/768/1024, FIPS 204 ML-DSA 44/65/87, FIPS 205 SLH-DSA SHA2/SHAKE
+# 128/192/256 s/f). Anything else, or none recorded, needs evidence.
+PARAM_EXPECTED = {
+    "ML-KEM-999": "unknown", "ML-KEM-unknown": "unknown", "ML-KEM-768-ipd": "unknown",
+    "ML-KEM-768": "unknown",  # parameterSetIdentifier says 1024
+    "Vendor KEM": "allowed",  # family ML-KEM, parameterSetIdentifier ML-KEM-1024
+    "ML-KEM": "unknown", "ML-DSA-66": "unknown", "ML-DSA-87": "allowed",
+    "SLH-DSA-SHAKE-256f": "allowed", "SLH-DSA-SHA2-129s": "unknown", "SLH-DSA": "unknown",
+    "X25519MLKEM999": "unknown", "ML-KEM-999 (hybrid part)": "unknown",
+    "HQC-128": "unknown", "ML-KEM-512": "allowed",
+}
+
+
+@pytest.mark.parametrize("pid", ["nist-ir-8547", "us-federal", "eu-pqc-high-risk", "eu-pqc-medium-risk"])
+def test_only_defined_parameter_sets_are_allowed(pid):
+    res = judge(pq_param_bom(), pid, "2026-12-22")
+    got = {r["name"]: r["verdict"] for r in res["results"] if r["name"] in PARAM_EXPECTED}
+    assert got == PARAM_EXPECTED
+
+
+def test_parameter_set_problem_is_explained():
+    uses = {u["name"]: u for u in profiles.extract_uses(pq_param_bom())}
+    assert "ML-KEM-999 is not a parameter set FIPS 203 defines" in uses["ML-KEM-999"]["unknown_detail"]
+    assert "SLH-DSA-SHA2-129s is not a parameter set FIPS 205 defines" in uses["SLH-DSA-SHA2-129s"]["unknown_detail"]
+    assert "not recorded" in uses["ML-KEM-unknown"]["unknown_detail"]
+    assert "different ML-KEM parameter sets" in uses["ML-KEM-768"]["unknown_detail"]
+    assert "ML-KEM-999 is not" in uses["X25519MLKEM999"]["unknown_detail"]
+    assert "pq_family" not in uses["X25519MLKEM999"] and uses["X25519MLKEM999"]["pq"] is True
+    assert "unknown_detail" not in uses["ML-DSA-87"]
+
+
+def test_component_without_bom_ref_is_judged():
+    """A schema-valid component may leave out bom-ref; it must not vanish."""
+    names = {u["name"] for u in profiles.extract_uses(pq_param_bom())}
+    assert {"HQC-128", "ML-KEM-512"} <= names
+    bom = pq_param_bom()
+    assert len(profiles.extract_uses(bom)) == len(bom["components"])  # one use each
+
+
+def test_own_registry_parameter_sets_stay_approved():
+    for group in ("X25519MLKEM768", "SecP256r1MLKEM768", "SecP384r1MLKEM1024", "MLKEM512", "MLKEM768", "MLKEM1024"):
+        f = profiles._group_facts(group)
+        assert f["pq_family"] == "ML-KEM" and not f.get("unknown_detail"), group

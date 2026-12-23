@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.2.3
+
+Vendor CBOM scoring fixes from a second outside review. Cluster audit
+results are unchanged; vendor CBOM scores can change.
+
+- A component without a `bom-ref` is judged. It was silently left out, so a
+  CBOM could score "allowed" while an unapproved algorithm went unread.
+- ML-KEM, ML-DSA and SLH-DSA are approved only with a parameter set FIPS
+  203, 204 or 205 defines, read from the name or `parameterSetIdentifier`.
+  `ML-KEM-999`, `ML-KEM-unknown`, `ML-KEM-768-ipd` and conflicting sets were
+  "allowed"; they now need evidence, with the reason in the note. A hybrid
+  with such a part needs evidence too. LMS and XMSS sets are not checked.
+- PQC-KEX-01 and PQC-FIPS-01 text: with FIPS mode on, only an unmeasured
+  endpoint is always MANUAL; a measured one is judged by what it accepted.
+  This is what the code already did. Catalog 2026.12.3.
+
 ## 0.2.2
 
 Setup fix. Audit results are unchanged.
