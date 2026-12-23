@@ -15,6 +15,10 @@ documents:
     version: "Part 1, version 1.1 (11.06.2025)"
     url: https://digital-strategy.ec.europa.eu/en/library/coordinated-implementation-roadmap-transition-post-quantum-cryptography
     checked: "2026-12-22"
+  - name: EU Roadmap on PQC, Frequently Asked Questions (NIS Cooperation Group)
+    version: "15.04.2026"
+    url: https://ec.europa.eu/newsroom/dae/redirection/document/132120
+    checked: "2026-12-22"
 kinds: [key-exchange, certificate-signature, public-key]
 labels:
   allowed: meets
@@ -23,10 +27,18 @@ labels:
   unknown: needs evidence
 rules:
   - id: pq-or-hybrid-key-exchange
-    match: {kind: key-exchange, pq: true}
+    match: {kind: key-exchange, pq_family: ML-KEM}
     verdicts: [{verdict: allowed}]
     ref: "Roadmap Section 4.1 (standardised hybrid solutions recommended where feasible)"
-    note: Post-quantum, or a hybrid that includes PQC.
+    note: ML-KEM (FIPS 203), alone or in a hybrid.
+  - id: pq-key-exchange-other
+    match: {kind: key-exchange, pq: true}
+    verdicts: [{verdict: unknown}]
+    ref: "Roadmap Sections 4.1 and 6.3; FAQ answer 3.4"
+    note: >-
+      Post-quantum, but not ML-KEM. The roadmap keeps no algorithm list and
+      recommends standardised solutions; check the ECCG Agreed Cryptographic
+      Mechanisms and your national agency.
   - id: quantum-vulnerable-key-exchange
     match: {kind: key-exchange, quantum_vulnerable: true}
     verdicts:
@@ -38,9 +50,17 @@ rules:
       after the end of 2035 for medium-risk use cases. A server that also offers
       this group lets clients use it stand-alone.
   - id: pq-signature
-    match: {kind: [certificate-signature, public-key], pq: true}
+    match: {kind: [certificate-signature, public-key], pq_family: [ML-DSA, SLH-DSA, LMS, XMSS, ML-KEM]}
     verdicts: [{verdict: allowed}]
     ref: "Roadmap Section 4.1"
+    note: ML-DSA, SLH-DSA, LMS/HSS or XMSS (FIPS 204, FIPS 205, SP 800-208), or an ML-KEM key.
+  - id: pq-other
+    match: {kind: [certificate-signature, public-key], pq: true}
+    verdicts: [{verdict: unknown}]
+    ref: "Roadmap Sections 4.1 and 6.3; FAQ answer 3.4"
+    note: >-
+      Post-quantum, but not a NIST-standardised algorithm. The roadmap keeps
+      no algorithm list; check the ECCG Agreed Cryptographic Mechanisms.
   - id: quantum-vulnerable-signature
     match: {kind: [certificate-signature, public-key], quantum_vulnerable: true}
     verdicts:

@@ -181,3 +181,33 @@ def statuses(findings, cid):
 
 __all__ = ["KEYS", "SSH_KEY_COMMENT", "FILES", "pqc", "make_raw", "facts_for", "evaluate", "by", "statuses", "ok", "forbidden",
            "data_url", "rendered_mc", "CERTS", "PULL_SECRET_MARKER", "copy", "os"]
+
+
+def _alg(ref, name, family=None, primitive="kem"):
+    props = {"primitive": primitive}
+    if family:
+        props["algorithmFamily"] = family
+    return {"type": "cryptographic-asset", "bom-ref": "crypto:algorithm:" + ref, "name": name,
+            "cryptoProperties": {"assetType": "algorithm", "algorithmProperties": props}}
+
+
+def pq_vendor_bom():
+    """A vendor CBOM of standalone post-quantum algorithms. Only some are
+    approved; "post-quantum" alone must never be read as "approved"."""
+    comps = [
+        _alg("hqc-128", "HQC-128", "HQC"),
+        _alg("hqc-256", "HQC-256"),  # no family: known by name only
+        _alg("frodokem-976", "FrodoKEM-976", "FrodoKEM"),
+        _alg("mceliece", "Classic-McEliece-6688128", "Classic-McEliece"),
+        _alg("ml-kem-768", "ML-KEM-768", "ML-KEM"),
+        _alg("x25519-frodo", "X25519FrodoKEM976", primitive="combiner"),
+        _alg("x25519", "X25519", "ECDH", primitive="key-agree"),
+        _alg("frodo-part", "FrodoKEM-976 (hybrid part)", "FrodoKEM"),
+        _alg("ml-dsa-65", "ML-DSA-65", "ML-DSA", primitive="signature"),
+        _alg("hss", "HSS-SHA256-H10", primitive="signature"),
+        _alg("xmss", "XMSS-SHA2_10_256", "XMSS", primitive="signature"),
+    ]
+    return {"bomFormat": "CycloneDX", "specVersion": "1.7", "version": 1,
+            "metadata": {"timestamp": "2026-12-22T00:00:00Z"}, "components": comps, "services": [],
+            "dependencies": [{"ref": "crypto:algorithm:x25519-frodo",
+                              "dependsOn": ["crypto:algorithm:frodo-part", "crypto:algorithm:x25519"]}]}

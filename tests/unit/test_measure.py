@@ -326,3 +326,29 @@ def test_result_lines():
                                   "ssh": {"master": {"kex": ["curve25519-sha256", "ext-info-s"]}}})
     assert lines == ["etcd: TLSv1.3; TLS 1.3 groups X25519MLKEM768", "x: not measured (pod network)",
                      "y: NOT MEASURED (timed out)", "sshd/master: key exchange curve25519-sha256"]
+
+
+def test_failed_measurement_never_leaves_a_pass(catalog, platform):
+    """Outside review finding 1: a timed-out measurement is not evidence."""
+    raw = make_raw(cp_min="VersionTLS13")
+    f = run(measured(raw, tls={"etcd": {"error": "cannot connect: timed out", "target": "x", "measured_at": NOW}}),
+            catalog, platform)
+    r = by(f, "PQC-KEX-01", "etcd")[0]
+    assert r["status"] == "MANUAL" and "measurement failed" in r["note"]
+
+
+def test_failed_measurement_turns_a_pass_into_manual():
+    res = {"surface": "etcd", "status": "PASS", "evidence": {}, "note": None}
+    out = pqc._mlkem_measured(res, {"error": "timed out", "target": "x", "measured_at": NOW}, "off")
+    assert out["status"] == "MANUAL"
+
+
+def test_hybrid_accepted_but_older_refusal_unconfirmed_is_manual(catalog, platform):
+    """Outside review finding 1: hybrid accepted, TLS 1.2 refusal inconclusive."""
+    raw = make_raw(cp_min="VersionTLS13")
+    m = tls_m(g13=["X25519MLKEM768", "X25519"])
+    m["versions"]["TLSv1.2"] = None
+    m["inconclusive"] = {"TLSv1.2": "connection reset"}
+    r = by(run(measured(raw, tls={"etcd": m}), catalog, platform), "PQC-KEX-01", "etcd")[0]
+    assert r["status"] == "MANUAL"
+    assert "refusal of TLS 1.2 not confirmed" in r["observed"] and "connection reset" in r["note"]

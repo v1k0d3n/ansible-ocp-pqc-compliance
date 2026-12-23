@@ -63,8 +63,8 @@ still show the summary and one full finding.
 
 | Check | Result |
 |---|---|
-| Unit tests | 229 pass, including regression tests for every false-PASS path two independent reviews found, probe tests against OpenSSL `s_server`, and a Python-Rego comparison on every test CBOM |
-| Rego policy | `opa test`: 10 pass. `opa check --strict` and `opa fmt` clean |
+| Unit tests | 240 pass, including regression tests for every false-PASS path three independent reviews found, probe tests against OpenSSL `s_server`, and a Python-Rego comparison on every test CBOM |
+| Rego policy | `opa test`: 12 pass. `opa check --strict` and `opa fmt` clean |
 | Offline end-to-end | Every report format renders for four cluster states (including a measured one), the CBOM is schema-valid, CBOM scoring and comparison work |
 | CI | Every ansible-core release from 2.16 (AAP 2.5) to the current one: unit tests, `ansible-test sanity`, syntax check, Rego policy tests and the offline render test. Lint (ansible-lint production profile, yamllint, shellcheck) on the current release |
 | Live, OpenShift 4.22 single-node, TLS hardened (0.1.0) | All 24 evidence sources read. TLS, ML-KEM and cipher checks pass on all 10 TLS endpoints, matching live `openssl` handshakes (TLS 1.2 refused, X25519MLKEM768 negotiated). Open findings were correct: etcd encryption off, CA certificates signed with RSA. Two runs compared with no drift. No secret material in the reports |

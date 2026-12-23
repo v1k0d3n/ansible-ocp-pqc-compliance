@@ -32,23 +32,21 @@ as PASS.
 ML-KEM exists only in TLS 1.3, so an endpoint that still accepts TLS 1.2 lets
 any client connect without post-quantum protection.
 
-Without the measurement, ML-KEM is judged from configuration. An endpoint
-passes only when:
+Configuration alone never passes ML-KEM:
 
-1. it is TLS 1.3 only, and
-2. it runs on an OpenShift release where this project's handshake test
-   confirmed ML-KEM for that endpoint (so far 4.22: kube-apiserver,
-   oauth-server, etcd, kube-controller-manager, kube-scheduler,
-   ingress/default and the master kubelet).
+- TLS 1.2 or earlier allowed, or no ML-KEM group configured: FAIL.
+- TLS 1.3 only: MANUAL. The note says when this project's own handshake
+  test saw the component accept ML-KEM on the same release (so far 4.22).
+  That test is not evidence about your cluster.
+- FIPS mode on or unknown: MANUAL, because FIPS mode can remove ML-KEM.
 
-Otherwise it is MANUAL. It is also MANUAL when FIPS mode is on or unknown,
-because FIPS mode can remove ML-KEM.
+To get a PASS, measure: `just audit-measure` ([MEASURE.md](MEASURE.md)).
+It passes an endpoint only when it accepts an ML-KEM hybrid group and
+refuses every version below TLS 1.3.
 
-`just audit-measure` replaces this with what each endpoint actually accepts:
-[MEASURE.md](MEASURE.md).
-
-Either way, the result describes what the endpoint accepts. A client that
-doesn't offer ML-KEM still connects with classical key exchange.
+A PASS means the endpoint accepts ML-KEM, not that every connection uses
+it. A client that doesn't offer ML-KEM still connects with classical key
+exchange.
 
 OpenShift doesn't issue post-quantum certificates yet, so the certificate
 signature finding stays open as a vendor dependency.

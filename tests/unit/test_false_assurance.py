@@ -335,13 +335,15 @@ def _two_ingresscontrollers(raw):
     return raw
 
 
-def test_mlkem_passes_only_on_measured_surfaces(catalog, platform):
+def test_mlkem_never_passes_from_the_reference_test(catalog, platform):
+    """Outside review finding 1: the project's own reference handshake is not
+    evidence about this cluster. Without a measurement, every surface is MANUAL."""
     raw = _two_ingresscontrollers(make_raw(**MODERN_ALL))
-    st = statuses(evaluate(raw, catalog, platform), "PQC-KEX-01")
-    for surface in ("openshift-apiserver", "oauth-apiserver", "ingress/sharded", "kubelet/worker"):
-        assert st[surface] == "MANUAL", surface
-    for surface in ("kube-apiserver", "etcd", "ingress/default", "kubelet/master"):
-        assert st[surface] == "PASS", surface
+    f = evaluate(raw, catalog, platform)
+    assert set(statuses(f, "PQC-KEX-01").values()) == {"MANUAL"}
+    for surface in ("kube-apiserver", "etcd", "ingress/default", "kubelet/master"):  # in mlkem_verified
+        r = by(f, "PQC-KEX-01", surface)[0]
+        assert "not on this cluster" in r["note"] and r["observed"] == "TLS 1.3 only; not measured on this cluster"
 
 
 def test_mlkem_custom_groups_without_x25519mlkem768_are_manual(catalog, platform):

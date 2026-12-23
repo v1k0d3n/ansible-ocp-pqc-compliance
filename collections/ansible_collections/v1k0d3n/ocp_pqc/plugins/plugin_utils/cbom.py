@@ -683,12 +683,14 @@ def _ssh_key_type(key):
 def check_refs(bom):
     """Every bom-ref used is defined once. The schema does not check this. Returns a list of problems."""
     problems = []
-    defined = []
-    defined.append(bom["metadata"]["component"]["bom-ref"])
-    for t in bom["metadata"].get("tools", {}).get("components", []):
-        defined.append(t["bom-ref"])
-    defined += [c["bom-ref"] for c in bom.get("components", [])]
-    defined += [s["bom-ref"] for s in bom.get("services", [])]
+    # metadata.component, tools and bom-refs are optional in CycloneDX: a
+    # vendor CBOM may leave them out.
+    metadata = bom.get("metadata") or {}
+    tools = metadata.get("tools") or {}
+    items = [metadata.get("component") or {}]
+    items += (tools.get("components") or []) if isinstance(tools, dict) else []
+    items += (bom.get("components") or []) + (bom.get("services") or [])
+    defined = [i["bom-ref"] for i in items if isinstance(i, dict) and i.get("bom-ref")]
     dupes = sorted({r for r in defined if defined.count(r) > 1})
     if dupes:
         problems.append("duplicate bom-refs: %s" % ", ".join(dupes))

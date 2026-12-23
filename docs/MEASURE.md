@@ -74,18 +74,20 @@ How a measurement changes a finding:
 | Measured | Effect |
 |---|---|
 | An old TLS version accepted | FAIL, whatever the configuration says |
-| ML-KEM hybrid group accepted, TLS 1.3 only | PASS. The note lists any classical groups also accepted |
+| ML-KEM hybrid group accepted, every older version refused | PASS. The note lists any classical groups also accepted |
+| ML-KEM hybrid group accepted, an older version neither accepted nor refused | MANUAL. The note gives the probe's reason |
 | Only pure ML-KEM accepted (no hybrid) | MANUAL: confirm your policy accepts pure ML-KEM |
 | ML-KEM probes unclear | MANUAL. The note gives each probe's reason |
 | No ML-KEM group accepted | FAIL |
 | sshd offers an ML-KEM key exchange (`mlkem768x25519-sha256`) | PASS. The note lists classical key exchanges still offered |
 | sshd offers only `sntrup761x25519` as post-quantum | FAIL: not a NIST-standardized algorithm |
 | sshd offers no post-quantum key exchange | FAIL |
-| Measurement failed (unreachable, no Ready node, no reply) | TLS: no change, the note says why. SSH: MANUAL |
+| Measurement failed (unreachable, no Ready node, no reply) | TLS: the configuration result stays (it is never a PASS for ML-KEM), the note says why. SSH: MANUAL |
 | Pool with no machines | SSH: NOT_APPLICABLE |
 | Endpoint not reachable from outside (pod network) | No change. Check it by hand: [VERIFY.md](VERIFY.md) |
 
-A measurement never turns a FAIL or ERROR into a PASS.
+A measurement never turns a FAIL or ERROR into a PASS, and a failed
+measurement never leaves a PASS.
 
 ## Limits
 

@@ -95,3 +95,23 @@ test_default_date_without_a_timestamp_is_today if {
 	s := profiles.summary with input as tls13_service({})
 	s.assessed_on == time.format([time.now_ns(), "UTC", "2006-01-02"])
 }
+
+# Post-quantum is not approved: only the algorithms each source approves are allowed.
+test_post_quantum_but_not_approved_is_never_allowed if {
+	bom := {"components": [
+		alg("crypto:algorithm:hqc", "HQC-128", {"primitive": "kem", "algorithmFamily": "HQC"}),
+		alg("crypto:algorithm:frodo", "FrodoKEM-976", {"primitive": "kem", "algorithmFamily": "FrodoKEM"}),
+		alg("crypto:algorithm:hqc-name", "HQC-256", {"primitive": "kem"}),
+	]}
+	every id in ["nist-ir-8547", "us-federal", "eu-pqc-high-risk", "eu-pqc-medium-risk"] {
+		every name in ["HQC-128", "FrodoKEM-976", "HQC-256"] {
+			verdict(results(bom, id, "2026-12-22"), "key-exchange", name) == "unknown"
+		}
+	}
+}
+
+test_hss_is_lms_and_allowed_by_nist_only_reviewed_by_us_federal if {
+	bom := {"components": [alg("crypto:algorithm:hss", "HSS-SHA256-H10", {"primitive": "signature"})]}
+	verdict(results(bom, "nist-ir-8547", "2026-12-22"), "public-key", "HSS-SHA256-H10") == "allowed"
+	verdict(results(bom, "us-federal", "2026-12-22"), "public-key", "HSS-SHA256-H10") == "unknown"
+}

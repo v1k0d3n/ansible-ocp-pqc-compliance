@@ -153,11 +153,8 @@ def test_fully_modern_422_cluster(catalog, platform):
     f = evaluate(raw, catalog, platform)
     for cid in ("PQC-TLS-01", "PQC-TLS-02", "PQC-TLS-03", "PQC-TLS-04", "PQC-TLS-05"):
         assert set(statuses(f, cid).values()) == {"PASS"}, cid
-    # ML-KEM passes only where a handshake was measured (platform.yml mlkem_verified).
-    kex = statuses(f, "PQC-KEX-01")
-    measured = set(platform["mlkem_verified"]["4.22"])
-    assert {k for k, v in kex.items() if v == "PASS"} == measured & set(kex)
-    assert {v for k, v in kex.items() if k not in measured} == {"MANUAL"}
+    # ML-KEM never passes from configuration: only a measurement of this cluster can.
+    assert set(statuses(f, "PQC-KEX-01").values()) == {"MANUAL"}
     assert by(f, "PQC-CFG-01")[0]["status"] == "PASS"
     assert by(f, "PQC-DAR-01")[0]["status"] == "PASS"
 

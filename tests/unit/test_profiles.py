@@ -4,7 +4,7 @@ import glob
 
 import pytest
 import yaml
-from conftest import CERTS, FILES, facts_for, make_raw, pqc
+from conftest import CERTS, FILES, facts_for, make_raw, pq_vendor_bom, pqc
 
 from ansible_collections.v1k0d3n.ocp_pqc.plugins.plugin_utils import cbom, profiles
 
@@ -212,3 +212,52 @@ def test_vendor_cbom_with_only_keys_is_judged(platform):
     assert ("public-key", "RSA-2048") in kinds
     assert not [r for r in res["results"] if r["kind"] == "algorithm" or r["subject"].startswith("algorithm ")], \
         "a key's own algorithm must not be counted again as a standalone algorithm"
+
+
+# Outside review finding 3: "post-quantum" is not "approved". Each source
+# approves specific algorithms; anything else needs review, never "allowed".
+PQ_EXPECTED = {
+    #                           nist-ir-8547  us-federal  eu (both)
+    "HQC-128":                  ("unknown", "unknown", "unknown"),
+    "HQC-256":                  ("unknown", "unknown", "unknown"),
+    "FrodoKEM-976":             ("unknown", "unknown", "unknown"),
+    "Classic-McEliece-6688128": ("unknown", "unknown", "unknown"),
+    "X25519FrodoKEM976":        ("unknown", "unknown", "unknown"),
+    "ML-KEM-768":               ("allowed", "allowed", "allowed"),
+    "ML-DSA-65":                ("allowed", "allowed", "allowed"),
+    "HSS-SHA256-H10":           ("allowed", "unknown", "allowed"),
+    "XMSS-SHA2_10_256":         ("allowed", "unknown", "allowed"),
+}
+
+
+@pytest.mark.parametrize("pid,col", [("nist-ir-8547", 0), ("us-federal", 1), ("eu-pqc-high-risk", 2),
+                                     ("eu-pqc-medium-risk", 2)])
+def test_only_approved_post_quantum_algorithms_are_allowed(pid, col):
+    res = judge(pq_vendor_bom(), pid, "2026-12-22")
+    got = {r["name"]: r["verdict"] for r in res["results"] if r["name"] in PQ_EXPECTED}
+    assert got == {name: v[col] for name, v in PQ_EXPECTED.items()}
+    assert {r["verdict"] for r in res["results"] if r["name"] == "FrodoKEM-976 (hybrid part)"} == {"unknown"}
+
+
+def test_pq_family_names_the_post_quantum_part():
+    uses = {u["name"]: u for u in profiles.extract_uses(pq_vendor_bom())}
+    assert uses["HQC-256"]["pq_family"] == "HQC"  # by name, no family property
+    assert uses["HSS-SHA256-H10"]["pq_family"] == "LMS"
+    assert uses["X25519FrodoKEM976"]["pq_family"] == "FrodoKEM" and uses["X25519FrodoKEM976"]["hybrid"] is True
+    assert profiles._group_facts("X25519MLKEM768")["pq_family"] == "ML-KEM"
+
+
+def test_no_profile_allows_post_quantum_by_pq_alone():
+    for p in DEFS:
+        for rule in p["rules"]:
+            m = rule["match"]
+            if m.get("pq") is True and any(v["verdict"] == "allowed" for v in rule["verdicts"]):
+                pytest.fail("%s rule %s allows anything post-quantum" % (p["id"], rule["id"]))
+
+
+def test_vendor_cbom_without_metadata_component_is_checked_not_crashed():
+    """metadata.component and tools are optional in CycloneDX."""
+    bom = pq_vendor_bom()
+    assert cbom.check_refs(bom) == []
+    bom["dependencies"].append({"ref": "crypto:algorithm:x25519-frodo", "dependsOn": ["crypto:missing"]})
+    assert any("crypto:missing" in p for p in cbom.check_refs(bom))
