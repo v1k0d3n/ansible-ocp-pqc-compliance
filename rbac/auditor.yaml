@@ -1,13 +1,16 @@
 # Read-only identity for the audit (workstation or AAP).
 #
 #   oc apply -f rbac/auditor.yaml
-#   oc create token pqc-auditor -n pqc-audit --duration=8h   # short-lived token for AAP or oc login --token
+#   oc create token pqc-auditor -n pqc-audit --duration=8h   # short-lived token for oc login --token
+#   (AAP needs a longer one: docs/AAP.md)
 #
-# It grants exactly what roles/access_check (audit profile) checks. Note:
+# It grants what roles/access_check (audit profile) checks. Note:
 # get on machineconfigs exposes the cluster pull secret (rendered configs
 # contain it). The audit never prints or stores it. If that is not
 # acceptable, remove the machineconfigs rule and run with
-# pqc_read_machineconfigs: false (kubelet and FIPS controls then report ERROR).
+# pqc_read_machineconfigs: false (the kubelet, FIPS and SSH controls and
+# PQC-OPS-03 then report ERROR, and the access check reports that permission
+# as missing).
 apiVersion: v1
 kind: Namespace
 metadata:

@@ -23,6 +23,7 @@ nodes and a few cluster settings. It does not cover the whole cluster.
 | Service account token signing key | No | |
 | etcd backups | No | |
 | External services (identity providers, KMS, registries) | No | |
+| Hosted control planes (HyperShift) | No | Not supported: the kubelet, FIPS and SSH checks report ERROR |
 
 Anything the audit can't read or prove is reported as ERROR or MANUAL, never
 as PASS.

@@ -34,7 +34,10 @@ What it does not do:
    ```
 
 3. Tell your security team. Each server may log these connections as failed
-   handshakes: up to 26 per TLS endpoint and one per sshd.
+   handshakes: up to 26 per TLS endpoint and one per sshd. What they will
+   see: sshd logs the client version `SSH-2.0-ocp_pqc_measure`, and the
+   routers see the server name `ocp-pqc-measure-no-route.<ingress domain>`,
+   which must resolve from the machine running the audit.
 
 ## Run it
 
@@ -64,8 +67,8 @@ Example: `just audit-measure -e '{"pqc_measure_addresses": {"worker-0": "198.51.
 
 - The report header shows when the measurement ran. "Measured endpoints"
   under the inventory lists what each endpoint accepted.
-- Findings that used a measurement show `measured:` in Observed and keep
-  the details under `evidence.measured` in `findings.json`.
+- Findings that used a measurement say so: `measured:` in Observed or in
+  the evidence, or the note "Confirmed by handshake."
 - `cbom.json` lists the measured groups per TLS version, so the framework
   profiles judge real groups instead of "needs evidence".
 
@@ -93,7 +96,7 @@ measurement never leaves a PASS.
 
 - `openshift-apiserver` and `oauth-apiserver` run on the pod network and
   can't be reached from outside. Check them from a node:
-  [VERIFY.md](VERIFY.md).
+  [VERIFY.md](VERIFY.md). Their ML-KEM findings stay MANUAL in the report.
 - One node per pool is measured. Nodes in one pool share a configuration.
   A node with different settings would not be seen.
 - TLS 1.2 groups on a server with an ECDSA certificate are only counted

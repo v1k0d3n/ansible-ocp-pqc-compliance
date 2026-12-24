@@ -1,5 +1,5 @@
 ---
-# Settings for audit.yml. Values here can be overridden with -e or, in AAP,
+# Settings for audit.yml (compare.yml and score_cbom.yml read them too). Values here can be overridden with -e or, in AAP,
 # with extra variables or a survey.
 
 # Frameworks whose references appear in reports (see

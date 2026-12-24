@@ -17,7 +17,8 @@ just tools          # OPA only, into .venv/bin (nothing system-wide)
 ```
 
 `tools.yml` downloads the OPA version pinned in `config/tools.yml` and checks
-its SHA-256 before using it. `just doctor` reports a missing or wrong version.
+its SHA-256 before using it. After `just setup-dev`, `just doctor` reports a
+missing or wrong version.
 
 Already have OPA 1.x? It works too: use `opa` in place of `.venv/bin/opa`.
 

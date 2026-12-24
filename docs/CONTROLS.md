@@ -1,6 +1,6 @@
 # Controls
 
-Generated from `roles/assess/files/catalog.yml` (catalog 2026.12.4) by `just controls`. Do not edit by hand.
+Generated from `roles/assess/files/catalog.yml` (catalog 2026.12.5) by `just controls`. Do not edit by hand.
 
 | Control | Title | Severity | Scored | Applies to |
 |---|---|---|---|---|
@@ -36,7 +36,7 @@ Generated from `roles/assess/files/catalog.yml` (catalog 2026.12.4) by `just con
 - **Impact while open:** Traffic to the control plane (API calls, credentials, secrets returned by the API, etcd replication) negotiated over TLS 1.2 can be recorded today and decrypted later ("harvest now, decrypt later").
 - **Fix:** Set the cluster APIServer TLS profile to Modern (TLS 1.3 minimum). (ansible-ocp-pqc-remediate Step 4: just tls-api-apply)
 - **Disruption:** Every control-plane component rolls out (minutes of API unavailability on single-node clusters). Kubelet and crio-metrics-proxy TLS settings follow the APIServer profile unless a KubeletConfig sets one, so every pool's rendered configuration changes and its nodes are drained and rebooted (observed on 4.22; the same templates exist in 5.0). Clients, load balancer health checks and integrations that only speak TLS 1.2 to the API stop working. Take an etcd backup first.
-- **Rollback:** Restore the previous profile from apiserver-before.yaml (or set spec.tlsSecurityProfile back). Rollback causes the same rollout and reboots. If the API is unreachable, follow docs/BREAK-GLASS.md.
+- **Rollback:** Restore the previous profile from apiserver-before.yaml (or set spec.tlsSecurityProfile back). Rollback causes the same rollout and reboots. If the API is unreachable, use section 2 of break-glass.txt and the recovery guide of ansible-ocp-pqc-remediate (docs/BREAK-GLASS.md).
 
 ```sh
 oc get apiserver cluster -o yaml > apiserver-before.yaml

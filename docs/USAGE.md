@@ -10,8 +10,8 @@ just doctor              # checks .venv, tools, login and that the cluster answe
 ```
 
 `setup` creates `.venv` with Python 3.13 or newer and installs the pinned
-packages and the `kubernetes.core` collection into it. Nothing is installed
-outside the repository. If your default `python3` is older (RHEL 9 ships 3.9),
+packages into it, and the `kubernetes.core` collection into
+`.ansible/collections`. Nothing is installed outside the repository. If your default `python3` is older (RHEL 9 ships 3.9),
 install a newer one and point setup at it: `sudo dnf install python3.14`, then
 `PYTHON=python3.14 just setup`. To rebuild from scratch:
 `scripts/setup.sh --recreate`.
@@ -27,8 +27,8 @@ If setup stops before printing `Ready.`:
 
 | Command | What it does |
 |---|---|
-| `just audit` | Standard audit against the NIST frameworks |
-| `just audit-cnsa` | Also scores CNSA 2.0 (National Security Systems). No OpenShift configuration meets it today: OpenShift offers no pure ML-KEM-1024 group, only the SecP384r1MLKEM1024 hybrid |
+| `just audit` | Standard audit against the default frameworks: NIST, OMB M-26-15 and RFC 8996 |
+| `just audit-cnsa` | Also scores CNSA 2.0 (National Security Systems). OpenShift offers no pure ML-KEM-1024 group, only the SecP384r1MLKEM1024 hybrid. Whether the hybrid is acceptable is for your authorizing official: that configuration is reported MANUAL |
 | `just audit-fips` | Scores FIPS mode as required |
 | `just audit-measure` | Also measures what endpoints accept (connects to nodes and routers; read-only). See [MEASURE.md](MEASURE.md) |
 | `just audit -e <var>=<value>` | Any setting below, for one run |
@@ -37,9 +37,9 @@ Permanent settings go in [config/settings.yml](../config/settings.yml):
 
 | Setting | Default | Effect |
 |---|---|---|
-| `pqc_frameworks` | NIST set | Frameworks to report against. Add `cnsa_2_0` for National Security Systems |
+| `pqc_frameworks` | NIST, OMB M-26-15, RFC 8996 | Frameworks to report against. Add `cnsa_2_0` for National Security Systems |
 | `pqc_profiles` | NIST, U.S. federal, BSI, EU high-risk | Dated framework profiles judged against the CBOM. See [PROFILES.md](PROFILES.md) |
-| `pqc_assess_at` | evidence time | Judge profiles as of another date, for example `2031-01-01T00:00:00Z` |
+| `pqc_assess_at` | evidence time | Judge as of another date, for example `2031-01-01T00:00:00Z`: the framework profiles, certificate expiry and the expiry of risk acceptances |
 | `pqc_require_fips` | `false` | Score FIPS mode as required |
 | `pqc_read_machineconfigs` | `true` | Read rendered MachineConfigs for kubelet TLS, FIPS and SSH evidence. See [Pull secret](#pull-secret) |
 | `pqc_measure` | `false` | Measure what endpoints accept. More options in [MEASURE.md](MEASURE.md#options) |
@@ -56,7 +56,7 @@ just show                # newest report.md in the terminal
 just reports             # every run
 just compare             # the two newest runs: resolved, regressed, new, still open
 just compare -e pqc_compare_before=<run> -e pqc_compare_after=<run>
-just validate-cbom      # newest cbom.json against the CycloneDX 1.7 schema
+just validate-cbom      # newest cbom.json against the CycloneDX 1.7 schema (needs: just setup-dev)
 just verify-report      # newest run's files against SHA256SUMS.txt
 ```
 
@@ -86,8 +86,9 @@ scripts/doctor.sh            # workstation, login and cluster check
 ## What the audit reads
 
 Every cluster call is a read (`get`, `list`) or an access review, the API behind
-`oc auth can-i`. `just access` lists each permission the audit uses and why;
-[rbac/auditor.yaml](../rbac/auditor.yaml) grants exactly those.
+`oc auth can-i`. `just access` checks each permission the audit needs and
+prints any that is missing, with the reason.
+[rbac/auditor.yaml](../rbac/auditor.yaml) grants them.
 
 The opt-in measurement (`just audit-measure`) also opens network connections
 to node and router ports. It sends no credentials and completes no handshake:
@@ -108,5 +109,6 @@ It never writes the rest anywhere. A test checks that no pull-secret content
 reaches a report.
 
 If your policy forbids reading them, set `pqc_read_machineconfigs: false`. The
-kubelet, FIPS and SSH checks (PQC-SSH-01/02/03) then report ERROR (no
-evidence) instead of a result.
+kubelet, FIPS and SSH checks (PQC-SSH-01/02/03) and PQC-OPS-03 then report
+ERROR (no evidence) instead of a result. `just access` still checks that
+permission and reports it as missing.

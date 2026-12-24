@@ -12,7 +12,7 @@
 # validated live. Disruption text reflects what was observed there. Every
 # command named here is listed in companion.yml (uses.recipes) and checked
 # against that project by tests/unit/test_companion.py and `just companion`.
-catalog_version: "2026.12.4"
+catalog_version: "2026.12.5"
 controls:
 
   - id: PQC-TLS-01
@@ -52,7 +52,8 @@ controls:
       rollback: >-
         Restore the previous profile from apiserver-before.yaml (or set
         spec.tlsSecurityProfile back). Rollback causes the same rollout and
-        reboots. If the API is unreachable, follow docs/BREAK-GLASS.md.
+        reboots. If the API is unreachable, use section 2 of break-glass.txt
+        and the recovery guide of ansible-ocp-pqc-remediate (docs/BREAK-GLASS.md).
     deadlines:
       - {date: "2030-01-02", source: "OMB M-26-15 / EO 14306", applies: "U.S. federal systems: support TLS 1.3"}
       - date: "2030-12-31"

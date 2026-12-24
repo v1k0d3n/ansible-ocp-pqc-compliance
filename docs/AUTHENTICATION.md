@@ -49,7 +49,14 @@ export K8S_AUTH_CONTEXT=<context>
 The auditor role can read rendered MachineConfigs, which contain the cluster
 pull secret. If your policy forbids that, delete the `machineconfigs` rule from
 `rbac/auditor.yaml` and set `pqc_read_machineconfigs: false`. The kubelet,
-FIPS and SSH controls then report ERROR (evidence not collected).
+FIPS and SSH controls (PQC-SSH-01/02/03) and PQC-OPS-03 then report ERROR
+(evidence not collected), and `just access` reports that one permission as
+missing.
+
+If your cluster names a ConfigMap in the Image config's
+`additionalTrustedCA`, or a proxy CA ConfigMap other than `user-ca-bundle`,
+add it to `rbac/auditor.yaml` (the file says where). `just access` does not
+check those two reads; without them that CA bundle is reported as ERROR.
 
 ## Check access before auditing
 
@@ -60,6 +67,11 @@ just can-i remediate # writes the report's TLS fixes need (still a read-only che
 ```
 
 Each missing permission is printed with the `oc auth can-i` command that checks it.
+
+- `just can-i` and `just doctor` use your `oc` login. With the `K8S_AUTH_*`
+  variables above, use `just access`.
+- The `remediate` profile is a first look only. ansible-ocp-pqc-remediate
+  needs cluster-admin and checks its own, larger list.
 
 ## AAP
 
