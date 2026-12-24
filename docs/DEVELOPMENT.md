@@ -27,13 +27,18 @@ template, run `just sample`.
 
 This project and
 [ansible-ocp-pqc-remediate](https://github.com/v1k0d3n/ansible-ocp-pqc-remediate)
-name each other's commands, docs and controls, and print the same restore
-commands. `companion.yml` in each project records that.
+name each other's commands, docs and controls, print the same restore
+commands, and say the same thing when the cluster login cannot be used.
+`companion.yml` in each project records that.
 
 - Renaming a recipe, a doc, a control, a step or a restore command: change
   `companion.yml` in both projects, in the same piece of work.
 - A fix in the control catalog that the companion implements names its step
   and command: `ansible-ocp-pqc-remediate Step 4: just tls-api-apply`.
+- Changing what is said about a login that cannot be used: change
+  `shared.login_problems` in both files. Each lists the sentence and the
+  API errors that must produce it; the tests of each project run those
+  errors through its own code.
 - `tests/unit/test_companion.py` holds this project to its own file.
 - `just companion` compares the two files. It needs the other project
   checked out next to this one (`../ansible-ocp-pqc-remediate`), or its path
