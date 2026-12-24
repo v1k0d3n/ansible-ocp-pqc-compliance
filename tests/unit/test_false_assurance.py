@@ -476,10 +476,14 @@ def test_cluster_update_in_progress_blocks_passes(catalog, platform):
     ("Could not create API client: Invalid kube-config file. No configuration found.", "No cluster login was found"),
     ("HTTPSConnectionPool(host='api.example.com', port=6443): Max retries exceeded", "did not answer"),
     ("[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate", "could not be verified"),
+    ('Failed to create object: {"kind":"Status","apiVersion":"v1","metadata":{},"status":"Failure","message":"selfsubjectreviews.authentication.k8s.io is forbidden: User \\"system:anonymous\\" cannot create resource \\"selfsubjectreviews\\" in API group \\"authentication.k8s.io\\" at the cluster scope","reason":"Forbidden","code":403}',
+     "not logged in to the cluster: the login holds no token"),
+    ('Failed to create object: {"kind":"Status","apiVersion":"v1","metadata":{},"status":"Failure","message":"the server is currently unable to handle the request","reason":"ServiceUnavailable","code":503}',
+     "cannot be used: the server is currently unable to handle the request."),
     ("something new happened.", "cannot be used: something new happened."),
     (None, "cannot be used: no response."),
 ])
 def test_login_problem_is_one_sentence_without_a_traceback(msg, expect):
     from ansible_collections.v1k0d3n.ocp_pqc.plugins.filter.pqc import pqc_login_problem
     text = pqc_login_problem({"msg": msg} if msg else None)
-    assert expect in text and "\n" not in text and "HTTPHeaderDict" not in text and len(text) < 360
+    assert expect in text and "\n" not in text and "HTTPHeaderDict" not in text and '"kind"' not in text and len(text) < 360
