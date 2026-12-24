@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.3.1
+
+Documentation corrected after a line-by-line review against the code. No
+change to what the audit reads or how it judges.
+
+- New: [docs/GUIDE.md](../../../../docs/GUIDE.md): who the project is for,
+  who does what between the audit and ansible-ocp-pqc-remediate, what to
+  expect, what it does not do.
+- README: no longer says the audit "works on OpenShift 4.x and 5.x … or
+  from Ansible Automation Platform". It is tested on 4.22; 5.x and AAP
+  have not been run. Hosted control planes are not supported.
+- docs/AAP.md: the inventory to use, list-type survey variables, where
+  risk acceptances and reports go, and that `pqc_fail_on_open` fails every
+  run today.
+- `just validate-cbom` needs `just setup-dev`: now said where the command
+  is named.
+- docs/REPORTS.md: the compare groups "New", "Still open" and "Changed"
+  described as the code sorts them.
+- docs/VERIFY.md: needs cluster-admin and creates a debug pod; targets for
+  openshift-apiserver and oauth-apiserver.
+- Licence: three files of the measurement are GPL-3.0-or-later. README and
+  galaxy.yml now say so.
+- Catalog 2026.12.5: the rollback text of the API server TLS control named
+  a recovery guide that moved to ansible-ocp-pqc-remediate.
+- CI: one result, `ci-passed`, for branch protection.
+
 ## 0.3.0
 
 Fixes now point at ansible-ocp-pqc-remediate, and the audit says whether a

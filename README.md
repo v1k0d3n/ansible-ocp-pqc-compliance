@@ -3,8 +3,12 @@
 Check whether your OpenShift cluster is ready for post-quantum cryptography,
 and get a report your security team can act on.
 
-The audit only reads from the cluster. It never changes anything. It works on
-OpenShift 4.x and 5.x, from your workstation or from Ansible Automation Platform.
+The audit only reads from the cluster. It never changes anything. It runs
+from your workstation. Tested live on OpenShift 4.22. Data for OpenShift
+5.x and playbooks for Ansible Automation Platform are included, and
+neither has been run yet.
+
+Who it is for and what to expect: [docs/GUIDE.md](docs/GUIDE.md).
 
 ## Run your first audit
 
@@ -19,7 +23,7 @@ and [`just`](https://github.com/casey/just):
 git clone https://github.com/v1k0d3n/ansible-ocp-pqc-compliance.git
 cd ansible-ocp-pqc-compliance
 
-just setup                                 # installs everything into .venv
+just setup                                 # installs everything inside this folder
 just login https://api.<cluster>:6443      # opens your browser to log in
 just access                                # confirms you can read what the audit needs
 just audit                                 # about a minute
@@ -39,8 +43,8 @@ permissions, see [docs/AUTHENTICATION.md](docs/AUTHENTICATION.md).
 | `just audit-fips` | Scores FIPS mode as required |
 | `just audit-cnsa` | Also scores CNSA 2.0 (National Security Systems) |
 | `just compare` | Shows what changed between the two newest runs: fixed, regressed, new |
-| `just score-cbom <file>` | Judges any CycloneDX CBOM, yours or a vendor's, against the dated framework profiles. No cluster needed |
-| `just validate-cbom` | Checks the newest `cbom.json` against the CycloneDX 1.7 schema |
+| `just score-cbom <file>` | Judges a CycloneDX 1.6 or 1.7 CBOM, yours or a vendor's, against the dated framework profiles. No cluster needed |
+| `just validate-cbom` | Checks the newest `cbom.json` against the CycloneDX 1.7 schema. Needs `just setup-dev` once |
 | `just verify-report` | Checks the newest run's files against their SHA-256 manifest |
 | `just doctor` | Checks your workstation, login and cluster |
 
@@ -75,7 +79,7 @@ Each run writes these files to `reports/<run>/`:
 | `findings.json`, `findings.csv` | Automation, SIEM, spreadsheets | [findings.json](docs/sample/findings.json) |
 | `cbom.json` | Cryptography bill of materials (CycloneDX 1.7): every algorithm, protocol, certificate and key found | [cbom.json](docs/sample/cbom.json) |
 | `break-glass.txt` | Commands that restore the cluster's TLS settings as they were at audit time | [break-glass.txt](docs/sample/break-glass.txt) |
-| `evidence.json` | The raw evidence behind each finding | |
+| `evidence.json` | The extracted evidence behind each finding. Raw cluster objects are never stored | |
 | `SHA256SUMS.txt` | Proving the files weren't changed later | |
 
 How to read them: [docs/REPORTS.md](docs/REPORTS.md).
@@ -125,6 +129,7 @@ report names its command there.
 
 | To | Read |
 |---|---|
+| Know who this is for, what to expect, and who does what | [docs/GUIDE.md](docs/GUIDE.md) |
 | Change settings, run without `just` | [docs/USAGE.md](docs/USAGE.md) |
 | Log in with a token or a read-only service account | [docs/AUTHENTICATION.md](docs/AUTHENTICATION.md) |
 | Run it in Ansible Automation Platform | [docs/AAP.md](docs/AAP.md) |
@@ -140,11 +145,15 @@ report names its command there.
 
 ## Status
 
-Version 0.3.0. Tested live on OpenShift 4.22 single-node and multi-node
+Version 0.3.1. Tested live on OpenShift 4.22 single-node and multi-node
 clusters, with and without the measurement. Not yet tested live on
-OpenShift 5.x, FIPS clusters or in AAP. Details:
+OpenShift 5.x, FIPS clusters or in AAP. Hosted control planes are not
+supported. Details:
 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md#what-has-been-tested).
 
 ## License
 
-Apache License 2.0.
+Apache License 2.0: see [LICENSE](LICENSE). Three files that make the
+measurement are GPL-3.0-or-later, as their headers say:
+`plugins/modules/pqc_measure.py`, `plugins/module_utils/pqc_probe.py` and
+`plugins/plugin_utils/measure.py`.

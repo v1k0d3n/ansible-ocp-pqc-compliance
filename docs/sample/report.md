@@ -8,7 +8,7 @@
 | Evidence collected | 2026-12-21T00:00:00Z |
 | Handshake measurement | not run (opt-in: just audit-measure) |
 | Assessed by | test-user |
-| Tool / catalog | ocp_pqc 0.3.0 / catalog 2026.12.4 |
+| Tool / catalog | ocp_pqc 0.3.1 / catalog 2026.12.5 |
 | Frameworks | NIST SP 800-53 Rev. 5, NIST SP 800-52 Rev. 2, NIST SP 800-131A Rev. 2, NIST IR 8547, FIPS 203, FIPS 204, FIPS 205, OMB M-26-15, RFC 8996 |
 | Run | sample |
 
@@ -436,7 +436,7 @@ oc patch apiserver cluster --type=merge -p '{"spec":{"tlsSecurityProfile":{"type
 ```
 
 - **Disruption:** Every control-plane component rolls out (minutes of API unavailability on single-node clusters). Kubelet and crio-metrics-proxy TLS settings follow the APIServer profile unless a KubeletConfig sets one, so every pool's rendered configuration changes and its nodes are drained and rebooted (observed on 4.22; the same templates exist in 5.0). Clients, load balancer health checks and integrations that only speak TLS 1.2 to the API stop working. Take an etcd backup first.
-- **Rollback:** Restore the previous profile from apiserver-before.yaml (or set spec.tlsSecurityProfile back). Rollback causes the same rollout and reboots. If the API is unreachable, follow docs/BREAK-GLASS.md.
+- **Rollback:** Restore the previous profile from apiserver-before.yaml (or set spec.tlsSecurityProfile back). Rollback causes the same rollout and reboots. If the API is unreachable, use section 2 of break-glass.txt and the recovery guide of ansible-ocp-pqc-remediate (docs/BREAK-GLASS.md).
 - **References:** NIST SP 800-53 Rev. 5 SC-8(1) (Cryptographic protection of transmitted information); NIST SP 800-53 Rev. 5 SC-13 (Cryptographic protection); NIST SP 800-53 Rev. 5 CM-6 (Configuration settings); NIST SP 800-52 Rev. 2 Section 3.1 (TLS 1.3 support required since January 1, 2024; TLS 1.2 may be disabled where not needed for interoperability (NIST does not require TLS 1.3 only)); NIST IR 8547 Section 4.1.2, Table 4 (Quantum-vulnerable key establishment deprecated after 2030, disallowed after 2035); OMB M-26-15 OMB M-26-15 (Federal systems must support TLS 1.3 by January 2, 2030)
 - **Deadlines:** 2030-01-02: U.S. federal systems: support TLS 1.3 (OMB M-26-15 / EO 14306); 2030-12-31: U.S. federal high value assets and high-impact systems (M-26-15 also prioritizes systems with highly sensitive data): PQC key establishment; not national security systems (EO 14412 Sec. 4(b)(ii), implemented by OMB M-26-15); 2035-12-31: Quantum-vulnerable key establishment disallowed under NIST standards after 2035 (NIST IR 8547)
 

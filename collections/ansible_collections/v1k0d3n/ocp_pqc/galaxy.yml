@@ -1,15 +1,19 @@
 ---
 namespace: v1k0d3n
 name: ocp_pqc
-version: 0.3.0
+version: 0.3.1
 readme: README.md
 authors:
   - ansible-ocp-pqc-compliance contributors
 description: >-
-  Audit, report and track OpenShift (4.x and 5.x) post-quantum cryptography
-  posture against NIST and related frameworks.
+  Audit, report and track OpenShift post-quantum cryptography posture
+  against NIST and related frameworks. Tested on OpenShift 4.22.
+# Apache-2.0, except the three files of the measurement (GPL-3.0-or-later):
+# plugins/modules/pqc_measure.py, plugins/module_utils/pqc_probe.py,
+# plugins/plugin_utils/measure.py.
 license:
   - Apache-2.0
+  - GPL-3.0-or-later
 tags: [openshift, kubernetes, security, compliance, pqc, tls, nist]
 dependencies:
   kubernetes.core: ">=7.0.0,<8.0.0"

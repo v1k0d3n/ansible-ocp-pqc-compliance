@@ -75,7 +75,7 @@ shared:
 # What the companion may name: it must exist here.
 provides:
   recipes: [audit, audit-measure, compare]
-  docs: []
+  docs: [docs/GUIDE.md]
   # Control ids come from this file.
   catalog: collections/ansible_collections/v1k0d3n/ocp_pqc/roles/assess/files/catalog.yml
 
@@ -91,5 +91,5 @@ uses:
     - tls-kubelet-master-apply
     - tls-api-apply
     - tls-api-break-glass
-  docs: [docs/BREAK-GLASS.md, docs/ETCD-BACKUP.md, docs/TLS.md]
+  docs: [docs/BREAK-GLASS.md, docs/ETCD-BACKUP.md, docs/GUIDE.md, docs/TLS.md]
   controls: []

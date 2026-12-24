@@ -10,7 +10,7 @@ names, hostnames, IP addresses, tokens and certificates first.
 
 ## What counts
 
-- The audit reports PASS (or "resolved") when the cluster is not compliant.
+- The audit reports PASS (or "resolved") when the control is not met.
 - A playbook changes the cluster. The audit is read-only by design.
 - Secret material (tokens, keys, secret data) ends up in a report.
 - A remediation or break-glass command in the docs that can break a cluster.

@@ -5,7 +5,7 @@ dates. It answers: is this algorithm allowed today, and when does that
 change? Results are in the report under "Framework profiles" and in
 `findings.json` (`profiles`).
 
-Profiles do not change the control findings or the score.
+Profiles do not change the control findings or their counts.
 
 ## Available profiles
 
@@ -82,7 +82,8 @@ To do the same in a pipeline with Open Policy Agent: [POLICY.md](POLICY.md).
   version. A row's "Where" lists each endpoint once.
 - Results are as of the day the evidence was collected (the CBOM's
   timestamp). To judge on another date, for example to see what 2031 looks
-  like: `just audit -e pqc_assess_at=2031-01-01T00:00:00Z`.
+  like: `just audit -e pqc_assess_at=2031-01-01T00:00:00Z`. That date also
+  applies to certificate expiry and to the expiry of risk acceptances.
 - Each row cites the section of the source document. The wording is this
   project's summary. Check the source before relying on it.
 - PCI DSS 12.3.3 checks the inventory, not the algorithms. Three parts of

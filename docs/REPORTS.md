@@ -21,8 +21,8 @@ A control's status, first match wins:
 | RISK_ACCEPTED | Any finding is RISK_ACCEPTED |
 | SATISFIED | Every finding passes or is not applicable |
 
-Readiness checks (cluster operators settled, pool labels) are shown but not
-scored.
+Readiness checks (cluster operators settled, pool labels, an SSH key on the
+control-plane nodes) are shown but not scored.
 
 report.html and report.md give every control its own section, in control
 order, whatever its status: what is checked, why, every finding, the fix and
@@ -39,8 +39,9 @@ Each finding names its evidence basis:
 | rendered MachineConfig | `kubelet.conf` and FIPS mode in the configuration a pool runs |
 | resolved from spec | Profile inheritance, used only when the operator publishes no status |
 
-A finding that used the opt-in measurement also shows `measured:` in
-Observed, with the details under `evidence.measured`.
+A finding that used the opt-in measurement says so: `measured:` in
+Observed or in its evidence, or the note "Confirmed by handshake." when the
+measurement agrees with the configuration.
 
 `evidence.json` holds the extracted values for every finding.
 
@@ -88,15 +89,16 @@ How to read it:
   A failed measurement is in `ocp-pqc:measurement-failed`.
 - `ocp-pqc:mlkem-reference-test` records what the project's own handshake
   test found on that OpenShift release. It is not a measurement of your
-  cluster. It is left out when FIPS mode is on or unknown, and when the
-  endpoint was measured.
+  cluster. With FIPS mode on or unknown it says "not assumed". It is left
+  out when the endpoint was measured.
 - An endpoint the audit could not read has no protocol and an
   `ocp-pqc:not-assessed` property with the reason.
 - It contains public material only. No private keys, key bytes, SSH key
   comments or registry names.
 - The same evidence always gives the same file, so two runs can be diffed.
 
-Check it against the official CycloneDX 1.7 schema, offline:
+Check it against the official CycloneDX 1.7 schema, offline. The validator
+is a developer tool: run `just setup-dev` once first.
 
 ```sh
 just validate-cbom            # newest run
@@ -110,8 +112,8 @@ wrote (reports, findings, evidence, POA&M, break-glass, CBOM). `just compare` ad
 `SHA256SUMS-changes-since-<run>.txt` for the change report.
 
 1. Record the manifest's own hash outside the folder. The audit prints it
-   (`SHA-256 of SHA256SUMS.txt: ...`); AAP also keeps it in the job's
-   `pqc_manifest_sha256` stat. Put it in your ticket or audit record.
+   (`SHA-256 of SHA256SUMS.txt: ...`). In AAP the playbook also sets it as
+   the job's `pqc_manifest_sha256` stat (not yet run in AAP). Put it in your ticket or audit record.
 2. Verify later:
 
    ```sh
@@ -144,9 +146,9 @@ Writes `changes-since-<run>.md` and `.json` into the newer run:
 | Resolved | Was open, now PASS |
 | Accepted | Was open, now RISK_ACCEPTED |
 | Regressed | Was closed, now open |
-| New | Not in the older run |
-| Still open | Open in both |
-| Changed | Another status change (for example FAIL to ERROR) |
+| New | Open, and not in the older run |
+| Still open | Open in both, also when the status changed (for example FAIL to ERROR) |
+| Changed | Closed in both, with a different status (for example PASS to NOT_APPLICABLE) |
 | No longer assessed | Lost coverage: not assessed now, or missing from the newer run |
 
 Use it as the record that a fix worked. Only PASS counts as resolved.

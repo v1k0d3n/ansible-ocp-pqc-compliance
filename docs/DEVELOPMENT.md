@@ -12,6 +12,9 @@ To also block your own lab's hostnames and IPs, list them one per line in
 
 ## Before you open a pull request
 
+`main` is protected. Every change goes through a pull request that passes
+CI (`ci-passed`). Nobody pushes to `main`, maintainers included.
+
 ```sh
 just tools          # once: pinned OPA into .venv/bin (just setup-dev also does this)
 just check          # secret scan, unit tests, lint, Rego policy, companion check, syntax, controls doc
@@ -79,21 +82,23 @@ change a report template, regenerate them:
 just sample
 ```
 
-The screenshots need Google Chrome or Chromium on macOS. Check that the crops
+The screenshots need Google Chrome or Chromium. Check that the crops
 still show the summary and one full finding.
 
 ## What has been tested
 
 | Check | Result |
 |---|---|
-| Unit tests | 267 pass, including regression tests for every false-PASS path three independent reviews found, probe tests against OpenSSL `s_server`, and a Python-Rego comparison on every test CBOM |
+| Unit tests | All pass, including regression tests for every false-PASS path three independent reviews found, probe tests against OpenSSL `s_server`, and a Python-Rego comparison on every test CBOM |
 | Rego policy | `opa test`: 12 pass. `opa check --strict` and `opa fmt` clean |
 | Offline end-to-end | Every report format renders for four cluster states (including a measured one), the CBOM is schema-valid, CBOM scoring and comparison work |
 | CI | On RHEL 9 (UBI 9, RHEL's own Python 3.12 and 3.14), every ansible-core release from 2.16 (AAP 2.5) to the current one: unit tests, `ansible-test sanity`, syntax check, Rego policy tests and the offline render test. Lint (ansible-lint production profile, yamllint, shellcheck) on the current release. Plain `scripts/setup.sh`, run twice, on RHEL 9 and macOS |
-| Live, OpenShift 4.22 single-node, TLS hardened (0.1.0) | All 24 evidence sources read. TLS, ML-KEM and cipher checks pass on all 10 TLS endpoints, matching live `openssl` handshakes (TLS 1.2 refused, X25519MLKEM768 negotiated). Open findings were correct: etcd encryption off, CA certificates signed with RSA. Two runs compared with no drift. No secret material in the reports |
+| Live, OpenShift 4.22 single-node, TLS hardened (0.1.0, historical) | All 24 evidence sources read. With the rules of 0.1.0 the TLS, ML-KEM and cipher checks passed on all 10 TLS endpoints, matching live `openssl` handshakes (TLS 1.2 refused, X25519MLKEM768 negotiated). Since 0.2.0 configuration alone no longer passes ML-KEM: it is MANUAL until measured. Open findings were correct: etcd encryption off, CA certificates signed with RSA. Two runs compared with no drift. No secret material in the reports |
 | Live, partial permissions | Audit run while impersonating an identity that cannot read MachineConfigPools or operator configs (read-only). 8 sources NOT READ, 33 findings ERROR with the API's 403 message, no PASS without evidence. Comparing a full run to it shows 0 resolved, 29 regressed, 10 no longer assessed |
-| Live, ML-KEM by handshake (`openssl`) | 4.22.25: kube-apiserver, oauth-server, etcd, kube-controller-manager, kube-scheduler, ingress/default, kubelet/master. Not yet: openshift-apiserver, oauth-apiserver, other IngressControllers, worker kubelets (reported MANUAL) |
+| Live, ML-KEM by handshake (`openssl`) | 4.22.25: kube-apiserver, oauth-server, etcd, kube-controller-manager, kube-scheduler, ingress/default, kubelet/master. Not yet: openshift-apiserver, oauth-apiserver, other IngressControllers (reported MANUAL). Compute-node kubelets were measured later, on the multi-node cluster below |
 | Live, `just audit-measure` (0.2.0) | 4.22.25 single-node: all 27 evidence sources read. 7 TLS endpoints measured: TLS 1.3 only, X25519MLKEM768 accepted and chosen. Spot-checked with `openssl s_client` on etcd and the API server: same groups accepted and refused. sshd measured (no post-quantum key exchange: FAIL). openshift-apiserver and oauth-apiserver (pod network) and the empty worker pool's kubelet reported MANUAL, as expected. No node address in any report. CBOM schema-valid |
 | Live, OpenShift 5.x | Not yet. 5.x profile data comes from openshift/api release-5.0 |
-| Live, OpenShift 4.22 multi-node, `just audit-measure` (0.2.3) | 3 control-plane and 2 compute nodes. Run before, with and after the four TLS 1.3 steps of ansible-ocp-pqc-remediate; 88 findings in each run. With all four steps applied: 19 TLS findings resolved, none regressed, the kubelets of both pools measured (TLS 1.3 only, X25519MLKEM768). After the four rollbacks every TLS finding matched the first run. `just compare` reported each difference. openshift-apiserver and oauth-apiserver (pod network) reported MANUAL, as expected. 0.3.0: PQC-OPS-03 passed with 3 authorized keys, the same three `just ssh-verify` of ansible-ocp-pqc-remediate listed; the score did not change |
-| AAP job templates | Not yet run in AAP |
+| Live, OpenShift 4.22 multi-node, `just audit-measure` (0.2.3) | 3 control-plane and 2 compute nodes. Run before, with and after the four TLS 1.3 steps of ansible-ocp-pqc-remediate; 88 findings in each run. With all four steps applied: 19 TLS findings resolved, none regressed, the kubelets of both pools measured (TLS 1.3 only, X25519MLKEM768). After the four rollbacks every TLS finding matched the first run. `just compare` reported each difference. openshift-apiserver and oauth-apiserver (pod network) reported MANUAL, as expected. 0.3.0: PQC-OPS-03 passed with 3 authorized keys, the same three `just ssh-verify` of ansible-ocp-pqc-remediate listed; the counts of scored findings did not change |
+| AAP job templates | Not yet run in AAP. The execution environment has not been built |
+| Workstation | All live runs were made from macOS. On RHEL 9, setup and every check run in CI |
+| Hosted control planes | Not supported: no MachineConfigPools to read |

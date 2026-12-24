@@ -56,7 +56,7 @@ access: _venv
 access-remediate: _venv
     {{ play }} access_check.yml -e pqc_access_profile=remediate
 
-# Same audit checks with plain `oc auth can-i` (no Ansible needed)
+# Same audit checks with plain `oc auth can-i` (uses your oc login, not Ansible)
 [group('cluster access')]
 can-i profile="audit": _venv
     scripts/can-i.sh "$1"
