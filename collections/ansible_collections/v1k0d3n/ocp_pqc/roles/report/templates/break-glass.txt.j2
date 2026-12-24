@@ -3,28 +3,49 @@
 # Run {{ pqc_run_id }} | OpenShift {{ (pqc_facts.cluster | default({}, true)).version | default('unknown') }} | cluster {{ (pqc_facts.cluster | default({}, true)).cluster_id | default('unknown') }}
 # Captured {{ pqc_facts.collected_at }}: the TLS configuration as it was when this audit ran.
 # Use these commands to put it back if a later change breaks the cluster.
-# See docs/BREAK-GLASS.md first. Keep this file outside the cluster.
+# Keep this file outside the cluster. The recovery guide is in the companion
+# project: https://github.com/v1k0d3n/ansible-ocp-pqc-remediate (docs/BREAK-GLASS.md).
+# A change made with that project is undone with its rollback commands first.
+
+## 0. Can you reach a control-plane node?
+
+{% set cp = (pqc_facts.pools | default([], true) | selectattr('name', 'equalto', 'master') | list | first) | default(none) %}
+{% if cp is none or cp.ssh is none %}
+# SSH: the control-plane pool could not be read in this run.
+{% else %}
+{% set usable = cp.ssh.authorized_keys | default([], true) | rejectattr('error') | list %}
+{% if usable %}
+# SSH: the control-plane nodes accept {{ usable | length }} {{ 'key' if usable | length == 1 else 'keys' }} (type, fingerprint):
+{% for key in usable %}
+#   {{ key.type }} {{ key.fingerprint }}
+{% endfor %}
+{% else %}
+# SSH: the control-plane nodes accept NO SSH key. Section 2 then needs the console of each node.
+{% endif %}
+{% endif %}
+# The audit does not log in. Prove the login before a control-plane change:
+#   ansible-ocp-pqc-remediate: just ssh-verify
 
 ## 1. API reachable (normal path)
 
 {% if api is none %}
 # APIServer could not be read in this run: no restore command recorded.
 {% elif api.tls_profile %}
-oc patch apiserver cluster --type=json -p '{{ [{"op": "add", "path": "/spec/tlsSecurityProfile", "value": api.tls_profile}] | to_json }}'
+oc patch apiserver cluster --type=json -p '{{ [{"op": "add", "path": "/spec/tlsSecurityProfile", "value": api.tls_profile}] | to_json(separators=(',', ':')) }}'
 {% else %}
 # The APIServer profile was unset (platform default).
 oc patch apiserver cluster --type=json -p '[{"op":"remove","path":"/spec/tlsSecurityProfile"}]'
 {% endif %}
 {% for ic in pqc_facts.ingresscontrollers | default([], true) %}
 {% if ic.spec_profile %}
-oc patch ingresscontroller {{ ic.name }} -n openshift-ingress-operator --type=json -p '{{ [{"op": "add", "path": "/spec/tlsSecurityProfile", "value": ic.spec_profile}] | to_json }}'
+oc patch ingresscontroller {{ ic.name }} -n openshift-ingress-operator --type=json -p '{{ [{"op": "add", "path": "/spec/tlsSecurityProfile", "value": ic.spec_profile}] | to_json(separators=(',', ':')) }}'
 {% else %}
 oc patch ingresscontroller {{ ic.name }} -n openshift-ingress-operator --type=json -p '[{"op":"remove","path":"/spec/tlsSecurityProfile"}]'
 {% endif %}
 {% endfor %}
 {% for kc in pqc_facts.kubeletconfigs | default([], true) %}
 {% if kc.profile %}
-oc patch kubeletconfig {{ kc.name }} --type=json -p '{{ [{"op": "add", "path": "/spec/tlsSecurityProfile", "value": kc.profile}] | to_json }}'
+oc patch kubeletconfig {{ kc.name }} --type=json -p '{{ [{"op": "add", "path": "/spec/tlsSecurityProfile", "value": kc.profile}] | to_json(separators=(',', ':')) }}'
 {% else %}
 # kubeletconfig {{ kc.name }} had no TLS profile:
 oc patch kubeletconfig {{ kc.name }} --type=json -p '[{"op":"remove","path":"/spec/tlsSecurityProfile"}]'
@@ -43,7 +64,7 @@ oc patch kubeletconfig {{ kc.name }} --type=json -p '[{"op":"remove","path":"/sp
 export KUBECONFIG=/etc/kubernetes/static-pod-resources/kube-apiserver-certs/secrets/node-kubeconfigs/localhost-recovery.kubeconfig
 {% if api is not none %}
 {% if api.tls_profile %}
-oc patch apiserver cluster --type=json -p '{{ [{"op": "add", "path": "/spec/tlsSecurityProfile", "value": api.tls_profile}] | to_json }}'
+oc patch apiserver cluster --type=json -p '{{ [{"op": "add", "path": "/spec/tlsSecurityProfile", "value": api.tls_profile}] | to_json(separators=(',', ':')) }}'
 {% else %}
 oc patch apiserver cluster --type=json -p '[{"op":"remove","path":"/spec/tlsSecurityProfile"}]'
 {% endif %}

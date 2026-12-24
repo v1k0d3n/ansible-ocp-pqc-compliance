@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.3.0
+
+Fixes now point at ansible-ocp-pqc-remediate, and the audit says whether a
+break-glass login is possible at all. Scores are unchanged: the new control
+is not scored.
+
+- New control PQC-OPS-03 (Readiness, not scored): the control-plane nodes
+  accept at least one SSH key. FAIL means SSH break-glass is not possible.
+  Read from the API; the audit still never logs in to a node.
+- "How to fix" for the TLS findings names the step and command of
+  ansible-ocp-pqc-remediate, for example
+  `ansible-ocp-pqc-remediate Step 4: just tls-api-apply`. The shell project
+  it replaced is no longer named. Catalog 2026.12.4.
+- `break-glass.txt`: a new section 0 lists the SSH keys the control-plane
+  nodes accept (type and fingerprint), or says there are none. Restore
+  commands for a profile that had a value are printed as compact JSON, the
+  same text ansible-ocp-pqc-remediate prints. Their effect is unchanged.
+- `docs/BREAK-GLASS.md` now explains `break-glass.txt` only. The recovery
+  guide is the one in ansible-ocp-pqc-remediate.
+- `just workflow` and `w` in the menu show the typical order of work,
+  including where the fixes are made. The menu follows that order.
+- `companion.yml` records what this project and ansible-ocp-pqc-remediate
+  must keep the same: shared `just` recipes, the four step names, the
+  restore commands, and the commands, docs and controls each names from the
+  other. Unit tests hold this project to it. `just companion` (part of
+  `just check`, required in CI) compares the two projects.
+
 ## 0.2.3
 
 Vendor CBOM scoring fixes from a second outside review. Cluster audit

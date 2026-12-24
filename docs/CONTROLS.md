@@ -1,6 +1,6 @@
 # Controls
 
-Generated from `roles/assess/files/catalog.yml` (catalog 2026.12.3) by `just controls`. Do not edit by hand.
+Generated from `roles/assess/files/catalog.yml` (catalog 2026.12.4) by `just controls`. Do not edit by hand.
 
 | Control | Title | Severity | Scored | Applies to |
 |---|---|---|---|---|
@@ -25,6 +25,7 @@ Generated from `roles/assess/files/catalog.yml` (catalog 2026.12.3) by `just con
 | [PQC-SIG-01](#pqc-sig-01) | Image signature trust roots use post-quantum keys | medium | yes | all |
 | [PQC-OPS-01](#pqc-ops-01) | Cluster operators are settled | info | no | all |
 | [PQC-OPS-02](#pqc-ops-02) | Custom MachineConfigPools carry their selector label | info | no | all |
+| [PQC-OPS-03](#pqc-ops-03) | Control-plane nodes accept an SSH key | info | no | all |
 
 ## PQC-TLS-01
 
@@ -33,7 +34,7 @@ Generated from `roles/assess/files/catalog.yml` (catalog 2026.12.3) by `just con
 - **Checks:** The minimum TLS version each control-plane component actually serves: kube-apiserver, openshift-apiserver, oauth-server, oauth-apiserver, etcd, kube-controller-manager and kube-scheduler. Evidence is the configuration each component's operator has rendered (spec.observedConfig), not the requested profile.
 - **Why it matters:** ML-KEM hybrid key exchange exists only in TLS 1.3. A component that still accepts TLS 1.2 lets any client negotiate classical key exchange (ECDHE, or RSA under Old or Custom profiles), which a cryptographically relevant quantum computer can break.
 - **Impact while open:** Traffic to the control plane (API calls, credentials, secrets returned by the API, etcd replication) negotiated over TLS 1.2 can be recorded today and decrypted later ("harvest now, decrypt later").
-- **Fix:** Set the cluster APIServer TLS profile to Modern (TLS 1.3 minimum). (ocp-pqc-upgrades Step 4)
+- **Fix:** Set the cluster APIServer TLS profile to Modern (TLS 1.3 minimum). (ansible-ocp-pqc-remediate Step 4: just tls-api-apply)
 - **Disruption:** Every control-plane component rolls out (minutes of API unavailability on single-node clusters). Kubelet and crio-metrics-proxy TLS settings follow the APIServer profile unless a KubeletConfig sets one, so every pool's rendered configuration changes and its nodes are drained and rebooted (observed on 4.22; the same templates exist in 5.0). Clients, load balancer health checks and integrations that only speak TLS 1.2 to the API stop working. Take an etcd backup first.
 - **Rollback:** Restore the previous profile from apiserver-before.yaml (or set spec.tlsSecurityProfile back). Rollback causes the same rollout and reboots. If the API is unreachable, follow docs/BREAK-GLASS.md.
 
@@ -64,7 +65,7 @@ Deadlines:
 - **Checks:** The minimum TLS version each IngressController serves, from the effective profile the ingress operator publishes in status.tlsProfile.
 - **Why it matters:** The router terminates TLS for edge and re-encrypt routes, including the web console. Accepting TLS 1.2 allows classical-only key exchange. (The OAuth login route is passthrough: its TLS ends at oauth-server, covered by PQC-TLS-01.)
 - **Impact while open:** Application and console traffic through the router negotiated over TLS 1.2 is exposed to harvest-now-decrypt-later collection.
-- **Fix:** Set the IngressController TLS profile to Modern. (ocp-pqc-upgrades Step 1)
+- **Fix:** Set the IngressController TLS profile to Modern. (ansible-ocp-pqc-remediate Step 1: just tls-ingress-apply)
 - **Disruption:** Router pods are replaced in a rolling update (one at a time with the default two replicas). Clients that cannot speak TLS 1.3 (old browsers, old Java or embedded clients) can no longer connect to routes. Passthrough routes are not affected: their TLS ends in the pod.
 - **Rollback:** Restore the previous spec.tlsSecurityProfile from ingress-before.yaml.
 
@@ -94,7 +95,7 @@ Deadlines:
 - **Checks:** tlsMinVersion in /etc/kubernetes/kubelet.conf of the rendered MachineConfig each pool is running.
 - **Why it matters:** The kubelet API (port 10250) serves logs, exec and port-forward sessions and metrics. Accepting TLS 1.2 allows classical-only key exchange.
 - **Impact while open:** Exec sessions, logs and metrics between the control plane and nodes negotiated over TLS 1.2 are exposed to harvest-now-decrypt-later collection.
-- **Fix:** Create a KubeletConfig with the Modern profile for each pool (or patch the existing KubeletConfig that already selects the pool). (ocp-pqc-upgrades Steps 2 (workers) and 3 (control plane))
+- **Fix:** Create a KubeletConfig with the Modern profile for each pool (or patch the existing KubeletConfig that already selects the pool). (ansible-ocp-pqc-remediate Steps 2 (compute) and 3 (control plane): just tls-kubelet-worker-apply, just tls-kubelet-master-apply)
 - **Disruption:** The Machine Config Operator drains and reboots every node in the pool, one at a time (maxUnavailable). PodDisruptionBudgets that allow zero disruptions stall the drain.
 - **Rollback:** Delete the KubeletConfig you created, or restore the patched one. This causes the same rolling reboot.
 
@@ -124,7 +125,7 @@ Deadlines:
 - **Checks:** Every TLS surface assessed above has a minimum of TLS 1.2 or later. This is the classical baseline, not a post-quantum requirement: a surface that still accepts TLS 1.2 passes here but is not PQC-ready. PQC needs TLS 1.3 only (PQC-TLS-01 to 03) with ML-KEM key exchange (PQC-KEX-01).
 - **Why it matters:** TLS 1.0 and 1.1 are deprecated (RFC 8996). Under NIST SP 800-52 Rev. 2 (Section 3.1), government-only servers shall not use TLS 1.0 and should not use TLS 1.1; other servers are generally discouraged from both. TLS 1.2 may be disabled on servers that support TLS 1.3, so a TLS 1.3-only surface meets this control. The Old profile enables TLS 1.0 and 1.1 (on the Ingress Controller, TLS 1.1: the operator converts 1.0 to 1.1).
 - **Impact while open:** Exposes connections to known protocol attacks (BEAST on TLS 1.0, weak MD5/SHA-1 handshake constructions) and fails common audit baselines outright.
-- **Fix:** Replace the Old (or a Custom TLS 1.0/1.1) profile. Intermediate meets this baseline; PQC needs Modern (TLS 1.3 only), which also meets it. (ocp-pqc-upgrades Steps 1-4)
+- **Fix:** Replace the Old (or a Custom TLS 1.0/1.1) profile. Intermediate meets this baseline; PQC needs Modern (TLS 1.3 only), which also meets it. (ansible-ocp-pqc-remediate Steps 1 to 4, in order: just tls-ingress-apply, just tls-kubelet-worker-apply, just tls-kubelet-master-apply, just tls-api-apply)
 - **Disruption:** Same as the matching TLS 1.3 control for the surface.
 - **Rollback:** Same as the matching TLS 1.3 control for the surface.
 
@@ -146,7 +147,7 @@ References:
 - **Checks:** The cipher suites each surface accepts. A suite is flagged if it uses 3DES, static RSA key exchange, CBC mode or HMAC-SHA1. Surfaces with a TLS 1.3 minimum pass: TLS 1.2 suites cannot be negotiated there.
 - **Why it matters:** The flags are not all NIST prohibitions. 3DES suites are not allowed by NIST SP 800-52 Rev. 2 (Section 3.3.1.1), and SP 800-131A Rev. 2 disallows 3DES encryption and PKCS#1 v1.5 RSA key transport after 2023 (Tables 1 and 5). SP 800-52 Rev. 2 still permits CBC and HMAC-SHA1 suites but prefers AEAD (GCM or CCM) suites with ephemeral key exchange; they are flagged because OpenShift's Intermediate and Modern profiles exclude them and CBC mode has a long record of padding-oracle attacks. The Old profile includes all four kinds.
 - **Impact while open:** Known attacks apply (see the vulnerability notes on each finding). Static RSA key exchange has no forward secrecy: one stolen server key decrypts all recorded sessions.
-- **Fix:** Move the surface to Intermediate (AEAD, ECDHE only) or Modern. (ocp-pqc-upgrades Steps 1-4)
+- **Fix:** Move the surface to Intermediate (AEAD, ECDHE only) or Modern. (ansible-ocp-pqc-remediate Steps 1 to 4, in order: just tls-ingress-apply, just tls-kubelet-worker-apply, just tls-kubelet-master-apply, just tls-api-apply)
 - **Disruption:** Same as the matching TLS 1.3 control for the surface.
 - **Rollback:** Same as the matching TLS 1.3 control for the surface.
 
@@ -164,7 +165,7 @@ References:
 - **Checks:** Per surface: TLS 1.3 is the minimum and the configured TLS groups (OpenShift 5.x) include an ML-KEM hybrid group. Configuration alone never passes: without the opt-in measurement (just audit-measure) a surface that could pass is MANUAL, even when the project's reference test saw this component accept X25519MLKEM768 on the same release. With the measurement, the endpoint must accept an ML-KEM hybrid group and refuse every version below TLS 1.3. If the measurement fails, or a refusal is not confirmed, the result is MANUAL. With FIPS mode on or unreadable, an unmeasured surface is MANUAL, because FIPS mode may remove the ML-KEM hybrids (see PQC-FIPS-01); a measured surface is judged by what it accepted, and the note records the FIPS state. A PASS describes key exchange only, not FIPS 140 validation. A PASS means the endpoint accepts ML-KEM, not that every connection uses it: a client that does not offer ML-KEM still gets classical key exchange, and Red Hat states that kube-apiserver's connections to etcd use classical key exchange.
 - **Why it matters:** ML-KEM (FIPS 203) hybrid key exchange protects session keys against future quantum attack while keeping classical X25519 security. It only protects connections that negotiate it.
 - **Impact while open:** Sessions that use classical key exchange only are exposed to harvest-now-decrypt-later collection for as long as the recorded data stays sensitive.
-- **Fix:** Enforce TLS 1.3 on the surface (PQC-TLS-01 to 03). On OpenShift 5.x the named profiles include X25519MLKEM768 by default; a Custom groups list (TLSGroupPreferences feature gate, Tech Preview) must keep an ML-KEM group. (ocp-pqc-upgrades Steps 1-4)
+- **Fix:** Enforce TLS 1.3 on the surface (PQC-TLS-01 to 03). On OpenShift 5.x the named profiles include X25519MLKEM768 by default; a Custom groups list (TLSGroupPreferences feature gate, Tech Preview) must keep an ML-KEM group. (ansible-ocp-pqc-remediate Steps 1 to 4, in order: just tls-ingress-apply, just tls-kubelet-worker-apply, just tls-kubelet-master-apply, just tls-api-apply)
 - **Disruption:** Same as the matching TLS 1.3 control for the surface.
 - **Rollback:** Same as the matching TLS 1.3 control for the surface.
 
@@ -209,7 +210,7 @@ References:
 - **Checks:** The APIServer spec.tlsSecurityProfile is set rather than left to the platform default.
 - **Why it matters:** An unset profile follows the platform default (Intermediate on both 4.x and 5.x today, so TLS 1.2 stays enabled). Setting a profile explicitly records intent and keeps the platform default from deciding it. Red Hat notes that a named profile's effective settings can still change between releases; only a Custom profile pins exact settings.
 - **Impact while open:** The documented baseline and the running configuration can drift apart silently.
-- **Fix:** Set the profile you intend explicitly (Modern for PQC). (ocp-pqc-upgrades Step 4)
+- **Fix:** Set the profile you intend explicitly (Modern for PQC). (ansible-ocp-pqc-remediate Step 4: just tls-api-apply)
 - **Disruption:** See PQC-TLS-01.
 - **Rollback:** See PQC-TLS-01.
 
@@ -453,7 +454,7 @@ Deadlines:
 - **Checks:** Every ClusterOperator is Available, not Degraded and not Progressing.
 - **Why it matters:** Remediation must not start on a cluster that is already changing or degraded.
 - **Impact while open:** Changes made now could be blamed for, or compound, an existing problem.
-- **Fix:** Resolve degraded operators before remediating. (ocp-pqc-upgrades preflight)
+- **Fix:** Resolve degraded operators before remediating. (ansible-ocp-pqc-remediate preflight: just tls-preflight)
 - **Disruption:** None.
 - **Rollback:** Not applicable.
 
@@ -472,7 +473,7 @@ References:
 - **Checks:** Each pool has the label pools.operator.machineconfiguration.openshift.io/<pool>.
 - **Why it matters:** A KubeletConfig selects pools by this label. The MCO sets it only on the built-in master and worker pools, so a custom pool without it is never updated by kubelet remediation.
 - **Impact while open:** Kubelet remediation would silently skip the pool.
-- **Fix:** Add the label to the pool before kubelet remediation. (ocp-pqc-upgrades preflight)
+- **Fix:** Add the label to the pool before kubelet remediation. (ansible-ocp-pqc-remediate preflight: just tls-preflight)
 - **Disruption:** None (a label on the pool object).
 - **Rollback:** oc label mcp <pool> pools.operator.machineconfiguration.openshift.io/<pool>-
 
@@ -483,6 +484,25 @@ oc label mcp <pool> pools.operator.machineconfiguration.openshift.io/<pool>=
 References:
 
 - NIST SP 800-53 Rev. 5 CM-6: Configuration settings
+
+## PQC-OPS-03
+
+**Control-plane nodes accept an SSH key** · severity info · Readiness
+
+- **Checks:** Whether the rendered MachineConfig of the control-plane pool (master) authorizes at least one SSH public key. The audit does not log in: it reads the key list from the API.
+- **Why it matters:** If the API stops answering after a control-plane change, the change is undone on a control-plane node. SSH is the way to that node. With no authorized key, SSH break-glass is not possible.
+- **Impact while open:** A control-plane change that breaks API access could only be undone from each node's console.
+- **Fix:** Add an SSH public key for the core user to the control-plane pool (MachineConfig 99-master-ssh), or confirm console access to every control-plane node. Then prove the login. (ansible-ocp-pqc-remediate: just ssh-verify)
+- **Disruption:** Changing sshAuthorizedKeys alone is applied without a node reboot by the Machine Config Operator.
+- **Rollback:** Restore the previous key list in the same MachineConfig.
+
+```sh
+oc get machineconfig 99-master-ssh -o jsonpath='{.spec.config.passwd.users[*].sshAuthorizedKeys}'
+```
+
+References:
+
+- NIST SP 800-53 Rev. 5 CP-10: System recovery and reconstitution
 
 ## Known weaknesses called out in findings
 

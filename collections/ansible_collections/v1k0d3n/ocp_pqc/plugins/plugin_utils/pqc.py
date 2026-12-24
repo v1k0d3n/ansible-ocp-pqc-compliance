@@ -1566,6 +1566,37 @@ def eval_pool_labels(ctx):
     return results
 
 
+CONTROL_PLANE_POOL = "master"
+
+
+def eval_break_glass_ssh(ctx):
+    """Can a control-plane node be reached over SSH at all? Read from the
+    API; the login itself is proven by the companion project (just
+    ssh-verify), never here."""
+    pools = ctx["facts"].get("pools")
+    if pools is None:
+        return [_r("machineconfigpools", "ERROR", note="MachineConfigPools unreadable")]
+    if not pools:
+        return [_r("machineconfigpools", "ERROR", note="no MachineConfigPools found (hosted control planes are not supported)")]
+    subject = "sshd/%s/break-glass" % CONTROL_PLANE_POOL
+    expected = "at least one authorized SSH key"
+    ev = "rendered MachineConfig (authorized keys)"
+    pool = next((p for p in pools if p["name"] == CONTROL_PLANE_POOL), None)
+    if pool is None:
+        return [_r(subject, "ERROR", note="no MachineConfigPool named %s" % CONTROL_PLANE_POOL)]
+    if pool.get("error") or pool.get("ssh") is None:
+        return [_r(subject, "ERROR", note=pool.get("error") or "rendered config not read")]
+    keys = pool["ssh"].get("authorized_keys") or []
+    usable = [k for k in keys if not k.get("error")]
+    if usable:
+        return [_r(subject, "PASS", "%d authorized" % len(usable), expected, ev,
+                   "Read from the API, not a login. Prove the login with ansible-ocp-pqc-remediate: just ssh-verify")]
+    observed = "%d authorized, none readable" % len(keys) if keys else "none authorized"
+    return [_r(subject, "FAIL", observed, expected, ev,
+               "SSH break-glass is not possible. Add a key to the 99-master-ssh MachineConfig, or confirm "
+               "console access to every control-plane node, before a control-plane change")]
+
+
 # --------------------------------------------------------------------------
 # SSH, IPsec, image signing
 # --------------------------------------------------------------------------
@@ -1821,6 +1852,7 @@ EVALUATORS = {
     "cert_expired": eval_cert_expired,
     "operators_healthy": eval_operators_healthy,
     "pool_selector_labels": eval_pool_labels,
+    "break_glass_ssh": eval_break_glass_ssh,
     "ssh_key_exchange": eval_ssh_kex,
     "ssh_key_strength": eval_ssh_key_strength,
     "ssh_post_quantum_auth": eval_ssh_pq_auth,

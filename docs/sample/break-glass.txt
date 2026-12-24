@@ -2,7 +2,16 @@
 # Run sample | OpenShift 4.22.25 | cluster 00000000-0000-0000-0000-000000000000
 # Captured 2026-12-21T00:00:00Z: the TLS configuration as it was when this audit ran.
 # Use these commands to put it back if a later change breaks the cluster.
-# See docs/BREAK-GLASS.md first. Keep this file outside the cluster.
+# Keep this file outside the cluster. The recovery guide is in the companion
+# project: https://github.com/v1k0d3n/ansible-ocp-pqc-remediate (docs/BREAK-GLASS.md).
+# A change made with that project is undone with its rollback commands first.
+
+## 0. Can you reach a control-plane node?
+
+# SSH: the control-plane nodes accept 1 key (type, fingerprint):
+#   ssh-ed25519 SHA256:jog6QUNT/+X2S+0cDsJWEftgEid8ZFeZl6MQt75cxZY
+# The audit does not log in. Prove the login before a control-plane change:
+#   ansible-ocp-pqc-remediate: just ssh-verify
 
 ## 1. API reachable (normal path)
 

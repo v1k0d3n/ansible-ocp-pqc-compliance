@@ -106,6 +106,14 @@ jobs:
           .venv/bin/yamllint -s .
           .venv/bin/ansible-lint --offline
           .venv/bin/shellcheck scripts/*.sh tests/integration/run.sh .githooks/pre-commit
+      - name: Companion project is in step
+        if: matrix.name == 'latest'
+        # The branch of the same name when there is one, otherwise main.
+        run: |
+          url=https://github.com/v1k0d3n/ansible-ocp-pqc-remediate.git
+          git clone --quiet --depth 1 --branch "${GITHUB_HEAD_REF:-main}" "$url" "$RUNNER_TEMP/companion" 2>/dev/null \
+            || git clone --quiet --depth 1 "$url" "$RUNNER_TEMP/companion"
+          .venv/bin/python scripts/check-companion.py --require "$RUNNER_TEMP/companion"
       - name: Controls doc is current
         if: matrix.name == 'latest'
         run: .venv/bin/python scripts/gen-controls-doc.py --check
