@@ -17,6 +17,8 @@ is not scored.
   nodes accept (type and fingerprint), or says there are none. Restore
   commands for a profile that had a value are printed as compact JSON, the
   same text ansible-ocp-pqc-remediate prints. Their effect is unchanged.
+- An expired or missing cluster login is now one sentence with the command
+  to log in, not the raw API error.
 - `docs/BREAK-GLASS.md` now explains `break-glass.txt` only. The recovery
   guide is the one in ansible-ocp-pqc-remediate.
 - `just workflow` and `w` in the menu show the typical order of work,

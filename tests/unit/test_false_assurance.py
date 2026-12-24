@@ -3,6 +3,7 @@
 Each test reproduces a false-assurance path found in an independent review
 (December 2026) and asserts the corrected behaviour.
 """
+import pytest
 import yaml
 
 from conftest import CERTS, by, data_url, evaluate, facts_for, forbidden, make_raw, pqc, statuses
@@ -466,3 +467,19 @@ def test_cluster_update_in_progress_blocks_passes(catalog, platform):
     for cid in ("PQC-TLS-01", "PQC-KEX-01"):
         r = by(f, cid, "kube-apiserver")[0]
         assert r["status"] == "MANUAL" and "4.23.0" in r["note"], cid
+
+
+@pytest.mark.parametrize("msg, expect", [
+    ('Failed to create object: {"kind":"Status","message":"Unauthorized","reason":"Unauthorized","code":401}',
+     "not logged in to the cluster, or the login has expired (401 Unauthorized)"),
+    ("Exception '401\nReason: Unauthorized\nHTTP response headers: HTTPHeaderDict({'Audit-Id': 'x'})", "401 Unauthorized"),
+    ("Could not create API client: Invalid kube-config file. No configuration found.", "No cluster login was found"),
+    ("HTTPSConnectionPool(host='api.example.com', port=6443): Max retries exceeded", "did not answer"),
+    ("[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate", "could not be verified"),
+    ("something new happened.", "cannot be used: something new happened."),
+    (None, "cannot be used: no response."),
+])
+def test_login_problem_is_one_sentence_without_a_traceback(msg, expect):
+    from ansible_collections.v1k0d3n.ocp_pqc.plugins.filter.pqc import pqc_login_problem
+    text = pqc_login_problem({"msg": msg} if msg else None)
+    assert expect in text and "\n" not in text and "HTTPHeaderDict" not in text and len(text) < 360

@@ -113,6 +113,24 @@ def pqc_access_line(item):
         item["verb"], res, ns, item.get("why", ""), item["verb"], res, ns)
 
 
+def pqc_login_problem(result):
+    """One sentence on why the SelfSubjectReview failed, from the registered
+    result. No traceback, no response headers. Same wording as
+    ansible-ocp-pqc-remediate (access_check_login_problem)."""
+    text = " ".join(str((result or {}).get("msg") or "no response").split())
+    low = text.lower()
+    if "401" in low or "unauthorized" in low:
+        return "You are not logged in to the cluster, or the login has expired (401 Unauthorized)."
+    if "no configuration found" in low or "invalid kube-config" in low:
+        return "No cluster login was found (no kubeconfig)."
+    if "certificate_verify_failed" in low or "certificate verify failed" in low:
+        return "The certificate of the cluster API could not be verified."
+    if any(word in low for word in ("max retries", "refused", "timed out", "timeout", "not known", "nodename nor servname",
+                                    "failed to establish", "unreachable", "no route")):
+        return "The cluster API did not answer (VPN, network or API address?)."
+    return "The cluster API cannot be used: %s." % text[:300].rstrip(".")
+
+
 def _csv_safe(text):
     """Neutralize spreadsheet formulas: a cell starting with = + - @ tab or CR
     is prefixed with ' so Excel and LibreOffice show it as text."""
@@ -143,6 +161,6 @@ class FilterModule(object):
     def filters(self):
         return {f.__name__: _wrap(f) for f in (
             pqc_build_facts, pqc_evaluate, pqc_summarize, pqc_compare, pqc_surfaces, pqc_classify_cipher,
-            pqc_access_line, pqc_csv_row, pqc_deadlines, pqc_manifest_entry, pqc_cbom,
+            pqc_access_line, pqc_login_problem, pqc_csv_row, pqc_deadlines, pqc_manifest_entry, pqc_cbom,
             pqc_profiles_evaluate, pqc_profile_problems, pqc_cbom_problems, pqc_measure_targets,
             pqc_measure_merge, pqc_measure_plan_lines, pqc_measure_result_lines)}
