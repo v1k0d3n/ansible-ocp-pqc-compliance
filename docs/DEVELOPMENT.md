@@ -15,6 +15,11 @@ To also block your own lab's hostnames and IPs, list them one per line in
 `main` is protected. Every change goes through a pull request that passes
 CI (`ci-passed`). Nobody pushes to `main`, maintainers included.
 
+Licence: a new file is Apache-2.0 and says so in its header. The files the
+README names under License are GPL-3.0-or-later. `LICENSE` and `COPYING`
+are kept twice, in the repository and in the collection folder, so the
+built collection file has them. A unit test holds all of this together.
+
 ```sh
 just tools          # once: pinned OPA into .venv/bin (just setup-dev also does this)
 just check          # secret scan, unit tests, lint, Rego policy, companion check, syntax, controls doc

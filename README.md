@@ -153,7 +153,9 @@ supported. Details:
 
 ## License
 
-Apache License 2.0: see [LICENSE](LICENSE). Three files that make the
-measurement are GPL-3.0-or-later, as their headers say:
-`plugins/modules/pqc_measure.py`, `plugins/module_utils/pqc_probe.py` and
-`plugins/plugin_utils/measure.py`.
+Apache License 2.0: see [LICENSE](LICENSE).
+
+Three files are GPL-3.0-or-later: see [COPYING](COPYING). They make the
+opt-in measurement: `plugins/modules/pqc_measure.py`,
+`plugins/module_utils/pqc_probe.py` and `plugins/plugin_utils/measure.py`.
+Every file names its licence in its header.

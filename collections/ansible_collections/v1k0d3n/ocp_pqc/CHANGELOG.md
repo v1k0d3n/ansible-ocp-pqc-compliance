@@ -20,8 +20,11 @@ change to what the audit reads or how it judges.
   described as the code sorts them.
 - docs/VERIFY.md: needs cluster-admin and creates a debug pod; targets for
   openshift-apiserver and oauth-apiserver.
-- Licence: three files of the measurement are GPL-3.0-or-later. README and
-  galaxy.yml now say so.
+- Licence: unchanged, now stated and shipped in full. Everything is
+  Apache-2.0 except three files of the measurement, which are
+  GPL-3.0-or-later. README and galaxy.yml name them, the GPL text is
+  added as `COPYING`, and both licence texts are now inside the
+  collection file.
 - Catalog 2026.12.5: the rollback text of the API server TLS control named
   a recovery guide that moved to ansible-ocp-pqc-remediate.
 - CI: one result, `ci-passed`, for branch protection.
