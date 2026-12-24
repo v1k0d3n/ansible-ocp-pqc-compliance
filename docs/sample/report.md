@@ -8,7 +8,7 @@
 | Evidence collected | 2026-12-21T00:00:00Z |
 | Handshake measurement | not run (opt-in: just audit-measure) |
 | Assessed by | test-user |
-| Tool / catalog | ocp_pqc 0.2.3 / catalog 2026.12.3 |
+| Tool / catalog | ocp_pqc 0.3.0 / catalog 2026.12.4 |
 | Frameworks | NIST SP 800-53 Rev. 5, NIST SP 800-52 Rev. 2, NIST SP 800-131A Rev. 2, NIST IR 8547, FIPS 203, FIPS 204, FIPS 205, OMB M-26-15, RFC 8996 |
 | Run | sample |
 
@@ -77,7 +77,7 @@ Status **OPEN** · Severity **low** · Category Configuration management
 | apiserver/cluster | **FAIL** | unset (platform default Intermediate) | explicit profile |  | The effective profile changes when the platform default changes on upgrade |
 
 **How to fix:** Set the profile you intend explicitly (Modern for PQC).
-Implementation: ocp-pqc-upgrades Step 4.
+Implementation: ansible-ocp-pqc-remediate Step 4: just tls-api-apply.
 
 ```sh
 oc get apiserver cluster -o jsonpath='{.spec.tlsSecurityProfile}{"\n"}'
@@ -182,7 +182,7 @@ Status **OPEN** · Severity **high** · Category Post-quantum key establishment
 - **Harvest now, decrypt later**: An adversary records encrypted traffic today and decrypts it once a cryptanalytically relevant quantum computer can break the classical key exchange (ECDHE, finite-field DH, RSA). Exposure lasts as long as the recorded data stays sensitive.
 
 **How to fix:** Enforce TLS 1.3 on the surface (PQC-TLS-01 to 03). On OpenShift 5.x the named profiles include X25519MLKEM768 by default; a Custom groups list (TLSGroupPreferences feature gate, Tech Preview) must keep an ML-KEM group.
-Implementation: ocp-pqc-upgrades Steps 1-4.
+Implementation: ansible-ocp-pqc-remediate Steps 1 to 4, in order: just tls-ingress-apply, just tls-kubelet-worker-apply, just tls-kubelet-master-apply, just tls-api-apply.
 
 ```sh
 openssl s_client -connect <host>:<port> -tls1_3 -groups X25519MLKEM768 </dev/null 2>&1 | grep 'Negotiated TLS1.3 group'
@@ -428,7 +428,7 @@ Status **OPEN** · Severity **high** · Category Data in transit
 - **Harvest now, decrypt later**: An adversary records encrypted traffic today and decrypts it once a cryptanalytically relevant quantum computer can break the classical key exchange (ECDHE, finite-field DH, RSA). Exposure lasts as long as the recorded data stays sensitive.
 
 **How to fix:** Set the cluster APIServer TLS profile to Modern (TLS 1.3 minimum).
-Implementation: ocp-pqc-upgrades Step 4.
+Implementation: ansible-ocp-pqc-remediate Step 4: just tls-api-apply.
 
 ```sh
 oc get apiserver cluster -o yaml > apiserver-before.yaml
@@ -458,7 +458,7 @@ Status **OPEN** · Severity **high** · Category Data in transit
 - **Deprecated TLS 1.0 / 1.1**: TLS 1.0 and 1.1 depend on MD5 and SHA-1 in the handshake and lack modern AEAD cipher suites. Deprecated by RFC 8996. NIST SP 800-52 Rev. 2: TLS 1.0 not allowed and TLS 1.1 discouraged for government-only servers; both generally discouraged for public-facing ones.
 
 **How to fix:** Set the IngressController TLS profile to Modern.
-Implementation: ocp-pqc-upgrades Step 1.
+Implementation: ansible-ocp-pqc-remediate Step 1: just tls-ingress-apply.
 
 ```sh
 oc get ingresscontroller <name> -n openshift-ingress-operator -o yaml > ingress-before.yaml
@@ -488,7 +488,7 @@ Status **OPEN** · Severity **high** · Category Data in transit
 - **Harvest now, decrypt later**: An adversary records encrypted traffic today and decrypts it once a cryptanalytically relevant quantum computer can break the classical key exchange (ECDHE, finite-field DH, RSA). Exposure lasts as long as the recorded data stays sensitive.
 
 **How to fix:** Create a KubeletConfig with the Modern profile for each pool (or patch the existing KubeletConfig that already selects the pool).
-Implementation: ocp-pqc-upgrades Steps 2 (workers) and 3 (control plane).
+Implementation: ansible-ocp-pqc-remediate Steps 2 (compute) and 3 (control plane): just tls-kubelet-worker-apply, just tls-kubelet-master-apply.
 
 ```sh
 oc label mcp <pool> pools.operator.machineconfiguration.openshift.io/<pool>=   # custom pools only, if missing
@@ -526,7 +526,7 @@ Status **OPEN** · Severity **critical** · Category Data in transit
 - **Deprecated TLS 1.0 / 1.1**: TLS 1.0 and 1.1 depend on MD5 and SHA-1 in the handshake and lack modern AEAD cipher suites. Deprecated by RFC 8996. NIST SP 800-52 Rev. 2: TLS 1.0 not allowed and TLS 1.1 discouraged for government-only servers; both generally discouraged for public-facing ones.
 
 **How to fix:** Replace the Old (or a Custom TLS 1.0/1.1) profile. Intermediate meets this baseline; PQC needs Modern (TLS 1.3 only), which also meets it.
-Implementation: ocp-pqc-upgrades Steps 1-4.
+Implementation: ansible-ocp-pqc-remediate Steps 1 to 4, in order: just tls-ingress-apply, just tls-kubelet-worker-apply, just tls-kubelet-master-apply, just tls-api-apply.
 
 ```sh
 oc get apiserver cluster -o jsonpath='{.spec.tlsSecurityProfile}'
@@ -570,7 +570,7 @@ Status **OPEN** · Severity **high** · Category Data in transit
 - `AES128-SHA`: CBC_PADDING_ORACLE, SHA1_MAC, STATIC_RSA_KEX
 
 **How to fix:** Move the surface to Intermediate (AEAD, ECDHE only) or Modern.
-Implementation: ocp-pqc-upgrades Steps 1-4.
+Implementation: ansible-ocp-pqc-remediate Steps 1 to 4, in order: just tls-ingress-apply, just tls-kubelet-worker-apply, just tls-kubelet-master-apply, just tls-api-apply.
 
 - **Disruption:** Same as the matching TLS 1.3 control for the surface.
 - **Rollback:** Same as the matching TLS 1.3 control for the surface.
@@ -696,6 +696,7 @@ meeting the framework.
 | PQC-OPS-01 Cluster operators are settled | clusteroperators | PASS | 2 settled |  |
 | PQC-OPS-02 Custom MachineConfigPools carry their selector label | pool/master | PASS | label present |  |
 | PQC-OPS-02 Custom MachineConfigPools carry their selector label | pool/worker | PASS | label present |  |
+| PQC-OPS-03 Control-plane nodes accept an SSH key | sshd/master/break-glass | PASS | 1 authorized | Read from the API, not a login. Prove the login with ansible-ocp-pqc-remediate: just ssh-verify |
 
 ## Cryptographic inventory
 

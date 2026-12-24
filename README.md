@@ -26,7 +26,8 @@ just audit                                 # about a minute
 just open                                  # opens the report
 ```
 
-Run `just` on its own for a menu. If `just access` reports missing
+Run `just` on its own for a menu, or `just workflow` for the typical order
+of work. If `just access` reports missing
 permissions, see [docs/AUTHENTICATION.md](docs/AUTHENTICATION.md).
 
 ## What you can do
@@ -96,19 +97,29 @@ reported as ERROR or MANUAL, never as PASS. What is and isn't covered:
 [docs/COVERAGE.md](docs/COVERAGE.md). Every check:
 [docs/CONTROLS.md](docs/CONTROLS.md).
 
-## Before you fix anything
+## Fix what the report lists
 
-1. Take an etcd backup with
-   [ansible-ocp-pqc-remediate](https://github.com/v1k0d3n/ansible-ocp-pqc-remediate):
-   `just etcd-backup`. It checks the cluster first and copies the backup off
-   the node, verified.
-2. Keep `break-glass.txt` from your latest run somewhere off the cluster.
-3. Read the finding's disruption and rollback. Some fixes reboot nodes.
+This project only tells you what to fix. The changes are made with
+[ansible-ocp-pqc-remediate](https://github.com/v1k0d3n/ansible-ocp-pqc-remediate):
+etcd backup, preflight, apply, verify and rollback. Each TLS finding in the
+report names its command there.
 
-Recovery: [docs/BREAK-GLASS.md](docs/BREAK-GLASS.md). This project only tells
-you what to fix. To apply the TLS changes with prechecks and rollback, use
-[ocp-pqc-upgrades](https://github.com/v1k0d3n/ocp-pqc-upgrades) for now;
-they are moving into ansible-ocp-pqc-remediate.
+1. Keep `break-glass.txt` from your latest run somewhere off the cluster.
+2. Read the finding's disruption and rollback. Some fixes reboot nodes.
+3. In ansible-ocp-pqc-remediate, in this order:
+
+   ```sh
+   just etcd-backup              # back up first
+   just tls-preflight            # which steps can run, and why not
+   just ssh-verify               # the way back in if the API stops answering
+   just tls-ingress-apply        # then tls-kubelet-worker-apply,
+                                 # tls-kubelet-master-apply, tls-api-apply
+   ```
+
+4. Back here: `just audit`, then `just compare`.
+
+`just workflow` prints this order. Recovery when a change goes wrong:
+[docs/BREAK-GLASS.md](docs/BREAK-GLASS.md).
 
 ## Docs
 
@@ -124,14 +135,14 @@ they are moving into ansible-ocp-pqc-remediate.
 | Gate a pipeline on a CBOM with OPA (Rego) | [docs/POLICY.md](docs/POLICY.md) |
 | Measure what endpoints actually accept (opt-in) | [docs/MEASURE.md](docs/MEASURE.md) |
 | Confirm a result with `openssl` on a node | [docs/VERIFY.md](docs/VERIFY.md) |
-| Recover from a change that went wrong | [docs/BREAK-GLASS.md](docs/BREAK-GLASS.md) |
+| Use `break-glass.txt`, and find the recovery guide | [docs/BREAK-GLASS.md](docs/BREAK-GLASS.md) |
 | Contribute, run the tests | [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) |
 
 ## Status
 
-Version 0.2.3. Tested live on an OpenShift 4.22 single-node cluster, with and
-without the measurement. Not yet tested live on OpenShift 5.x, multi-node
-clusters, FIPS clusters or in AAP. Details:
+Version 0.3.0. Tested live on OpenShift 4.22 single-node and multi-node
+clusters, with and without the measurement. Not yet tested live on
+OpenShift 5.x, FIPS clusters or in AAP. Details:
 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md#what-has-been-tested).
 
 ## License

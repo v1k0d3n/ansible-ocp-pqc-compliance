@@ -14,12 +14,17 @@ play := venv / "ansible-playbook"
 # Interactive menu (plain list when not on a terminal)
 [private]
 default:
-    @if [[ -t 0 && -t 1 ]]; then scripts/menu.sh; else just --list; fi
+    @if [[ -t 0 && -t 1 ]]; then scripts/menu.sh; else scripts/menu.sh --workflow; echo; just --list; fi
 
 # Interactive menu
 [group('start here')]
 menu:
     @scripts/menu.sh
+
+# Show the typical order of work, from setup to compare
+[group('start here')]
+workflow:
+    @scripts/menu.sh --workflow
 
 # Create or update .venv and install pinned dependencies (never touches system Python)
 [group('start here')]
@@ -161,9 +166,14 @@ policy-test: _venv
 policy-data: _venv
     {{ venv }}/python scripts/gen-policy-data.py
 
+# Check this project against its companion, ansible-ocp-pqc-remediate (default: ../ansible-ocp-pqc-remediate)
+[group('develop')]
+companion *args: _venv
+    {{ venv }}/python scripts/check-companion.py "$@"
+
 # The fast CI checks (CI also runs sanity, the render test and the sample check)
 [group('develop')]
-check: public-safe test lint policy-test
+check: public-safe test lint policy-test companion
     {{ venv }}/python scripts/gen-controls-doc.py --check
     {{ play }} --syntax-check access_check.yml audit.yml compare.yml score_cbom.yml tools.yml
 

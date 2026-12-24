@@ -7,9 +7,12 @@
 #   scored      false = shown in reports, not counted as a compliance finding
 #   references  framework ids are defined in frameworks.yml
 #
-# Remediation "step" names the ocp-pqc-upgrades step that implements the
-# change, validated live. Disruption text reflects what was observed there.
-catalog_version: "2026.12.3"
+# Remediation "step" names what implements the change in the companion
+# project, ansible-ocp-pqc-remediate: its step number and its just command,
+# validated live. Disruption text reflects what was observed there. Every
+# command named here is listed in companion.yml (uses.recipes) and checked
+# against that project by tests/unit/test_companion.py and `just companion`.
+catalog_version: "2026.12.4"
 controls:
 
   - id: PQC-TLS-01
@@ -34,7 +37,7 @@ controls:
       and decrypted later ("harvest now, decrypt later").
     remediation:
       summary: Set the cluster APIServer TLS profile to Modern (TLS 1.3 minimum).
-      step: ocp-pqc-upgrades Step 4
+      step: "ansible-ocp-pqc-remediate Step 4: just tls-api-apply"
       commands:
         - "oc get apiserver cluster -o yaml > apiserver-before.yaml"
         - "oc patch apiserver cluster --type=merge -p '{\"spec\":{\"tlsSecurityProfile\":{\"type\":\"Modern\",\"modern\":{}}}}'"
@@ -84,7 +87,7 @@ controls:
       TLS 1.2 is exposed to harvest-now-decrypt-later collection.
     remediation:
       summary: Set the IngressController TLS profile to Modern.
-      step: ocp-pqc-upgrades Step 1
+      step: "ansible-ocp-pqc-remediate Step 1: just tls-ingress-apply"
       commands:
         - "oc get ingresscontroller <name> -n openshift-ingress-operator -o yaml > ingress-before.yaml"
         - "oc patch ingresscontroller <name> -n openshift-ingress-operator --type=merge -p '{\"spec\":{\"tlsSecurityProfile\":{\"type\":\"Modern\",\"modern\":{}}}}'"
@@ -128,7 +131,7 @@ controls:
       summary: >-
         Create a KubeletConfig with the Modern profile for each pool (or patch
         the existing KubeletConfig that already selects the pool).
-      step: ocp-pqc-upgrades Steps 2 (workers) and 3 (control plane)
+      step: "ansible-ocp-pqc-remediate Steps 2 (compute) and 3 (control plane): just tls-kubelet-worker-apply, just tls-kubelet-master-apply"
       commands:
         - "oc label mcp <pool> pools.operator.machineconfiguration.openshift.io/<pool>=   # custom pools only, if missing"
         - "oc apply -f kubeletconfig-<pool>.yaml   # spec.tlsSecurityProfile: {type: Modern, modern: {}}"
@@ -179,7 +182,7 @@ controls:
       summary: >-
         Replace the Old (or a Custom TLS 1.0/1.1) profile. Intermediate meets this
         baseline; PQC needs Modern (TLS 1.3 only), which also meets it.
-      step: ocp-pqc-upgrades Steps 1-4
+      step: "ansible-ocp-pqc-remediate Steps 1 to 4, in order: just tls-ingress-apply, just tls-kubelet-worker-apply, just tls-kubelet-master-apply, just tls-api-apply"
       commands:
         - "oc get apiserver cluster -o jsonpath='{.spec.tlsSecurityProfile}'"
       disruption: Same as the matching TLS 1.3 control for the surface.
@@ -214,7 +217,7 @@ controls:
       all recorded sessions.
     remediation:
       summary: Move the surface to Intermediate (AEAD, ECDHE only) or Modern.
-      step: ocp-pqc-upgrades Steps 1-4
+      step: "ansible-ocp-pqc-remediate Steps 1 to 4, in order: just tls-ingress-apply, just tls-kubelet-worker-apply, just tls-kubelet-master-apply, just tls-api-apply"
       commands: []
       disruption: Same as the matching TLS 1.3 control for the surface.
       rollback: Same as the matching TLS 1.3 control for the surface.
@@ -259,7 +262,7 @@ controls:
         named profiles include X25519MLKEM768 by default; a Custom groups list
         (TLSGroupPreferences feature gate, Tech Preview) must keep an ML-KEM
         group.
-      step: ocp-pqc-upgrades Steps 1-4
+      step: "ansible-ocp-pqc-remediate Steps 1 to 4, in order: just tls-ingress-apply, just tls-kubelet-worker-apply, just tls-kubelet-master-apply, just tls-api-apply"
       commands:
         - "openssl s_client -connect <host>:<port> -tls1_3 -groups X25519MLKEM768 </dev/null 2>&1 | grep 'Negotiated TLS1.3 group'"
       disruption: Same as the matching TLS 1.3 control for the surface.
@@ -333,7 +336,7 @@ controls:
     impact: The documented baseline and the running configuration can drift apart silently.
     remediation:
       summary: Set the profile you intend explicitly (Modern for PQC).
-      step: ocp-pqc-upgrades Step 4
+      step: "ansible-ocp-pqc-remediate Step 4: just tls-api-apply"
       commands:
         - "oc get apiserver cluster -o jsonpath='{.spec.tlsSecurityProfile}{\"\\n\"}'"
       disruption: See PQC-TLS-01.
@@ -734,7 +737,7 @@ controls:
     impact: Changes made now could be blamed for, or compound, an existing problem.
     remediation:
       summary: Resolve degraded operators before remediating.
-      step: ocp-pqc-upgrades preflight
+      step: "ansible-ocp-pqc-remediate preflight: just tls-preflight"
       commands:
         - "oc get clusteroperators"
       disruption: None.
@@ -756,10 +759,42 @@ controls:
     impact: Kubelet remediation would silently skip the pool.
     remediation:
       summary: Add the label to the pool before kubelet remediation.
-      step: ocp-pqc-upgrades preflight
+      step: "ansible-ocp-pqc-remediate preflight: just tls-preflight"
       commands:
         - "oc label mcp <pool> pools.operator.machineconfiguration.openshift.io/<pool>="
       disruption: None (a label on the pool object).
       rollback: "oc label mcp <pool> pools.operator.machineconfiguration.openshift.io/<pool>-"
     references:
       - {framework: nist_800_53, ref: CM-6, note: Configuration settings}
+
+  - id: PQC-OPS-03
+    title: Control-plane nodes accept an SSH key
+    category: Readiness
+    severity: info
+    scored: false
+    evaluator: break_glass_ssh
+    checks: >-
+      Whether the rendered MachineConfig of the control-plane pool (master)
+      authorizes at least one SSH public key. The audit does not log in: it
+      reads the key list from the API.
+    rationale: >-
+      If the API stops answering after a control-plane change, the change is
+      undone on a control-plane node. SSH is the way to that node. With no
+      authorized key, SSH break-glass is not possible.
+    impact: >-
+      A control-plane change that breaks API access could only be undone
+      from each node's console.
+    remediation:
+      summary: >-
+        Add an SSH public key for the core user to the control-plane pool
+        (MachineConfig 99-master-ssh), or confirm console access to every
+        control-plane node. Then prove the login.
+      step: "ansible-ocp-pqc-remediate: just ssh-verify"
+      commands:
+        - "oc get machineconfig 99-master-ssh -o jsonpath='{.spec.config.passwd.users[*].sshAuthorizedKeys}'"
+      disruption: >-
+        Changing sshAuthorizedKeys alone is applied without a node reboot by
+        the Machine Config Operator.
+      rollback: Restore the previous key list in the same MachineConfig.
+    references:
+      - {framework: nist_800_53, ref: CP-10, note: System recovery and reconstitution}

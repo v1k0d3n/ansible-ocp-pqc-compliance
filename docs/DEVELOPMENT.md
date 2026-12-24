@@ -14,7 +14,7 @@ To also block your own lab's hostnames and IPs, list them one per line in
 
 ```sh
 just tools          # once: pinned OPA into .venv/bin (just setup-dev also does this)
-just check          # secret scan, unit tests, lint, Rego policy, syntax, controls doc
+just check          # secret scan, unit tests, lint, Rego policy, companion check, syntax, controls doc
 tests/integration/run.sh                # renders every report format offline
 just sanity         # ansible-test sanity (slow)
 ```
@@ -22,6 +22,24 @@ just sanity         # ansible-test sanity (slow)
 CI also runs the render test, `ansible-test sanity` and a check that
 `docs/sample/` is current. After you change a profile, run `just policy-data`. After you change a report
 template, run `just sample`.
+
+## Companion project
+
+This project and
+[ansible-ocp-pqc-remediate](https://github.com/v1k0d3n/ansible-ocp-pqc-remediate)
+name each other's commands, docs and controls, and print the same restore
+commands. `companion.yml` in each project records that.
+
+- Renaming a recipe, a doc, a control, a step or a restore command: change
+  `companion.yml` in both projects, in the same piece of work.
+- A fix in the control catalog that the companion implements names its step
+  and command: `ansible-ocp-pqc-remediate Step 4: just tls-api-apply`.
+- `tests/unit/test_companion.py` holds this project to its own file.
+- `just companion` compares the two files. It needs the other project
+  checked out next to this one (`../ansible-ocp-pqc-remediate`), or its path
+  as an argument. Without it the check says "skipped". CI clones the
+  companion and requires the check.
+- `scripts/check-companion.py` is the same file in both projects.
 
 Shell scripts must work in bash 3.2 (macOS default) and bash 5. Run them in
 both before you push.
@@ -63,7 +81,7 @@ still show the summary and one full finding.
 
 | Check | Result |
 |---|---|
-| Unit tests | 250 pass, including regression tests for every false-PASS path three independent reviews found, probe tests against OpenSSL `s_server`, and a Python-Rego comparison on every test CBOM |
+| Unit tests | 267 pass, including regression tests for every false-PASS path three independent reviews found, probe tests against OpenSSL `s_server`, and a Python-Rego comparison on every test CBOM |
 | Rego policy | `opa test`: 12 pass. `opa check --strict` and `opa fmt` clean |
 | Offline end-to-end | Every report format renders for four cluster states (including a measured one), the CBOM is schema-valid, CBOM scoring and comparison work |
 | CI | On RHEL 9 (UBI 9, RHEL's own Python 3.12 and 3.14), every ansible-core release from 2.16 (AAP 2.5) to the current one: unit tests, `ansible-test sanity`, syntax check, Rego policy tests and the offline render test. Lint (ansible-lint production profile, yamllint, shellcheck) on the current release. Plain `scripts/setup.sh`, run twice, on RHEL 9 and macOS |
@@ -72,5 +90,5 @@ still show the summary and one full finding.
 | Live, ML-KEM by handshake (`openssl`) | 4.22.25: kube-apiserver, oauth-server, etcd, kube-controller-manager, kube-scheduler, ingress/default, kubelet/master. Not yet: openshift-apiserver, oauth-apiserver, other IngressControllers, worker kubelets (reported MANUAL) |
 | Live, `just audit-measure` (0.2.0) | 4.22.25 single-node: all 27 evidence sources read. 7 TLS endpoints measured: TLS 1.3 only, X25519MLKEM768 accepted and chosen. Spot-checked with `openssl s_client` on etcd and the API server: same groups accepted and refused. sshd measured (no post-quantum key exchange: FAIL). openshift-apiserver and oauth-apiserver (pod network) and the empty worker pool's kubelet reported MANUAL, as expected. No node address in any report. CBOM schema-valid |
 | Live, OpenShift 5.x | Not yet. 5.x profile data comes from openshift/api release-5.0 |
-| Live, multi-node | Not yet |
+| Live, OpenShift 4.22 multi-node, `just audit-measure` (0.2.3) | 3 control-plane and 2 compute nodes. Run before, with and after the four TLS 1.3 steps of ansible-ocp-pqc-remediate; 88 findings in each run. With all four steps applied: 19 TLS findings resolved, none regressed, the kubelets of both pools measured (TLS 1.3 only, X25519MLKEM768). After the four rollbacks every TLS finding matched the first run. `just compare` reported each difference. openshift-apiserver and oauth-apiserver (pod network) reported MANUAL, as expected. 0.3.0: PQC-OPS-03 passed with 3 authorized keys, the same three `just ssh-verify` of ansible-ocp-pqc-remediate listed; the score did not change |
 | AAP job templates | Not yet run in AAP |

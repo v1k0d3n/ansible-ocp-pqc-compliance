@@ -1,6 +1,6 @@
 {
   "assessed_by": "test-user",
-  "catalog_version": "2026.12.3",
+  "catalog_version": "2026.12.4",
   "cluster": {
     "channel": "stable-x",
     "cluster_id": "00000000-0000-0000-0000-000000000000",
@@ -1176,6 +1176,21 @@
       "status": "PASS",
       "subject": "pool/worker",
       "title": "Custom MachineConfigPools carry their selector label",
+      "vulnerabilities": []
+    },
+    {
+      "category": "Readiness",
+      "control_id": "PQC-OPS-03",
+      "evidence": "rendered MachineConfig (authorized keys)",
+      "expected": "at least one authorized SSH key",
+      "id": "PQC-OPS-03:sshd/master/break-glass",
+      "note": "Read from the API, not a login. Prove the login with ansible-ocp-pqc-remediate: just ssh-verify",
+      "observed": "1 authorized",
+      "scored": false,
+      "severity": "info",
+      "status": "PASS",
+      "subject": "sshd/master/break-glass",
+      "title": "Control-plane nodes accept an SSH key",
       "vulnerabilities": []
     },
     {
@@ -5654,5 +5669,5 @@
     "open_total": 36,
     "unscored_open": []
   },
-  "tool_version": "0.2.3"
+  "tool_version": "0.3.0"
 }

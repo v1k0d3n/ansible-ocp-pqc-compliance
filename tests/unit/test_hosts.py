@@ -207,3 +207,49 @@ def test_unreadable_configured_bundle_is_error(catalog, platform):
 
 def test_data_url_helper_is_used(catalog):  # keeps the import honest for linters
     assert data_url("x").startswith("data:")
+
+
+# --- break-glass readiness (PQC-OPS-03) --------------------------------------
+
+def test_break_glass_passes_when_the_control_plane_pool_accepts_a_key(catalog, platform):
+    r = by(evaluate(make_raw(), catalog, platform), "PQC-OPS-03")
+    assert [(x["subject"], x["status"], x["observed"]) for x in r] == [("sshd/master/break-glass", "PASS", "1 authorized")]
+    assert "not a login" in r[0]["note"] and "just ssh-verify" in r[0]["note"]
+
+
+def test_break_glass_fails_when_the_control_plane_pool_accepts_no_key(catalog, platform):
+    r = by(evaluate(make_raw(ssh_keys=[]), catalog, platform), "PQC-OPS-03")[0]
+    assert (r["status"], r["observed"]) == ("FAIL", "none authorized")
+    assert "SSH break-glass is not possible" in r["note"]
+
+
+def test_break_glass_does_not_count_a_key_it_cannot_read(catalog, platform):
+    r = by(evaluate(make_raw(ssh_keys=["ssh-rsa !!!notbase64"]), catalog, platform), "PQC-OPS-03")[0]
+    assert (r["status"], r["observed"]) == ("FAIL", "1 authorized, none readable")
+
+
+def test_break_glass_looks_at_the_control_plane_pool_only(catalog, platform):
+    from conftest import rendered_mc
+    raw = make_raw()
+    raw["rendered_mc:rendered-worker-1"] = ok(rendered_mc("rendered-worker-1", ssh_keys=[]))
+    assert by(evaluate(raw, catalog, platform), "PQC-OPS-03")[0]["status"] == "PASS"
+    raw = make_raw(ssh_keys=[])
+    raw["rendered_mc:rendered-worker-1"] = ok(rendered_mc("rendered-worker-1"))
+    assert by(evaluate(raw, catalog, platform), "PQC-OPS-03")[0]["status"] == "FAIL"
+
+
+def test_break_glass_unread_is_an_error_never_a_pass_or_a_fail(catalog, platform):
+    raw = make_raw()
+    raw["machineconfigpools"] = forbidden()
+    assert statuses(evaluate(raw, catalog, platform), "PQC-OPS-03") == {"machineconfigpools": "ERROR"}
+    raw = make_raw()
+    raw["rendered_mc:rendered-master-1"] = forbidden()
+    assert set(statuses(evaluate(raw, catalog, platform), "PQC-OPS-03").values()) == {"ERROR"}
+    assert set(statuses(evaluate(make_raw(pools=("worker",)), catalog, platform), "PQC-OPS-03").values()) == {"ERROR"}
+    assert set(statuses(evaluate(make_raw(pools=()), catalog, platform), "PQC-OPS-03").values()) == {"ERROR"}
+
+
+def test_break_glass_is_not_scored(catalog, platform):
+    control = next(c for c in catalog["controls"] if c["id"] == "PQC-OPS-03")
+    assert control["scored"] is False and control["category"] == "Readiness"
+    assert "PQC-OPS-03" not in pqc.summarize(evaluate(make_raw(ssh_keys=[]), catalog, platform))["controls"]

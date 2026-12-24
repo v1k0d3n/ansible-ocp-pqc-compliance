@@ -1,84 +1,63 @@
-# Break-glass recovery
+# Break-glass: the restore point
 
-Use this when a TLS change made from a report's remediation breaks access to
-the cluster. The audit itself changes nothing. If you applied the change with
-[ocp-pqc-upgrades](https://github.com/v1k0d3n/ocp-pqc-upgrades), use its
-rollback first.
+The audit changes nothing, so it has nothing to recover from. Changes are
+made with
+[ansible-ocp-pqc-remediate](https://github.com/v1k0d3n/ansible-ocp-pqc-remediate),
+and the recovery guide lives there:
+[docs/BREAK-GLASS.md](https://github.com/v1k0d3n/ansible-ocp-pqc-remediate/blob/main/docs/BREAK-GLASS.md).
 
-## Before you change anything
+What the audit gives you for a recovery:
 
-1. Run the audit: `just audit`. Keep `reports/<run>/break-glass.txt` outside
-   the cluster. It holds the exact commands that restore the APIServer,
-   IngressController and KubeletConfig TLS settings as they were at audit time.
-2. Take an etcd backup from one control-plane node only, and copy it off
-   the node. With
-   [ansible-ocp-pqc-remediate](https://github.com/v1k0d3n/ansible-ocp-pqc-remediate)
-   (checks first, SHA-256-verified copy, restore steps in its
-   docs/ETCD-BACKUP.md):
+## `break-glass.txt`
 
-   ```sh
-   just etcd-backup
-   ```
+Every run writes `reports/<run>/break-glass.txt`: the commands that put the
+APIServer, IngressController and KubeletConfig TLS settings back as they
+were when that audit ran.
 
-   By hand:
+1. Run the audit before you change anything: `just audit`.
+2. Copy `break-glass.txt` somewhere outside the cluster.
+3. A change made with ansible-ocp-pqc-remediate is undone with its rollback
+   commands. Use `break-glass.txt` for a change made by hand, or when no
+   backup of that change exists.
 
-   ```sh
-   oc debug --as-root node/<control-plane-node>
-   chroot /host
-   # With a cluster-wide proxy, first export NO_PROXY, HTTP_PROXY and HTTPS_PROXY.
-   /usr/local/bin/cluster-backup.sh /home/core/assets/backup
-   ```
+| Section | Use it when |
+|---|---|
+| 0 | Before a change: does a control-plane node accept an SSH key at all |
+| 1 | The API answers: restore through the API |
+| 2 | The API does not answer from outside: restore on a control-plane node |
 
-   The backup contains every cluster secret. Store it securely, never in a repository.
+## Can you get back in
 
-3. Keep the installer's `auth/kubeconfig` (certificate login, no OAuth needed).
-4. Confirm SSH or console access to every control-plane node. With
-   [ansible-ocp-pqc-remediate](https://github.com/v1k0d3n/ansible-ocp-pqc-remediate):
+- PQC-OPS-03 in the report: whether the control-plane nodes accept an SSH
+  key. With none, SSH break-glass is not possible.
+- The audit never logs in to a node. It reads the authorized keys from the
+  API (PQC-SSH-02, PQC-SSH-03, PQC-OPS-03). `just audit-measure` also reads
+  what sshd offers on port 22, without logging in.
+- Neither proves that you hold a key the nodes accept. Only a login does.
+  In ansible-ocp-pqc-remediate:
 
-   ```sh
-   just ssh-verify
-   ```
+  ```sh
+  just ssh-verify
+  ```
 
-   SSH is the failsafe, not the normal way to a node. For everyday work use
-   `oc`, for example `oc debug node/<node>`. Red Hat's Support guide says
-   "Accessing cluster nodes by using SSH is not recommended", and keeps SSH
-   for when the API or the kubelet does not answer (OpenShift Container
-   Platform 4.22, Support, Troubleshooting, "Verifying node health":
-   [documentation](https://docs.redhat.com/en/documentation/openshift_container_platform/)).
+## Before a change, in ansible-ocp-pqc-remediate
 
-   The audit never logs in to a node. It reads the authorized SSH keys from
-   the API (PQC-SSH-02, PQC-SSH-03). `just audit-measure` also reads what
-   sshd offers on port 22, without logging in. Neither proves that you hold
-   a key the nodes accept: only a login does, and `just ssh-verify` is that
-   login.
+```sh
+just etcd-backup      # checks first, copies the backup off the node, verified
+just tls-preflight    # which steps can run, and why not
+just ssh-verify       # the way back in if the API stops answering
+```
 
-## Symptom: `oc` cannot reach the API after an APIServer change
+Backup and restore:
+[docs/ETCD-BACKUP.md](https://github.com/v1k0d3n/ansible-ocp-pqc-remediate/blob/main/docs/ETCD-BACKUP.md).
+The TLS steps:
+[docs/TLS.md](https://github.com/v1k0d3n/ansible-ocp-pqc-remediate/blob/main/docs/TLS.md).
 
-1. **Wait 10 minutes.** The API server restarts during the rollout. On a
-   single-node cluster it is unavailable for minutes at a time.
-2. Try the installer kubeconfig: `oc --kubeconfig <install-dir>/auth/kubeconfig get co`.
-   If it works, run section 1 of `break-glass.txt`.
-3. If your client cannot do TLS 1.3 (a very old `oc` or `kubectl` build, or
-   an OpenSSL-based tool on RHEL 7), use a current `oc`.
-4. If nothing outside the cluster reaches the API, run section 2 of
-   `break-glass.txt` on a control-plane node (it uses the node's
-   `localhost-recovery.kubeconfig`).
-5. If `localhost-recovery.kubeconfig` also fails, the kube-apiserver is not
-   running on that node. Do not edit static pod manifests. Open a Red Hat
-   support case (severity 1 for production) and reference your etcd backup.
+## After a recovery
 
-## Symptom: a node does not return after a kubelet change
+```sh
+just audit
+just compare
+```
 
-1. `oc get mcp` and `oc get nodes`. The Machine Config Operator updates one
-   node at a time and stops at a failed node; the others keep running.
-2. Restore or delete the KubeletConfig (section 1 of `break-glass.txt`).
-3. If the node stays `NotReady`, open a Red Hat support case.
-
-## Symptom: routes fail after an IngressController change
-
-The API is not affected. Run the IngressController line from section 1 of
-`break-glass.txt`.
-
-## After recovery
-
-Run `just audit` and `just compare` to record the state you returned to.
+That records the state you returned to.

@@ -41,7 +41,7 @@ dt { color: var(--muted); } dd { margin: 0; }
 <h1>OpenShift post-quantum cryptography posture</h1>
 <p class="muted">OpenShift 4.22.25 · cluster 00000000-0000-0000-0000-000000000000 · evidence collected 2026-12-21T00:00:00Z · handshakes not measured (opt-in) by test-user · run sample</p>
 <p class="note">Evidence mapped to controls, not a compliance determination: the assessor decides. Every check is read-only.
-Tool ocp_pqc 0.2.3, catalog 2026.12.3.</p>
+Tool ocp_pqc 0.3.0, catalog 2026.12.4.</p>
 
 <div class="tiles">
   <div class="tile"><span class="st FAIL">FAIL</span><b>30</b></div>
@@ -119,7 +119,7 @@ medium <b>8</b>, low <b>2</b>.</p>
 <td class="small"></td><td class="small">The effective profile changes when the platform default changes on upgrade</td></tr>
 </tbody></table>
 <dl>
-<dt>How to fix</dt><dd>Set the profile you intend explicitly (Modern for PQC). <span class="muted">(ocp-pqc-upgrades Step 4)</span></dd>
+<dt>How to fix</dt><dd>Set the profile you intend explicitly (Modern for PQC). <span class="muted">(ansible-ocp-pqc-remediate Step 4: just tls-api-apply)</span></dd>
 <dt>Commands</dt><dd><pre>oc get apiserver cluster -o jsonpath=&#39;{.spec.tlsSecurityProfile}{&#34;\n&#34;}&#39;
 </pre></dd><dt>Disruption</dt><dd>See PQC-TLS-01.</dd>
 <dt>Rollback</dt><dd>See PQC-TLS-01.</dd>
@@ -216,7 +216,7 @@ oc get authentication.operator.openshift.io -o=jsonpath=&#39;{range .items[0].st
 <li><b>Harvest now, decrypt later</b>: An adversary records encrypted traffic today and decrypts it once a cryptanalytically relevant quantum computer can break the classical key exchange (ECDHE, finite-field DH, RSA). Exposure lasts as long as the recorded data stays sensitive.</li>
 </ul>
 <dl>
-<dt>How to fix</dt><dd>Enforce TLS 1.3 on the surface (PQC-TLS-01 to 03). On OpenShift 5.x the named profiles include X25519MLKEM768 by default; a Custom groups list (TLSGroupPreferences feature gate, Tech Preview) must keep an ML-KEM group. <span class="muted">(ocp-pqc-upgrades Steps 1-4)</span></dd>
+<dt>How to fix</dt><dd>Enforce TLS 1.3 on the surface (PQC-TLS-01 to 03). On OpenShift 5.x the named profiles include X25519MLKEM768 by default; a Custom groups list (TLSGroupPreferences feature gate, Tech Preview) must keep an ML-KEM group. <span class="muted">(ansible-ocp-pqc-remediate Steps 1 to 4, in order: just tls-ingress-apply, just tls-kubelet-worker-apply, just tls-kubelet-master-apply, just tls-api-apply)</span></dd>
 <dt>Commands</dt><dd><pre>openssl s_client -connect &lt;host&gt;:&lt;port&gt; -tls1_3 -groups X25519MLKEM768 &lt;/dev/null 2&gt;&amp;1 | grep &#39;Negotiated TLS1.3 group&#39;
 </pre></dd><dt>Disruption</dt><dd>Same as the matching TLS 1.3 control for the surface.</dd>
 <dt>Rollback</dt><dd>Same as the matching TLS 1.3 control for the surface.</dd>
@@ -439,7 +439,7 @@ oc get authentication.operator.openshift.io -o=jsonpath=&#39;{range .items[0].st
 <li><b>Harvest now, decrypt later</b>: An adversary records encrypted traffic today and decrypts it once a cryptanalytically relevant quantum computer can break the classical key exchange (ECDHE, finite-field DH, RSA). Exposure lasts as long as the recorded data stays sensitive.</li>
 </ul>
 <dl>
-<dt>How to fix</dt><dd>Set the cluster APIServer TLS profile to Modern (TLS 1.3 minimum). <span class="muted">(ocp-pqc-upgrades Step 4)</span></dd>
+<dt>How to fix</dt><dd>Set the cluster APIServer TLS profile to Modern (TLS 1.3 minimum). <span class="muted">(ansible-ocp-pqc-remediate Step 4: just tls-api-apply)</span></dd>
 <dt>Commands</dt><dd><pre>oc get apiserver cluster -o yaml &gt; apiserver-before.yaml
 oc patch apiserver cluster --type=merge -p &#39;{&#34;spec&#34;:{&#34;tlsSecurityProfile&#34;:{&#34;type&#34;:&#34;Modern&#34;,&#34;modern&#34;:{}}}}&#39;
 </pre></dd><dt>Disruption</dt><dd>Every control-plane component rolls out (minutes of API unavailability on single-node clusters). Kubelet and crio-metrics-proxy TLS settings follow the APIServer profile unless a KubeletConfig sets one, so every pool&#39;s rendered configuration changes and its nodes are drained and rebooted (observed on 4.22; the same templates exist in 5.0). Clients, load balancer health checks and integrations that only speak TLS 1.2 to the API stop working. Take an etcd backup first.</dd>
@@ -462,7 +462,7 @@ oc patch apiserver cluster --type=merge -p &#39;{&#34;spec&#34;:{&#34;tlsSecurit
 <li><b>Deprecated TLS 1.0 / 1.1</b>: TLS 1.0 and 1.1 depend on MD5 and SHA-1 in the handshake and lack modern AEAD cipher suites. Deprecated by RFC 8996. NIST SP 800-52 Rev. 2: TLS 1.0 not allowed and TLS 1.1 discouraged for government-only servers; both generally discouraged for public-facing ones.</li>
 </ul>
 <dl>
-<dt>How to fix</dt><dd>Set the IngressController TLS profile to Modern. <span class="muted">(ocp-pqc-upgrades Step 1)</span></dd>
+<dt>How to fix</dt><dd>Set the IngressController TLS profile to Modern. <span class="muted">(ansible-ocp-pqc-remediate Step 1: just tls-ingress-apply)</span></dd>
 <dt>Commands</dt><dd><pre>oc get ingresscontroller &lt;name&gt; -n openshift-ingress-operator -o yaml &gt; ingress-before.yaml
 oc patch ingresscontroller &lt;name&gt; -n openshift-ingress-operator --type=merge -p &#39;{&#34;spec&#34;:{&#34;tlsSecurityProfile&#34;:{&#34;type&#34;:&#34;Modern&#34;,&#34;modern&#34;:{}}}}&#39;
 </pre></dd><dt>Disruption</dt><dd>Router pods are replaced in a rolling update (one at a time with the default two replicas). Clients that cannot speak TLS 1.3 (old browsers, old Java or embedded clients) can no longer connect to routes. Passthrough routes are not affected: their TLS ends in the pod.</dd>
@@ -486,7 +486,7 @@ oc patch ingresscontroller &lt;name&gt; -n openshift-ingress-operator --type=mer
 <li><b>Harvest now, decrypt later</b>: An adversary records encrypted traffic today and decrypts it once a cryptanalytically relevant quantum computer can break the classical key exchange (ECDHE, finite-field DH, RSA). Exposure lasts as long as the recorded data stays sensitive.</li>
 </ul>
 <dl>
-<dt>How to fix</dt><dd>Create a KubeletConfig with the Modern profile for each pool (or patch the existing KubeletConfig that already selects the pool). <span class="muted">(ocp-pqc-upgrades Steps 2 (workers) and 3 (control plane))</span></dd>
+<dt>How to fix</dt><dd>Create a KubeletConfig with the Modern profile for each pool (or patch the existing KubeletConfig that already selects the pool). <span class="muted">(ansible-ocp-pqc-remediate Steps 2 (compute) and 3 (control plane): just tls-kubelet-worker-apply, just tls-kubelet-master-apply)</span></dd>
 <dt>Commands</dt><dd><pre>oc label mcp &lt;pool&gt; pools.operator.machineconfiguration.openshift.io/&lt;pool&gt;=   # custom pools only, if missing
 oc apply -f kubeletconfig-&lt;pool&gt;.yaml   # spec.tlsSecurityProfile: {type: Modern, modern: {}}
 </pre></dd><dt>Disruption</dt><dd>The Machine Config Operator drains and reboots every node in the pool, one at a time (maxUnavailable). PodDisruptionBudgets that allow zero disruptions stall the drain.</dd>
@@ -526,7 +526,7 @@ oc apply -f kubeletconfig-&lt;pool&gt;.yaml   # spec.tlsSecurityProfile: {type: 
 <li><b>Deprecated TLS 1.0 / 1.1</b>: TLS 1.0 and 1.1 depend on MD5 and SHA-1 in the handshake and lack modern AEAD cipher suites. Deprecated by RFC 8996. NIST SP 800-52 Rev. 2: TLS 1.0 not allowed and TLS 1.1 discouraged for government-only servers; both generally discouraged for public-facing ones.</li>
 </ul>
 <dl>
-<dt>How to fix</dt><dd>Replace the Old (or a Custom TLS 1.0/1.1) profile. Intermediate meets this baseline; PQC needs Modern (TLS 1.3 only), which also meets it. <span class="muted">(ocp-pqc-upgrades Steps 1-4)</span></dd>
+<dt>How to fix</dt><dd>Replace the Old (or a Custom TLS 1.0/1.1) profile. Intermediate meets this baseline; PQC needs Modern (TLS 1.3 only), which also meets it. <span class="muted">(ansible-ocp-pqc-remediate Steps 1 to 4, in order: just tls-ingress-apply, just tls-kubelet-worker-apply, just tls-kubelet-master-apply, just tls-api-apply)</span></dd>
 <dt>Commands</dt><dd><pre>oc get apiserver cluster -o jsonpath=&#39;{.spec.tlsSecurityProfile}&#39;
 </pre></dd><dt>Disruption</dt><dd>Same as the matching TLS 1.3 control for the surface.</dd>
 <dt>Rollback</dt><dd>Same as the matching TLS 1.3 control for the surface.</dd>
@@ -570,7 +570,7 @@ oc apply -f kubeletconfig-&lt;pool&gt;.yaml   # spec.tlsSecurityProfile: {type: 
 <p><b>Weak suites accepted</b></p><ul>
 <li><code>DES-CBC3-SHA</code>: SWEET32, CBC_PADDING_ORACLE, SHA1_MAC, STATIC_RSA_KEX</li><li><code>AES128-SHA</code>: CBC_PADDING_ORACLE, SHA1_MAC, STATIC_RSA_KEX</li></ul>
 <dl>
-<dt>How to fix</dt><dd>Move the surface to Intermediate (AEAD, ECDHE only) or Modern. <span class="muted">(ocp-pqc-upgrades Steps 1-4)</span></dd>
+<dt>How to fix</dt><dd>Move the surface to Intermediate (AEAD, ECDHE only) or Modern. <span class="muted">(ansible-ocp-pqc-remediate Steps 1 to 4, in order: just tls-ingress-apply, just tls-kubelet-worker-apply, just tls-kubelet-master-apply, just tls-api-apply)</span></dd>
 <dt>Disruption</dt><dd>Same as the matching TLS 1.3 control for the surface.</dd>
 <dt>Rollback</dt><dd>Same as the matching TLS 1.3 control for the surface.</dd>
 <dt>References</dt><dd><ul><li><a href="https://csrc.nist.gov/pubs/sp/800/52/r2/final">NIST SP 800-52 Rev. 2</a> Section 3.3.1: Cipher suite selection</li><li><a href="https://csrc.nist.gov/pubs/sp/800/131/a/r2/final">NIST SP 800-131A Rev. 2</a> Tables 1 and 5: 3DES encryption and PKCS#1 v1.5 key transport disallowed after 2023</li><li><a href="https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final">NIST SP 800-53 Rev. 5</a> SC-8(1): Cryptographic protection of transmitted information</li><li><a href="https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final">NIST SP 800-53 Rev. 5</a> SC-13: Cryptographic protection</li></ul></dd></dl>
@@ -782,6 +782,7 @@ Binding: Coordinated roadmap of the EU Member States (NIS Cooperation Group), fo
 <tr><td>PQC-OPS-01 Cluster operators are settled</td><td>clusteroperators</td><td class="st PASS">PASS</td><td>2 settled</td><td class="small"></td></tr>
 <tr><td>PQC-OPS-02 Custom MachineConfigPools carry their selector label</td><td>pool/master</td><td class="st PASS">PASS</td><td>label present</td><td class="small"></td></tr>
 <tr><td>PQC-OPS-02 Custom MachineConfigPools carry their selector label</td><td>pool/worker</td><td class="st PASS">PASS</td><td>label present</td><td class="small"></td></tr>
+<tr><td>PQC-OPS-03 Control-plane nodes accept an SSH key</td><td>sshd/master/break-glass</td><td class="st PASS">PASS</td><td>1 authorized</td><td class="small">Read from the API, not a login. Prove the login with ansible-ocp-pqc-remediate: just ssh-verify</td></tr>
 </tbody></table>
 
 <h2>Cryptographic inventory</h2>
