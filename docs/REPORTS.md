@@ -113,7 +113,7 @@ wrote (reports, findings, evidence, POA&M, break-glass, CBOM). `just compare` ad
 
 1. Record the manifest's own hash outside the folder. The audit prints it
    (`SHA-256 of SHA256SUMS.txt: ...`). In AAP the playbook also sets it as
-   the job's `pqc_manifest_sha256` stat (not yet run in AAP). Put it in your ticket or audit record.
+   the job's `pqc_manifest_sha256` artifact. Put it in your ticket or audit record.
 2. Verify later:
 
    ```sh
@@ -131,6 +131,66 @@ process.
 
 `just compare` refuses to compare a run whose `findings.json` no longer
 matches its manifest, and warns for runs made before manifests existed.
+
+## Copy a run to S3
+
+Off by default. When on, the audit packs the run into one ZIP, uploads it
+to a bucket, and can print a download link that expires. Use it where the
+run folder does not outlive the job (AAP), or to keep evidence in one place.
+
+> **Run against the Multicloud Object Gateway (NooBaa) on OpenShift 4.22.**
+> Upload: from a workstation through the route, and from an AAP 2.7 job pod
+> through the in-cluster service. From the workstation also the link
+> download and the refusals (no keys, wrong key, wrong or missing CA,
+> existing object, missing bucket). **Not run:** AWS S3, Ceph's own
+> gateway, a full OpenShift Data Foundation install.
+
+It works with any S3 service: AWS, Ceph, NooBaa / OpenShift Data Foundation.
+Nothing on the audited cluster is touched.
+
+1. Give the job the S3 keys in its environment: `AWS_ACCESS_KEY_ID` and
+   `AWS_SECRET_ACCESS_KEY`. There is no setting for them, so they cannot
+   end up in a variable file or in the job output.
+   In AAP use an Amazon Web Services credential, not the pod
+   specification: AAP stores a job pod's environment in the job record.
+   Steps: [AAP.md](AAP.md#7-keep-the-report-upload-to-s3).
+2. Set in [config/settings.yml](../config/settings.yml), or as extra
+   variables:
+
+   | Setting | Default | Meaning |
+   |---|---|---|
+   | `pqc_publish_s3` | `false` | Upload each run |
+   | `pqc_publish_s3_bucket` | `BUCKET_NAME` from the environment | The bucket. It must exist |
+   | `pqc_publish_s3_endpoint` | empty (AWS) | Address of the S3 service, `https://...` |
+   | `pqc_publish_s3_region` | `us-east-1` | Region used to sign requests |
+   | `pqc_publish_s3_prefix` | `pqc-reports` | First part of the object name |
+   | `pqc_publish_s3_ca_file` | empty (system trust store) | CA bundle for the S3 service |
+   | `pqc_publish_s3_link_hours` | `0` (no link) | Lifetime of the download link, at most 168 |
+   | `pqc_publish_s3_link_endpoint` | the endpoint | Address people use, when it differs from the one the job uses |
+
+3. Run the audit. The output ends with where the ZIP is and its SHA-256.
+
+What to know:
+
+- The object is `<prefix>/<cluster ID>/pqc-report-<run>.zip`. It holds the
+  report files and `SHA256SUMS.txt` in a folder named after the run.
+- An object is never replaced. If the name exists, the upload fails.
+- The server certificate is always verified. There is no switch to turn
+  that off: name the CA in `pqc_publish_s3_ca_file`.
+- The upload happens before `pqc_fail_on_open` can fail the job, so a run
+  with open findings is still kept.
+- The link is a presigned URL. Anyone who has it can download the ZIP
+  until it expires. It appears in the job output: leave
+  `pqc_publish_s3_link_hours` at 0 where that output is widely readable.
+- To download and check a report, and to keep the reports private:
+  [AAP.md](AAP.md#8-collect-a-report).
+- To check a download: unzip it, then follow [Checksums](#checksums-integrity).
+  The hash of `SHA256SUMS.txt` is in the job output and, in AAP, in the
+  job's artifacts, so it is recorded outside the bucket.
+- In AAP the job also publishes `pqc_report_uri`, `pqc_report_zip_sha256`,
+  `pqc_report_url` and `pqc_report_url_expires` as artifacts.
+- The reports name the cluster, its version and its configuration. Keep
+  the bucket private.
 
 ## Comparing runs
 

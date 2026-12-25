@@ -121,7 +121,7 @@ made. `just` on its own shows a menu.
 |---|---|
 | Workstation, macOS | Tested live |
 | Workstation, RHEL 9 | Setup and every check run in CI. No live run yet |
-| Ansible Automation Platform | Playbooks and an execution environment definition are provided. Not yet run in AAP: [AAP.md](AAP.md) |
+| Ansible Automation Platform | Playbooks and an execution environment definition are provided. Run in AAP 2.7 on OpenShift: [AAP.md](AAP.md) |
 
 OpenShift versions and what has been tested live:
 [DEVELOPMENT.md](DEVELOPMENT.md#what-has-been-tested).

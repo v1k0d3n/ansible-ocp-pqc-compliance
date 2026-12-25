@@ -7,3 +7,24 @@ pqc_report_formats: [json, md, html, csv, poam, break-glass, cbom]
 # Fail the job after writing reports when scored findings are open
 # (FAIL, ERROR or MANUAL). Useful for scheduled AAP jobs and pipelines.
 pqc_fail_on_open: false
+
+# Copy each run to an S3 bucket as one ZIP (docs/REPORTS.md). Off by default.
+# Works with any S3 service: AWS, Ceph, NooBaa / OpenShift Data Foundation.
+# The keys are read from the environment (AWS_ACCESS_KEY_ID and
+# AWS_SECRET_ACCESS_KEY), never from a variable. In AAP set them with an
+# Amazon Web Services credential (docs/AAP.md). The bucket name defaults to
+# BUCKET_NAME from the environment, which an OpenShift ObjectBucketClaim sets.
+pqc_publish_s3: false
+pqc_publish_s3_bucket: "{{ lookup('ansible.builtin.env', 'BUCKET_NAME') }}"
+# Address of the S3 service (https://...). Empty: AWS.
+pqc_publish_s3_endpoint: ""
+pqc_publish_s3_region: us-east-1
+# Objects are named <prefix>/<cluster ID>/pqc-report-<run>.zip
+pqc_publish_s3_prefix: pqc-reports
+# CA bundle (PEM) for the S3 service. Empty: the system trust store.
+pqc_publish_s3_ca_file: ""
+# Print a download link that works for this many hours (at most 168).
+# 0: no link. Anyone who has the link can download the report until then.
+pqc_publish_s3_link_hours: 0
+# Address people use for the link, when it differs from the one the job uses.
+pqc_publish_s3_link_endpoint: ""

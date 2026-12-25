@@ -73,6 +73,10 @@
       - "SHA-256 of SHA256SUMS.txt: {{ pqc_sum_result.sha256 }}"
       - "Verify later: cd {{ pqc_report_dir }}/{{ pqc_run_id }} && sha256sum -c SHA256SUMS.txt   (macOS: shasum -a 256 -c SHA256SUMS.txt)"
 
+- name: Copy the run to an S3 bucket (pqc_publish_s3)
+  ansible.builtin.include_tasks: publish.yml
+  when: pqc_publish_s3 | bool
+
 - name: Fail when scored findings are open (pqc_fail_on_open)
   ansible.builtin.fail:
     msg: "{{ pqc_summary.open_total }} scored finding(s) open. Reports: {{ pqc_report_dir }}/{{ pqc_run_id }}/"
