@@ -2,12 +2,14 @@
 
 > **Run in AAP 2.7 on OpenShift 4.22** (ansible-core 2.16, a container
 > group, the stock supported execution environment): the access check, the
-> audit, the measured audit and the upload to S3.
+> audit, the measured audit, the upload to S3 (NooBaa) and the download
+> link.
 >
 > **Not run:** AAP 2.5 and 2.6, AAP on RHEL with podman execution nodes, an
 > execution environment built from this repository, surveys, schedules,
-> `compare.yml`, the reviewer Role and the download link from an AAP job.
-> The download commands were run on macOS and with RHEL 9's `curl`.
+> `compare.yml`, the reviewer Role, an S3 service other than NooBaa, and
+> the download from OpenShift Data Foundation's console page.
+> `just fetch-report` was run on macOS and in a RHEL 9 container.
 > CI runs the unit tests, the syntax check and `ansible-test sanity` on
 > every ansible-core from 2.16 up, not inside an execution environment.
 
@@ -112,15 +114,36 @@ reads (node ports 22, 2379, 6443, 10250, 10257, 10259, and the router).
 
 ## 7. Keep the report: upload to S3
 
-`pqc_publish_s3` uploads each run as one ZIP to a private bucket. All
-settings: [REPORTS.md](REPORTS.md#copy-a-run-to-s3).
+A job's files are gone when the job ends. To keep the report, the job
+uploads it as one ZIP to an S3 bucket. This is off until you turn it on.
+An audit run from a workstation does not need it: the report is already
+in `reports/<run>/`.
 
-> **Run as written**, on AAP 2.7 with the Multicloud Object Gateway: the
-> upload from a job pod, the job record checked for the keys, the
-> download, both hashes.
+Any S3 bucket works the same way. Run with NooBaa, installed on its own
+and installed by OpenShift Data Foundation 4.22. Not run with AWS S3,
+Ceph or MinIO.
 
-1. Get a bucket and its keys. Any S3 bucket works. On OpenShift with
-   OpenShift Data Foundation or the Multicloud Object Gateway, claim one:
+**The job uploads with the access key and the secret key you give it.**
+Whoever holds those two keys can upload to, read and delete from that
+bucket. Your AAP login and your OpenShift login play no part in it.
+
+### What you need
+
+Ask whoever runs the S3 service for these:
+
+| | |
+|---|---|
+| S3 address | `https://...` |
+| Bucket name | The bucket must exist |
+| Access key | With NooBaa and AWS: 20 characters |
+| Secret key | With NooBaa and AWS: 40 characters |
+| CA certificate | Only when the S3 address has a certificate from a private CA |
+
+### With NooBaa: claim a bucket
+
+A bucket claim creates the bucket and its keys.
+
+1. Apply:
 
    ```yaml
    apiVersion: objectbucket.io/v1alpha1
@@ -133,34 +156,44 @@ settings: [REPORTS.md](REPORTS.md#copy-a-run-to-s3).
      storageClassName: openshift-storage.noobaa.io
    ```
 
-   It creates a Secret and a ConfigMap named `pqc-reports`: the keys, the
-   bucket name (`BUCKET_NAME`) and the in-cluster S3 host. `pqc-audit` is
-   the namespace `rbac/auditor.yaml` created. Do not claim it in the AAP
-   namespace: AAP's own service accounts can read Secrets there.
+   `pqc-audit` is the namespace `rbac/auditor.yaml` created. Do not claim
+   the bucket in the AAP namespace: AAP's own service accounts can read
+   Secrets there.
 
-2. Put the keys in an AAP credential. Credentials → Create, type
-   **Amazon Web Services**: "Access Key" and "Secret Key". Read them with:
+2. Show the bucket name:
 
    ```sh
-   oc -n pqc-audit get secret pqc-reports -o jsonpath='{.data.AWS_ACCESS_KEY_ID}' | base64 -d; echo
-   oc -n pqc-audit get secret pqc-reports -o jsonpath='{.data.AWS_SECRET_ACCESS_KEY}' | base64 -d; echo
-   oc -n pqc-audit get configmap pqc-reports -o jsonpath='{.data.BUCKET_NAME}'; echo
+   oc -n pqc-audit get configmap pqc-reports -o jsonpath='{.data.BUCKET_NAME}{"\n"}'
    ```
 
-   Clear the terminal afterwards.
+3. Show the two keys. The first value is the access key, the second the
+   secret key:
+
+   ```sh
+   oc -n pqc-audit extract secret/pqc-reports --to=-
+   ```
+
+   Clear the terminal when the keys are in AAP (next step).
+
+### Turn the upload on
+
+1. Put the keys in an AAP credential. Credentials → Create, type
+   **Amazon Web Services**. "Access Key": the access key. "Secret Key":
+   the secret key.
 
    Do not give a job the keys through its pod specification. AAP stores
    the environment of the job pod in the job record: a Secret passed with
    `envFrom` was readable there, in clear text, by whoever could read the
    job through the API (seen on AAP 2.7). With the credential, the job
-   record shows the secret key as asterisks. The access key ID stays
-   readable: it is an account name, not a secret. A pod specification that
-   mounts a Secret is refused by AAP.
+   record shows the secret key as asterisks. The access key stays
+   readable: it is an account name, not a secret. A pod specification
+   that mounts a Secret is refused by AAP.
 
-3. The in-cluster S3 service of OpenShift Data Foundation has a
-   certificate from the cluster's service CA. Give the job pod that CA:
-   Instance Groups → Create container group, "Customize pod spec". Keep
-   the default spec and add to it:
+2. Only when the S3 address has a certificate from a private CA: give the
+   job pod that CA. Instance Groups → Create container group, "Customize
+   pod spec". Keep the default spec and add to it. This example is for
+   NooBaa's address inside the cluster, which has a certificate from the
+   cluster's service CA:
 
    ```yaml
    spec:
@@ -176,74 +209,164 @@ settings: [REPORTS.md](REPORTS.md#copy-a-run-to-s3).
            name: openshift-service-ca.crt
    ```
 
-   For an S3 service with a certificate the execution environment already
-   trusts, skip this step and `pqc_publish_s3_ca_file`.
-
-4. In the audit templates: add the credential from step 2 next to the
-   OpenShift one, select the instance group from step 3, and add the
+3. In the audit templates: add the credential from step 1 next to the
+   OpenShift one. When you did step 2, select its instance group. Add the
    extra variables:
 
    ```yaml
    pqc_publish_s3: true
-   pqc_publish_s3_bucket: <BUCKET_NAME from step 2>
-   pqc_publish_s3_endpoint: https://s3.openshift-storage.svc
-   pqc_publish_s3_ca_file: /etc/pqc-ca/service-ca.crt
+   pqc_publish_s3_bucket: <bucket name>
+   pqc_publish_s3_endpoint: <S3 address>
+   pqc_publish_s3_ca_file: /etc/pqc-ca/service-ca.crt   # only with step 2
    ```
 
-5. Run the audit. The output ends with the object name and the SHA-256 of
-   the ZIP. The job artifacts gain `pqc_report_uri`,
-   `pqc_report_zip_sha256`, `pqc_report_url` and `pqc_report_url_expires`.
+   For NooBaa in the same cluster the S3 address is
+   `https://s3.openshift-storage.svc`.
 
-## 8. Collect a report
+4. Run the audit. The output ends with `Uploaded: s3://<bucket>/<object>`
+   and the SHA-256 of the ZIP.
 
-### Find it
+All settings: [REPORTS.md](REPORTS.md#copy-a-run-to-s3).
 
-In the job (Automation Execution → Jobs):
+### Optional: a download link
 
-| Where | What |
-|---|---|
-| Output, task "Show where the ZIP is" | `Uploaded: s3://<bucket>/<object>` and `SHA-256 of the ZIP` |
-| Details → Artifacts | `pqc_report_uri`, `pqc_report_zip_sha256`, `pqc_manifest_sha256` |
+Off by default. Turn it on for people who have no S3 client and no keys.
+Leave it off when you fetch reports from S3 yourself.
 
-The object is `pqc-reports/<cluster ID>/pqc-report-<run>.zip`.
+Add to the template's extra variables:
 
-### Download it with the keys
-
-For whoever may read the Secret `pqc-reports` of the bucket claim. Needs
-`oc`, and `curl` 7.75 or newer (RHEL 9 and macOS have it). Ask the cluster administrator for the
-S3 address people use: with the Multicloud Object Gateway it is the host
-of the route `s3` in `openshift-storage`.
-
-```sh
-umask 077                      # files you create are readable by you only
-NS=pqc-audit                  # the namespace of the bucket claim
-S3=<S3 host>
-
-B=$(oc -n $NS get configmap pqc-reports -o jsonpath='{.data.BUCKET_NAME}')
-AK=$(oc -n $NS get secret pqc-reports -o jsonpath='{.data.AWS_ACCESS_KEY_ID}' | base64 -d)
-SK=$(oc -n $NS get secret pqc-reports -o jsonpath='{.data.AWS_SECRET_ACCESS_KEY}' | base64 -d)
-oc -n $NS get configmap kube-root-ca.crt -o jsonpath='{.data.ca\.crt}' > ca.crt
-
-# The keys go to curl on standard input, not on its command line.
-s3() { printf 'user = "%s:%s"\n' "$AK" "$SK" | curl -sf -K - --cacert ca.crt --aws-sigv4 "aws:amz:us-east-1:s3" "$@"; }
-
-# List the reports
-s3 "https://$S3/$B?list-type=2" | grep -o '<Key>[^<]*</Key>' | sed 's/<[^>]*>//g'
-
-# Download one
-K=<one line from the list>
-s3 -o "$(basename $K)" "https://$S3/$B/$K"
-
-unset AK SK
+```yaml
+pqc_publish_s3_link_hours: 24
 ```
 
-`ca.crt` verifies the route when the cluster's ingress certificate is
-signed by the cluster's own CA. With a certificate from another CA, name
-that CA's file, or leave `--cacert ca.crt` out when your system trusts it.
+| Value | Meaning |
+|---|---|
+| `0` | No link. The default |
+| `1` to `168` | The job prints a link that works for that many hours |
 
-Any other S3 client works with the same keys, address and CA.
+The link downloads that one report. It needs no login and no keys:
+anyone who has the link has the report until the link expires. Use the
+fewest hours that work.
+
+When people reach the S3 service under another address than the job
+does, also set that address. With NooBaa in the same cluster it is the
+host of the route `s3` in `openshift-storage`:
+
+```yaml
+pqc_publish_s3_link_endpoint: https://<address people use>
+```
+
+## 8. Get a report
+
+The object is `pqc-reports/<cluster ID>/pqc-report-<run>.zip`. The job
+shows its name at the end of the Output tab and under Details →
+Artifacts (`pqc_report_uri`).
+
+| Way | For |
+|---|---|
+| [The download link](#with-the-download-link) | Anyone the link is given to. Needs a browser |
+| [The bucket's keys](#with-the-buckets-keys) | People who hold the keys |
+| [The OpenShift console](#in-the-openshift-console-storage-administrators) | Storage administrators, with OpenShift Data Foundation |
+
+### With the download link
+
+Needs a browser and an AAP login that may see the job. Run on AAP 2.7
+with Chrome. An AAP user with no role on the job template did not see
+its jobs.
+
+1. In AAP open the job: Automation Execution → Jobs → the job.
+2. Read the job's number in the address bar. With
+   `.../jobs/playbook/18/output` it is 18.
+3. Open this address, with your AAP address and that number:
+
+   ```
+   https://<AAP address>/api/controller/v2/jobs/<number>/
+   ```
+
+4. Search the page (Ctrl+F, on macOS Cmd+F) for `pqc_report_url`.
+5. Click the long address right after it. It starts with `https://`.
+   The browser downloads `pqc-report-<run>.zip`.
+6. Unpack the ZIP. Open `report.html` in the folder it makes.
+
+The link is also at the end of the job's Output tab and under Details →
+Artifacts, as text. Copy it from there only with care: one character
+too many or too few and the storage refuses the link.
+
+Sending the link to someone gives them the report. They open it in a
+browser, then do step 6.
+
+### With the bucket's keys
+
+Use any S3 client you know. It needs the S3 address, the bucket name,
+the two keys, and the CA certificate when the address has one from a
+private CA.
+
+For a bucket that was claimed (NooBaa), one command does it. Run on
+macOS and in a RHEL 9 container. It needs a clone of this repository
+with `just`, `curl` 7.75 or newer, `unzip`, a cluster login (`oc`), and
+the right to read the bucket claim:
+
+```sh
+just fetch-report
+```
+
+It reads the bucket name and the keys from the claim, downloads the
+newest report, checks every file against its checksum, and unpacks it.
+The keys are not shown and not saved.
+
+```
+6/6 Download and check            ok (8 files match their checksums)
+
+Report:  reports/downloaded/<run>/report.html
+ZIP:     reports/downloaded/pqc-report-<run>.zip
+
+Open it:
+  open reports/downloaded/<run>/report.html
+```
+
+| Command | Does |
+|---|---|
+| `just fetch-report` | Downloads the newest report |
+| `just fetch-report list` | Lists the reports in the bucket |
+| `just fetch-report <name>` | Downloads the report with that name |
+
+When it stops, it says what is wrong and what to do. Settings, for a
+claim with another name or place and for an S3 address it cannot find:
+
+```sh
+PQC_REPORT_NAMESPACE=<namespace> PQC_REPORT_CLAIM=<name> PQC_S3_ADDRESS=<address> just fetch-report
+```
+
+### In the OpenShift console (storage administrators)
+
+With OpenShift Data Foundation. Seen on 4.22: the page and its menu. The
+download itself was not run.
+
+1. Storage → Object storage → Buckets.
+2. Open the bucket, then the folder `pqc-reports/`, then the folder
+   named after the cluster ID.
+3. In the row of `pqc-report-<run>.zip`, open the menu at the end of the
+   row and choose Download.
+
+This page is not a way to give an auditor access. It reads the Secret
+`noobaa-admin` in `openshift-storage` with your login and works with
+those keys. They reach every bucket, not only the reports. What the page
+shows a user who may not read that Secret was not tested.
 
 ### Check it
+
+`just fetch-report` has checked the files against `SHA256SUMS.txt` and
+prints two hashes. Compare them with the job in AAP, Details →
+Artifacts:
+
+| Printed | Must equal the artifact |
+|---|---|
+| `pqc_report_zip_sha256` | `pqc_report_zip_sha256` |
+| `pqc_manifest_sha256` | `pqc_manifest_sha256` |
+
+A difference means the file is not the one the job made. Do not use it.
+
+For a ZIP you got another way:
 
 ```sh
 sha256sum pqc-report-<run>.zip        # equals pqc_report_zip_sha256 of the job
@@ -252,16 +375,14 @@ sha256sum -c SHA256SUMS.txt           # every file OK
 sha256sum SHA256SUMS.txt              # equals pqc_manifest_sha256 of the job
 ```
 
-On macOS use `shasum -a 256` in place of `sha256sum`. A difference means
-the file is not the one the job made. Do not use it.
+On macOS use `shasum -a 256` in place of `sha256sum`.
 
-Open `report.html` in a browser. The other files:
-[REPORTS.md](REPORTS.md).
+The files in the report: [REPORTS.md](REPORTS.md).
 
-### Give a reviewer the right to download (manifest checked, access not tested)
+### Give a reviewer the right to read the keys (manifest checked, access not tested)
 
-This Role reads the one Secret, the bucket name and the CA, and nothing
-else in the namespace:
+For a claimed bucket. This Role reads the one Secret, the bucket name
+and the CA, and nothing else in the namespace:
 
 ```yaml
 apiVersion: rbac.authorization.k8s.io/v1
@@ -287,26 +408,6 @@ oc -n pqc-audit create rolebinding pqc-report-reader --role=pqc-report-reader --
 The keys can also upload to and delete from the bucket. Give the Role to
 people you would trust with that.
 
-### Without the keys: a link that expires
-
-For a reviewer with no access to the cluster. Add to the template's extra
-variables:
-
-```yaml
-pqc_publish_s3_link_hours: 4
-pqc_publish_s3_link_endpoint: https://<S3 host>
-```
-
-The job output and the artifact `pqc_report_url` then hold a link that
-downloads this one ZIP until `pqc_report_url_expires`:
-
-```sh
-curl -f --cacert ca.crt -o pqc-report.zip '<link>'
-```
-
-Then [check it](#check-it). Whoever has the link has the report: see
-below.
-
 ## 9. Keep the reports private
 
 The reports name the cluster, its version, its endpoints and every open
@@ -315,13 +416,13 @@ finding. Treat them like a vulnerability scan.
 | Do | Why |
 |---|---|
 | Give AAP the keys in an Amazon Web Services credential, never through a pod specification | AAP stores a job pod's environment in the job record. It showed a secret key that the pod specification set. It shows asterisks for the secret key a credential sets |
-| Claim the bucket outside the AAP namespace, and keep the list of people who can read its Secret short: `oc adm policy who-can get secret pqc-reports -n pqc-audit` | The keys read, write and delete every report |
+| Keep the list of people who hold the keys short. For a claimed bucket: claim it outside the AAP namespace and check `oc adm policy who-can get secret pqc-reports -n pqc-audit` | The keys read, write and delete every report |
 | In AAP, let only the audit team use the S3 credential and edit or run the audit templates | A playbook that runs with the credential can read the keys |
 | Leave `pqc_publish_s3_link_hours` at 0. When a link is needed, use the fewest hours that work | The link needs no login. It is in the job output and the artifacts, for everyone who can read the job, and it works until it expires |
 | Use `https://` only. The audit refuses anything else | Keys and reports must not travel in clear text |
-| Multicloud Object Gateway: set `spec.denyHTTP: true` on the `NooBaa` resource | Without it the `s3` route also answers plain HTTP, for any other client. With it the route stopped answering plain HTTP. The in-cluster service still answered on port 80 |
-| Name the CA (`pqc_publish_s3_ca_file`, `--cacert`). Never turn verification off | Otherwise the keys can go to the wrong server |
-| Download with `umask 077`, check the hashes, `unset` the keys | The copy on your machine is as sensitive as the one in the bucket |
+| NooBaa: turn plain HTTP off. Installed on its own: `spec.denyHTTP: true` on the `NooBaa` resource. Installed by OpenShift Data Foundation: `spec.multiCloudGateway.denyHTTP: true` on the `StorageCluster` | Without it the `s3` route also answers plain HTTP, for any other client. With it the route stopped answering plain HTTP (both ways run). The in-cluster service still answered on port 80 (looked at on the first only) |
+| Name the CA (`pqc_publish_s3_ca_file`). Never turn verification off | Otherwise the keys can go to the wrong server |
+| Keep a downloaded report where only you can read it | The copy on your machine is as sensitive as the one in the bucket. `just fetch-report` writes files only you can read |
 | Record `pqc_report_zip_sha256` and `pqc_manifest_sha256` from the job in your ticket | They are stored outside the bucket, so a changed ZIP is noticed |
 | Use storage that encrypts at rest | The audit does not encrypt the ZIP |
 | Rotate the auditor token before it expires | [Step 2](#2-create-the-credential) |
@@ -330,9 +431,8 @@ Know this:
 
 - Deleting the ObjectBucketClaim deletes the bucket and every report in
   it.
-- Not run: `denyHTTP` under a full OpenShift Data Foundation install,
-  deleting single reports, expiry rules on the bucket, replacing the S3
-  keys.
+- Not run: deleting single reports, expiry rules on the bucket,
+  replacing the S3 keys.
 
 ## 10. Schedule it
 

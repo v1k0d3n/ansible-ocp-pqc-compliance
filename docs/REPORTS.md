@@ -134,19 +134,26 @@ matches its manifest, and warns for runs made before manifests existed.
 
 ## Copy a run to S3
 
-Off by default. When on, the audit packs the run into one ZIP, uploads it
-to a bucket, and can print a download link that expires. Use it where the
-run folder does not outlive the job (AAP), or to keep evidence in one place.
+Off by default. A run from a workstation does not need it: the report is
+already in `reports/<run>/`. Use it where the run folder does not outlive
+the job (AAP), or to keep evidence in one place.
 
-> **Run against the Multicloud Object Gateway (NooBaa) on OpenShift 4.22.**
-> Upload: from a workstation through the route, and from an AAP 2.7 job pod
-> through the in-cluster service. From the workstation also the link
-> download and the refusals (no keys, wrong key, wrong or missing CA,
-> existing object, missing bucket). **Not run:** AWS S3, Ceph's own
-> gateway, a full OpenShift Data Foundation install.
+When on, the audit packs the run into one ZIP and uploads it to a bucket.
+It can also print a download link that expires. The link is a second
+setting, off by default.
 
-It works with any S3 service: AWS, Ceph, NooBaa / OpenShift Data Foundation.
-Nothing on the audited cluster is touched.
+> **Run with NooBaa**, installed on its own and installed by OpenShift
+> Data Foundation 4.22. Upload: from a workstation and from an AAP 2.7 job
+> pod. Download link: from a workstation and from an AAP 2.7 job. From the
+> workstation also the refusals (no keys, wrong key, wrong or missing CA,
+> existing object, missing bucket). **Not run:** AWS S3, Ceph, MinIO.
+
+It uses standard S3 calls, so it is built for any S3 service. Only NooBaa
+has been run. Nothing on the audited cluster is touched.
+
+The job uploads with the access key and the secret key you give it.
+Whoever holds those two keys can upload to, read and delete from that
+bucket.
 
 1. Give the job the S3 keys in its environment: `AWS_ACCESS_KEY_ID` and
    `AWS_SECRET_ACCESS_KEY`. There is no setting for them, so they cannot
@@ -165,7 +172,7 @@ Nothing on the audited cluster is touched.
    | `pqc_publish_s3_region` | `us-east-1` | Region used to sign requests |
    | `pqc_publish_s3_prefix` | `pqc-reports` | First part of the object name |
    | `pqc_publish_s3_ca_file` | empty (system trust store) | CA bundle for the S3 service |
-   | `pqc_publish_s3_link_hours` | `0` (no link) | Lifetime of the download link, at most 168 |
+   | `pqc_publish_s3_link_hours` | `0` (no link) | `1` to `168`: print a download link that works for that many hours |
    | `pqc_publish_s3_link_endpoint` | the endpoint | Address people use, when it differs from the one the job uses |
 
 3. Run the audit. The output ends with where the ZIP is and its SHA-256.
@@ -182,8 +189,8 @@ What to know:
 - The link is a presigned URL. Anyone who has it can download the ZIP
   until it expires. It appears in the job output: leave
   `pqc_publish_s3_link_hours` at 0 where that output is widely readable.
-- To download and check a report, and to keep the reports private:
-  [AAP.md](AAP.md#8-collect-a-report).
+- To get a report back and check it, and to keep the reports private:
+  [AAP.md](AAP.md#8-get-a-report).
 - To check a download: unzip it, then follow [Checksums](#checksums-integrity).
   The hash of `SHA256SUMS.txt` is in the job output and, in AAP, in the
   job's artifacts, so it is recorded outside the bucket.
