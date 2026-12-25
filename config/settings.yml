@@ -42,7 +42,8 @@ pqc_fail_on_open: false
 # Copy each run to an S3 bucket as one ZIP (docs/REPORTS.md). Off by default.
 # Works with any S3 service: AWS, Ceph, NooBaa / OpenShift Data Foundation.
 # The keys are read from the environment (AWS_ACCESS_KEY_ID and
-# AWS_SECRET_ACCESS_KEY), never from a variable. The bucket name defaults to
+# AWS_SECRET_ACCESS_KEY), never from a variable. In AAP set them with an
+# Amazon Web Services credential (docs/AAP.md). The bucket name defaults to
 # BUCKET_NAME from the environment, which an OpenShift ObjectBucketClaim sets.
 pqc_publish_s3: false
 pqc_publish_s3_bucket: "{{ lookup('ansible.builtin.env', 'BUCKET_NAME') }}"

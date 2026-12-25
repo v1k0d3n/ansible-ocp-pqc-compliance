@@ -17,7 +17,9 @@ description:
     until it expires.
   - Reads the S3 keys from the environment (E(AWS_ACCESS_KEY_ID), E(AWS_SECRET_ACCESS_KEY), optionally
     E(AWS_SESSION_TOKEN)) or any other source boto3 supports. There is no option for them, so they cannot
-    end up in a task, a log or a job record.
+    end up in a task or in the job output.
+  - In automation controller, set them with a credential. The controller stores the environment of a job in
+    the job record. It hides there what a credential set, not what a pod specification set.
   - The server certificate is always verified. Name a CA bundle in O(ca_file) for a private CA.
   - Runs where the task runs (the Ansible controller or execution environment). Changes nothing on the audited cluster.
 version_added: "0.4.0"

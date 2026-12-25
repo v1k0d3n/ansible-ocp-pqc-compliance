@@ -178,6 +178,10 @@ def test_errors_are_one_sentence_and_name_the_cause():
     assert "could not be verified" in pub.explain(tls) and "ca_file" in pub.explain(tls)
 
 
+def test_the_missing_keys_message_names_the_aap_credential():
+    assert "Amazon Web Services credential" in pub.explain(NoCredentialsError())
+
+
 def test_the_module_has_no_option_for_keys_and_no_way_to_turn_verification_off():
     spec = yaml.safe_load(pub.DOCUMENTATION)["options"]
     assert not [name for name in spec if any(word in name for word in ("secret", "access_key", "token", "password"))]

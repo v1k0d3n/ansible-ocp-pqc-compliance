@@ -143,14 +143,18 @@ run folder does not outlive the job (AAP), or to keep evidence in one place.
 > through the in-cluster service. From the workstation also the link
 > download and the refusals (no keys, wrong key, wrong or missing CA,
 > existing object, missing bucket). **Not run:** AWS S3, Ceph's own
-> gateway, a full OpenShift Data Foundation install.
+> gateway, a full OpenShift Data Foundation install, the keys in an AAP
+> credential.
 
 It works with any S3 service: AWS, Ceph, NooBaa / OpenShift Data Foundation.
 Nothing on the audited cluster is touched.
 
 1. Give the job the S3 keys in its environment: `AWS_ACCESS_KEY_ID` and
    `AWS_SECRET_ACCESS_KEY`. There is no setting for them, so they cannot
-   end up in a variable file, a log or a job record.
+   end up in a variable file or in the job output.
+   In AAP use an Amazon Web Services credential, not the pod
+   specification: AAP stores a job pod's environment in the job record.
+   Steps: [AAP.md](AAP.md#7-keep-the-report-upload-to-s3).
 2. Set in [config/settings.yml](../config/settings.yml), or as extra
    variables:
 
@@ -179,6 +183,8 @@ What to know:
 - The link is a presigned URL. Anyone who has it can download the ZIP
   until it expires. It appears in the job output: leave
   `pqc_publish_s3_link_hours` at 0 where that output is widely readable.
+- To download and check a report, and to keep the reports private:
+  [AAP.md](AAP.md#8-collect-a-report).
 - To check a download: unzip it, then follow [Checksums](#checksums-integrity).
   The hash of `SHA256SUMS.txt` is in the job output and, in AAP, in the
   job's artifacts, so it is recorded outside the bucket.

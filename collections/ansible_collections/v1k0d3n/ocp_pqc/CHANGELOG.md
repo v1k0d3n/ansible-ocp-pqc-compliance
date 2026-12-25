@@ -25,6 +25,12 @@ ansible-core 2.16), which found two bugs.
   [docs/REPORTS.md](../../../../docs/REPORTS.md#copy-a-run-to-s3). New
   module `pqc_publish` (Apache-2.0), new dependency `boto3`, used only
   when publishing is on.
+- AAP stores the environment of a job pod in the job record, in clear
+  text. Do not hand S3 keys to a job through its pod specification: use
+  an AAP credential, whose values AAP hides there.
+  [docs/AAP.md](../../../../docs/AAP.md#9-keep-the-reports-private)
+- docs/AAP.md rewritten from the runs: what was run and what was not, how
+  to download and check a report, how to keep the reports private.
 
 ## 0.3.1
 
