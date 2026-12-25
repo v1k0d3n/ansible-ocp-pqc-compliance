@@ -46,6 +46,7 @@ permissions, see [docs/AUTHENTICATION.md](docs/AUTHENTICATION.md).
 | `just score-cbom <file>` | Judges a CycloneDX 1.6 or 1.7 CBOM, yours or a vendor's, against the dated framework profiles. No cluster needed |
 | `just validate-cbom` | Checks the newest `cbom.json` against the CycloneDX 1.7 schema. Needs `just setup-dev` once |
 | `just verify-report` | Checks the newest run's files against their SHA-256 manifest |
+| `just fetch-report` | Downloads a report an AAP job uploaded to S3, and checks it: [docs/AAP.md](docs/AAP.md#8-get-a-report) |
 | `just doctor` | Checks your workstation, login and cluster |
 
 Settings (frameworks, profiles, formats, FIPS) are in

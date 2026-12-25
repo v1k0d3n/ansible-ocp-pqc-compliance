@@ -114,6 +114,12 @@ score-cbom file *args: _venv
 reports:
     @ls -1 reports 2>/dev/null | grep -v LATEST || echo "No runs yet: just audit"
 
+# Download a report an AAP job uploaded to S3 (newest; or: list, <name>)
+[group('reports')]
+[no-exit-message]
+fetch-report *args:
+    @scripts/fetch-report.sh "$@"
+
 # Open the newest HTML report
 [group('reports')]
 open:
