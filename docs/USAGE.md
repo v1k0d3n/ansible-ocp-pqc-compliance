@@ -46,6 +46,7 @@ Permanent settings go in [config/settings.yml](../config/settings.yml):
 | `pqc_fail_on_open` | `false` | Make the run fail when findings are open, for pipelines and scheduled jobs |
 | `pqc_report_dir` | `reports` | Where runs are written |
 | `pqc_report_formats` | all | Which files to write: `json`, `md`, `html`, `csv`, `poam`, `break-glass`, `cbom` |
+| `pqc_publish_s3` | `false` | Copy each run to an S3 bucket as one ZIP. See [REPORTS.md](REPORTS.md#copy-a-run-to-s3) |
 | `pqc_exceptions_file` | `config/exceptions.yml` | Risk acceptances. See [REPORTS.md](REPORTS.md#risk-acceptance) |
 
 ## Reports

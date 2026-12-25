@@ -12,6 +12,8 @@ dependencies:
     - cryptography>=42.0.0
     - PyYAML>=6.0
     - jsonpatch
+    # Only used when pqc_publish_s3 is on.
+    - boto3>=1.34.0
   system:
     - openssl [platform:rpm]
 options:

@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.4.0
+
+First runs in Ansible Automation Platform (AAP 2.7 on OpenShift 4.22,
+ansible-core 2.16), which found two bugs.
+
+- Fixed: with `pqc_measure` on ansible-core older than 2.19, the audit
+  finished and reported every endpoint as "NOT MEASURED (no result)". The
+  measurement had run; ansible-core renamed the module's `results` return
+  key and the role read nothing. The key is now `measured`, and the audit
+  stops if a measurement that ran returns nothing. Releases up to 0.3.1 are
+  affected on AAP and on any ansible-core from 2.16 to 2.18. No measured
+  result was ever reported wrongly: the findings stayed MANUAL.
+- Fixed: when the cluster rejects the login and the `kubernetes.core`
+  module crashes instead of failing cleanly, the access check now names the
+  cause ("You are not logged in to the cluster, or the login has expired
+  (401 Unauthorized).") instead of "MODULE FAILURE See stdout/stderr". An
+  expired AAP token looked like that.
+- New: `pqc_publish_s3` copies each run to an S3 bucket as one ZIP, for
+  jobs whose run folder does not outlive them (AAP). Off by default. Any S3
+  service: AWS, Ceph, NooBaa / OpenShift Data Foundation. Keys come from
+  the environment only, the certificate is always verified, an object is
+  never replaced, and a download link that expires is optional. See
+  [docs/REPORTS.md](../../../../docs/REPORTS.md#copy-a-run-to-s3). New
+  module `pqc_publish` (Apache-2.0), new dependency `boto3`, used only
+  when publishing is on.
+
 ## 0.3.1
 
 Documentation corrected after a line-by-line review against the code. No

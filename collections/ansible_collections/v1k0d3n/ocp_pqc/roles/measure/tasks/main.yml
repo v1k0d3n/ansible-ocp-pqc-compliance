@@ -35,10 +35,19 @@
   register: pqc_measure_raw
   when: pqc_measure_plan.targets | length > 0
 
+- name: Stop if the measurement ran and returned nothing
+  ansible.builtin.assert:
+    that: pqc_measure_raw.measured is defined
+    fail_msg: >-
+      pqc_measure ran and returned no measurements. Nothing was measured, so
+      the audit stops instead of reporting every endpoint as not measured.
+    quiet: true
+  when: pqc_measure_plan.targets | length > 0
+
 - name: Add the measurements to the evidence
   ansible.builtin.set_fact:
     pqc_facts: >-
-      {{ pqc_facts | v1k0d3n.ocp_pqc.pqc_measure_merge(pqc_measure_plan, pqc_measure_raw.results | default({}),
+      {{ pqc_facts | v1k0d3n.ocp_pqc.pqc_measure_merge(pqc_measure_plan, pqc_measure_raw.measured | default({}),
            now(utc=true).strftime('%Y-%m-%dT%H:%M:%SZ'), pqc_measure_tls | bool, pqc_measure_ssh | bool) }}
 
 - name: Show the measurement results

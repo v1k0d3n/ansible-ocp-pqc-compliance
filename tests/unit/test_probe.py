@@ -413,3 +413,25 @@ def test_openssl_mlkem(certs):
         proc.wait()
     assert _accepted(r, "groups_tls13") == ["SecP384r1MLKEM1024", "X25519"]
     assert r["chosen_tls13"] == "SecP384r1MLKEM1024"
+
+
+def test_no_module_returns_a_key_named_results():
+    """ansible-core up to 2.18 renames "results" in a module's return to
+    "ansible_module_results". On AAP 2.7 (ansible-core 2.16) the measure role
+    then read nothing and reported every endpoint as not measured."""
+    import re
+    from pathlib import Path
+
+    import yaml
+
+    root = Path(__file__).resolve().parents[2] / "collections/ansible_collections/v1k0d3n/ocp_pqc"
+    modules = sorted((root / "plugins/modules").glob("*.py"))
+    assert modules
+    for path in modules:
+        text = path.read_text()
+        returned = yaml.safe_load(re.search(r'RETURN = r"""(.*?)"""', text, re.S).group(1)) or {}
+        assert "results" not in returned, path.name
+        assert not re.search(r"exit_json\([^)]*\bresults=", text), path.name
+    tasks = (root / "roles/measure/tasks/main.yml").read_text()
+    assert "pqc_measure_raw.measured" in tasks and "pqc_measure_raw.results" not in tasks
+    assert "that: pqc_measure_raw.measured is defined" in tasks

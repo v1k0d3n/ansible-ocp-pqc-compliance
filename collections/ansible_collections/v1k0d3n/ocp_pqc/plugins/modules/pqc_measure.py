@@ -63,11 +63,11 @@ EXAMPLES = r"""
     targets:
       - {id: "tls:kube-apiserver", kind: tls, host: 192.0.2.10, port: 6443}
       - {id: "ssh:master", kind: ssh, host: 192.0.2.10, port: 22}
-  register: measured
+  register: measurement
 """
 
 RETURN = r"""
-results:
+measured:
   description:
     - Per target id. TLS results hold versions, groups_tls13, groups_tls12 (true accepted, false refused,
       null inconclusive), chosen_tls13, tls12_auth, inconclusive, probes and error.
@@ -111,7 +111,9 @@ def main():
                                          pause=p["pause"])
         else:
             results[t["id"]] = probe_ssh(t["host"], t["port"], timeout=p["timeout"])
-    module.exit_json(changed=False, results=results)
+    # Not named "results": ansible-core up to 2.18 renames that key in a
+    # module's return, and the role would then read nothing.
+    module.exit_json(changed=False, measured=results)
 
 
 if __name__ == "__main__":

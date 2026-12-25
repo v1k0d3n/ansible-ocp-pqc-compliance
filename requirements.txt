@@ -5,3 +5,5 @@ kubernetes==37.0.3
 cryptography==51.0.1
 PyYAML==6.0.5
 jsonpatch==1.49
+# Only used when pqc_publish_s3 is on (upload of the report ZIP).
+boto3==1.45.8

@@ -1,0 +1,45 @@
+---
+# Copy this run to an S3 bucket as one ZIP (pqc_publish_s3). Nothing on the
+# audited cluster is touched. The S3 keys come from the environment
+# (AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY), never from a variable.
+- name: Check the publish settings
+  ansible.builtin.assert:
+    that:
+      - pqc_publish_s3_bucket | length > 0
+      - pqc_publish_s3_link_hours | int >= 0
+      - pqc_publish_s3_link_hours | int <= 168
+    fail_msg: >-
+      pqc_publish_s3 is on. Set pqc_publish_s3_bucket (or BUCKET_NAME in the
+      environment) and keep pqc_publish_s3_link_hours between 0 and 168.
+    quiet: true
+
+- name: Upload the run as one ZIP
+  v1k0d3n.ocp_pqc.pqc_publish:
+    src_dir: "{{ pqc_report_dir }}/{{ pqc_run_id }}"
+    files: "{{ pqc_written.results | rejectattr('skipped', 'defined') | map(attribute='item.dest') | list + ['SHA256SUMS.txt'] }}"
+    bucket: "{{ pqc_publish_s3_bucket }}"
+    key: >-
+      {{ ([pqc_publish_s3_prefix, (pqc_facts.cluster | default({}, true)).cluster_id | default('', true)]
+          | select | list + ['pqc-report-' ~ pqc_run_id ~ '.zip']) | join('/') }}
+    endpoint_url: "{{ pqc_publish_s3_endpoint | default(omit, true) }}"
+    region: "{{ pqc_publish_s3_region }}"
+    ca_file: "{{ pqc_publish_s3_ca_file | default(omit, true) }}"
+    link_seconds: "{{ pqc_publish_s3_link_hours | int * 3600 }}"
+    link_endpoint_url: "{{ pqc_publish_s3_link_endpoint | default(omit, true) }}"
+  register: pqc_published
+
+- name: Publish where the ZIP is to AAP (set_stats)
+  ansible.builtin.set_stats:
+    data:
+      pqc_report_uri: "{{ pqc_published.uri }}"
+      pqc_report_zip_sha256: "{{ pqc_published.sha256 }}"
+      pqc_report_url: "{{ pqc_published.url }}"
+      pqc_report_url_expires: "{{ pqc_published.url_expires }}"
+
+- name: Show where the ZIP is
+  ansible.builtin.debug:
+    msg: >-
+      {{ ['Uploaded: ' ~ pqc_published.uri ~ ' (' ~ pqc_published.size ~ ' bytes, ' ~ pqc_published.files ~ ' files)',
+          'SHA-256 of the ZIP: ' ~ pqc_published.sha256]
+         + (['Download until ' ~ pqc_published.url_expires ~ ': ' ~ pqc_published.url,
+             'Anyone who has this link can download the report until then.'] if pqc_published.url else []) }}

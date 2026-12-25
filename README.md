@@ -145,7 +145,7 @@ report names its command there.
 
 ## Status
 
-Version 0.3.1. Tested live on OpenShift 4.22 single-node and multi-node
+Version 0.4.0. Tested live on OpenShift 4.22 single-node and multi-node
 clusters, with and without the measurement. Not yet tested live on
 OpenShift 5.x, FIPS clusters or in AAP. Hosted control planes are not
 supported. Details:
