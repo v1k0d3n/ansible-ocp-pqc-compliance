@@ -143,8 +143,7 @@ run folder does not outlive the job (AAP), or to keep evidence in one place.
 > through the in-cluster service. From the workstation also the link
 > download and the refusals (no keys, wrong key, wrong or missing CA,
 > existing object, missing bucket). **Not run:** AWS S3, Ceph's own
-> gateway, a full OpenShift Data Foundation install, the keys in an AAP
-> credential.
+> gateway, a full OpenShift Data Foundation install.
 
 It works with any S3 service: AWS, Ceph, NooBaa / OpenShift Data Foundation.
 Nothing on the audited cluster is touched.

@@ -6,7 +6,7 @@
 >
 > **Not run:** AAP 2.5 and 2.6, AAP on RHEL with podman execution nodes, an
 > execution environment built from this repository, surveys, schedules,
-> `compare.yml`, and the Amazon Web Services credential for the upload.
+> `compare.yml`, the reviewer Role and the download link from an AAP job.
 > The download commands were run on macOS and with RHEL 9's `curl`.
 > CI runs the unit tests, the syntax check and `ansible-test sanity` on
 > every ansible-core from 2.16 up, not inside an execution environment.
@@ -115,10 +115,9 @@ reads (node ports 22, 2379, 6443, 10250, 10257, 10259, and the router).
 `pqc_publish_s3` uploads each run as one ZIP to a private bucket. All
 settings: [REPORTS.md](REPORTS.md#copy-a-run-to-s3).
 
-> **Run:** the upload from an AAP job pod to the in-cluster S3 service,
-> with the keys in the pod's environment. That is how the leak below was
-> found, and this guide no longer does it. **Not run yet:** the same
-> upload with the keys in an AAP credential, as described here.
+> **Run as written**, on AAP 2.7 with the Multicloud Object Gateway: the
+> upload from a job pod, the job record checked for the keys, the
+> download, both hashes.
 
 1. Get a bucket and its keys. Any S3 bucket works. On OpenShift with
    OpenShift Data Foundation or the Multicloud Object Gateway, claim one:
@@ -153,8 +152,10 @@ settings: [REPORTS.md](REPORTS.md#copy-a-run-to-s3).
    Do not give a job the keys through its pod specification. AAP stores
    the environment of the job pod in the job record: a Secret passed with
    `envFrom` was readable there, in clear text, by whoever could read the
-   job through the API (seen on AAP 2.7). What a credential sets is hidden
-   there. A pod specification that mounts a Secret is refused by AAP.
+   job through the API (seen on AAP 2.7). With the credential, the job
+   record shows the secret key as asterisks. The access key ID stays
+   readable: it is an account name, not a secret. A pod specification that
+   mounts a Secret is refused by AAP.
 
 3. The in-cluster S3 service of OpenShift Data Foundation has a
    certificate from the cluster's service CA. Give the job pod that CA:
@@ -313,7 +314,7 @@ finding. Treat them like a vulnerability scan.
 
 | Do | Why |
 |---|---|
-| Give AAP the keys in an Amazon Web Services credential, never through a pod specification | AAP stores a job pod's environment in the job record. It showed a key that the pod specification set. It hides what a credential sets (seen for the OpenShift token) |
+| Give AAP the keys in an Amazon Web Services credential, never through a pod specification | AAP stores a job pod's environment in the job record. It showed a secret key that the pod specification set. It shows asterisks for the secret key a credential sets |
 | Claim the bucket outside the AAP namespace, and keep the list of people who can read its Secret short: `oc adm policy who-can get secret pqc-reports -n pqc-audit` | The keys read, write and delete every report |
 | In AAP, let only the audit team use the S3 credential and edit or run the audit templates | A playbook that runs with the credential can read the keys |
 | Leave `pqc_publish_s3_link_hours` at 0. When a link is needed, use the fewest hours that work | The link needs no login. It is in the job output and the artifacts, for everyone who can read the job, and it works until it expires |
