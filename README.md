@@ -146,9 +146,9 @@ report names its command there.
 ## Status
 
 Version 0.4.0. Tested live on OpenShift 4.22 single-node and multi-node
-clusters, with and without the measurement. Not yet tested live on
-OpenShift 5.x, FIPS clusters or in AAP. Hosted control planes are not
-supported. Details:
+clusters, with and without the measurement, from a workstation and from
+AAP 2.7. Not yet tested live on OpenShift 5.x or FIPS clusters. Hosted
+control planes are not supported. Details:
 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md#what-has-been-tested).
 
 ## License

@@ -113,7 +113,7 @@ wrote (reports, findings, evidence, POA&M, break-glass, CBOM). `just compare` ad
 
 1. Record the manifest's own hash outside the folder. The audit prints it
    (`SHA-256 of SHA256SUMS.txt: ...`). In AAP the playbook also sets it as
-   the job's `pqc_manifest_sha256` stat (not yet run in AAP). Put it in your ticket or audit record.
+   the job's `pqc_manifest_sha256` artifact. Put it in your ticket or audit record.
 2. Verify later:
 
    ```sh
@@ -138,8 +138,12 @@ Off by default. When on, the audit packs the run into one ZIP, uploads it
 to a bucket, and can print a download link that expires. Use it where the
 run folder does not outlive the job (AAP), or to keep evidence in one place.
 
-> **Not yet run live.** Unit tests cover what is packed, what is refused
-> and what is said. No upload to a real S3 service has been checked yet.
+> **Run against the Multicloud Object Gateway (NooBaa) on OpenShift 4.22.**
+> Upload: from a workstation through the route, and from an AAP 2.7 job pod
+> through the in-cluster service. From the workstation also the link
+> download and the refusals (no keys, wrong key, wrong or missing CA,
+> existing object, missing bucket). **Not run:** AWS S3, Ceph's own
+> gateway, a full OpenShift Data Foundation install.
 
 It works with any S3 service: AWS, Ceph, NooBaa / OpenShift Data Foundation.
 Nothing on the audited cluster is touched.
