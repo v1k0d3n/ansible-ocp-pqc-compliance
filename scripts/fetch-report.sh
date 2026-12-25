@@ -28,7 +28,8 @@ step() { printf '%-34s' "$1"; }
 for tool in oc curl unzip; do
   command -v "$tool" >/dev/null || stop "The program '$tool' is not installed." "Install it, then run this again."
 done
-curl --help all 2>/dev/null | grep -q -- '--aws-sigv4' ||
+CURL_HELP=$(curl --help all 2>/dev/null)
+[[ $CURL_HELP == *--aws-sigv4* ]] ||
   stop "This curl is too old (it needs 7.75 or newer)." "Update curl, then run this again."
 if command -v sha256sum >/dev/null; then SHA=(sha256sum); else SHA=(shasum -a 256); fi
 
@@ -139,7 +140,8 @@ step "6/6 Download and check"
 code=$(s3 -o "$WORK/$ZIP" -w '%{http_code}' "https://$HOST/$BUCKET/$KEY")
 [[ $code == 200 ]] || refused "$code" "$WORK/$ZIP"
 # Only files inside the run's own folder may come out of the ZIP.
-if unzip -Z1 "$WORK/$ZIP" 2>/dev/null | grep -v "^$RUN/" | grep -q .; then
+OUTSIDE=$(unzip -Z1 "$WORK/$ZIP" 2>/dev/null | awk -v p="$RUN/" 'index($0, p) != 1')
+if [[ -n $OUTSIDE ]]; then
   stop "The ZIP holds files outside its own folder. Do not use it." "Tell the cluster administrator."
 fi
 mkdir -p "$WORK/x"
