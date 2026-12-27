@@ -142,14 +142,27 @@ When on, the audit packs the run into one ZIP and uploads it to a bucket.
 It can also print a download link that expires. The link is a second
 setting, off by default.
 
-> **Run with NooBaa**, installed on its own and installed by OpenShift
-> Data Foundation 4.22. Upload: from a workstation and from an AAP 2.7 job
-> pod. Download link: from a workstation and from an AAP 2.7 job. From the
-> workstation also the refusals (no keys, wrong key, wrong or missing CA,
-> existing object, missing bucket). **Not run:** AWS S3, Ceph, MinIO.
+> **Run with two S3 services.**
+>
+> - NooBaa, installed on its own and installed by OpenShift Data
+>   Foundation 4.22.
+> - MinIO, community release 2025-10-15, outside the cluster: reached
+>   directly (certificate from a private CA) and through a reverse proxy
+>   (publicly trusted certificate, no CA file).
+>
+> With each: the upload and the download link, from a workstation and
+> from an AAP 2.7 job (MinIO from AAP: through the reverse proxy). From
+> the workstation also the refusals: no keys, wrong key, wrong or missing
+> CA, existing object, missing bucket.
+>
+> **Not run:** AWS S3, Ceph.
 
 It uses standard S3 calls, so it is built for any S3 service. Only NooBaa
-has been run. Nothing on the audited cluster is touched.
+and MinIO have been run. Nothing on the audited cluster is touched.
+
+The S3 service must answer on `https://` with a certificate the job can
+verify. When you set `pqc_publish_s3_endpoint`, it must accept path-style
+addresses (`https://<address>/<bucket>/<object>`).
 
 The job uploads with the access key and the secret key you give it.
 Whoever holds those two keys can upload to, read and delete from that
@@ -182,6 +195,13 @@ What to know:
 - The object is `<prefix>/<cluster ID>/pqc-report-<run>.zip`. It holds the
   report files and `SHA256SUMS.txt` in a folder named after the run.
 - An object is never replaced. If the name exists, the upload fails.
+- "The S3 service refused the keys or the action (403)" can also mean a
+  wrong bucket name. A key limited to one bucket gets 403 for every other
+  name, whether that bucket exists or not (seen with MinIO).
+- Behind a reverse proxy: point it at the service's S3 port, with no
+  login page in front. With MinIO that is not the console port: a signed
+  request to the console got HTTP 400. Requests are signed, host name
+  included, so the proxy must pass them on unchanged.
 - The server certificate is always verified. There is no switch to turn
   that off: name the CA in `pqc_publish_s3_ca_file`.
 - The upload happens before `pqc_fail_on_open` can fail the job, so a run
