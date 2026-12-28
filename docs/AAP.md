@@ -2,13 +2,13 @@
 
 > **Run in AAP 2.7 on OpenShift 4.22** (ansible-core 2.16, a container
 > group, the stock supported execution environment): the access check, the
-> audit, the measured audit, the upload to S3 (NooBaa) and the download
-> link.
+> audit, the measured audit, the upload to S3 (NooBaa, MinIO) and the
+> download link.
 >
 > **Not run:** AAP 2.5 and 2.6, AAP on RHEL with podman execution nodes, an
 > execution environment built from this repository, surveys, schedules,
-> `compare.yml`, the reviewer Role, an S3 service other than NooBaa, and
-> the download from OpenShift Data Foundation's console page.
+> `compare.yml`, the reviewer Role, AWS S3 and Ceph, and the download
+> from OpenShift Data Foundation's console page.
 > `just fetch-report` was run on macOS and in a RHEL 9 container.
 > CI runs the unit tests, the syntax check and `ansible-test sanity` on
 > every ansible-core from 2.16 up, not inside an execution environment.
@@ -120,8 +120,9 @@ An audit run from a workstation does not need it: the report is already
 in `reports/<run>/`.
 
 Any S3 bucket works the same way. Run with NooBaa, installed on its own
-and installed by OpenShift Data Foundation 4.22. Not run with AWS S3,
-Ceph or MinIO.
+and installed by OpenShift Data Foundation 4.22, and with MinIO
+(community release 2025-10-15) outside the cluster. Not run with AWS S3
+or Ceph.
 
 **The job uploads with the access key and the secret key you give it.**
 Whoever holds those two keys can upload to, read and delete from that
@@ -135,9 +136,14 @@ Ask whoever runs the S3 service for these:
 |---|---|
 | S3 address | `https://...` |
 | Bucket name | The bucket must exist |
-| Access key | With NooBaa and AWS: 20 characters |
-| Secret key | With NooBaa and AWS: 40 characters |
+| Access key | With NooBaa and AWS: 20 characters. With MinIO: the user's name |
+| Secret key | With NooBaa and AWS: 40 characters. With MinIO: that user's secret |
 | CA certificate | Only when the S3 address has a certificate from a private CA |
+
+Where the S3 service can limit a key, the job needs to list the bucket
+and to read and write its objects. It does not need to delete. Run with a
+MinIO user limited to `s3:ListBucket` and `s3:GetBucketLocation` on the
+bucket, and `s3:GetObject` and `s3:PutObject` on its objects.
 
 ### With NooBaa: claim a bucket
 
@@ -223,6 +229,10 @@ A bucket claim creates the bucket and its keys.
    For NooBaa in the same cluster the S3 address is
    `https://s3.openshift-storage.svc`.
 
+   For an S3 service with a publicly trusted certificate, skip step 2
+   and leave `pqc_publish_s3_ca_file` out. Run that way with MinIO behind
+   a reverse proxy, in the default container group.
+
 4. Run the audit. The output ends with `Uploaded: s3://<bucket>/<object>`
    and the SHA-256 of the ZIP.
 
@@ -300,6 +310,9 @@ browser, then do step 6.
 Use any S3 client you know. It needs the S3 address, the bucket name,
 the two keys, and the CA certificate when the address has one from a
 private CA.
+
+A bucket that was not claimed, such as one on MinIO, has no keys in the
+cluster: use the link or an S3 client.
 
 For a bucket that was claimed (NooBaa), one command does it. Run on
 macOS and in a RHEL 9 container. It needs a clone of this repository

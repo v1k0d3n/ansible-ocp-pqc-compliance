@@ -4,9 +4,9 @@ Check whether your OpenShift cluster is ready for post-quantum cryptography,
 and get a report your security team can act on.
 
 The audit only reads from the cluster. It never changes anything. It runs
-from your workstation. Tested live on OpenShift 4.22. Data for OpenShift
-5.x and playbooks for Ansible Automation Platform are included, and
-neither has been run yet.
+from your workstation or as a job in Ansible Automation Platform. Tested
+live on OpenShift 4.22, both ways (AAP 2.7). Data for OpenShift 5.x is
+included and has not been run yet.
 
 Who it is for and what to expect: [docs/GUIDE.md](docs/GUIDE.md).
 
