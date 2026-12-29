@@ -23,6 +23,9 @@ default_profile:
 # etcd connections use classical key exchange). openshift-apiserver,
 # oauth-apiserver, other IngressControllers and worker kubelets were not
 # measured. Add a surface only after the same test.
+# 5.0: 5.0.6, multi-node, FIPS off, nodes on RHEL CoreOS 9.8, the same test
+# from a node with OpenSSL 3.5.9. openshift-apiserver, oauth-apiserver and
+# other IngressControllers were not measured.
 mlkem_verified:
   "4.22":
     - kube-apiserver
@@ -32,6 +35,15 @@ mlkem_verified:
     - kube-scheduler
     - ingress/default
     - kubelet/master
+  "5.0":
+    - kube-apiserver
+    - oauth-server
+    - etcd
+    - kube-controller-manager
+    - kube-scheduler
+    - ingress/default
+    - kubelet/master
+    - kubelet/worker
 
 tls_profiles:
   "4":

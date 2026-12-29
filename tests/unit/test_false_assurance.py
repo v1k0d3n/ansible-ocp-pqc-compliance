@@ -232,8 +232,24 @@ def test_cnsa_never_passes(catalog, platform):
 # ------------------------------------------------------ platform data
 
 def test_unverified_5x_release_is_manual(catalog, platform):
-    f = evaluate(make_raw(version="5.0.1", **MODERN_ALL), catalog, platform)
+    assert "5.1" not in platform["mlkem_verified"]
+    f = evaluate(make_raw(version="5.1.0", **MODERN_ALL), catalog, platform)
     assert set(statuses(f, "PQC-KEX-01").values()) == {"MANUAL"}
+    r = by(f, "PQC-KEX-01", "kube-apiserver")[0]
+    assert r["observed"] == "TLS 1.3 only; ML-KEM on 5.1 not verified for this surface"
+
+
+def test_reference_test_on_5_0_is_still_manual(catalog, platform):
+    """5.0 is in mlkem_verified. That is context in the note, never a PASS."""
+    f = evaluate(make_raw(version="5.0.6", **MODERN_ALL), catalog, platform)
+    assert set(statuses(f, "PQC-KEX-01").values()) == {"MANUAL"}
+    for surface in platform["mlkem_verified"]["5.0"]:
+        for r in by(f, "PQC-KEX-01", surface):
+            assert r["observed"] == "TLS 1.3 only; not measured on this cluster"
+            assert "on 5.0, not on this cluster" in r["note"]
+    for surface in ("openshift-apiserver", "oauth-apiserver"):  # not in mlkem_verified
+        r = by(f, "PQC-KEX-01", surface)[0]
+        assert r["observed"] == "TLS 1.3 only; ML-KEM on 5.0 not verified for this surface"
 
 
 def test_5x_default_profile_is_intermediate(platform):

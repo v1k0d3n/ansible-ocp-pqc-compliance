@@ -9,6 +9,10 @@
   profile lists. That list is configuration, not an observation, so it now
   reads "profile also lists". Measured groups are reported separately, as
   before. No result changes.
+- PQC-KEX-01 without the measurement, on OpenShift 5.0: the note now says
+  the project's reference handshake test saw the component accept
+  X25519MLKEM768 on 5.0, as it already does on 4.22. Still MANUAL. The
+  CBOM property `ocp-pqc:mlkem-reference-test` is set the same way.
 
 ## 0.4.0
 
