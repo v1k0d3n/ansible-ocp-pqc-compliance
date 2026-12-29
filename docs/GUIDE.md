@@ -46,8 +46,8 @@ How the two fit together:
 ## What you need
 
 - A workstation with RHEL 9 or macOS, Python 3.13 or newer, `oc` and `just`.
-- OpenShift 4.x. Tested live on 4.22. Hosted control planes are not
-  supported.
+- OpenShift 4.x or 5.x. Tested live on 4.22 and 5.0. Hosted control planes
+  are not supported.
 - A login to the cluster that can read what the audit reads. `just access`
   lists anything missing. For a dedicated read-only identity, a cluster
   administrator applies `rbac/auditor.yaml` once: [AUTHENTICATION.md](AUTHENTICATION.md).

@@ -37,7 +37,8 @@ Configuration alone never passes ML-KEM:
 
 - TLS 1.2 or earlier allowed, or no ML-KEM group configured: FAIL.
 - TLS 1.3 only: MANUAL. The note says when this project's own handshake
-  test saw the component accept ML-KEM on the same release (so far 4.22).
+  test saw the component accept ML-KEM on the same release (so far 4.22
+  and 5.0).
   That test is not evidence about your cluster.
 - FIPS mode on or unknown: MANUAL, because FIPS mode can remove ML-KEM.
 
