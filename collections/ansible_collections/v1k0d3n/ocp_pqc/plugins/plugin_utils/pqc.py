@@ -1347,7 +1347,7 @@ def eval_cnsa_kex(ctx):
             problems.append("no ML-KEM-1024 group configured")
         other = [g for g in groups if g not in ML_KEM_1024_GROUPS]
         if other:
-            problems.append("also accepts %s" % ", ".join(other))
+            problems.append("profile also lists %s" % ", ".join(other))
         if "TLSGroupPreferences" not in gates:
             problems.append("TLSGroupPreferences feature gate not enabled, so custom groups are not applied")
         m = tls_measurement(ctx["facts"], s["surface"])

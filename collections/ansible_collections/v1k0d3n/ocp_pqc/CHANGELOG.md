@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Tested live on OpenShift 5.0 (5.0.6, multi-node, RHEL CoreOS 9.8 nodes,
+  FIPS off): audit, measured audit and a measured CNSA 2.0 audit. Results:
+  docs/DEVELOPMENT.md.
+- PQC-KEX-02: the finding said a surface "also accepts" the groups its TLS
+  profile lists. That list is configuration, not an observation, so it now
+  reads "profile also lists". Measured groups are reported separately, as
+  before. No result changes.
+
 ## 0.4.0
 
 First runs in Ansible Automation Platform (AAP 2.7 on OpenShift 4.22,

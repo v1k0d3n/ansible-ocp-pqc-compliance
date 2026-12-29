@@ -7,7 +7,8 @@ steps below for the rest (`openshift-apiserver`, `oauth-apiserver`), or to
 double-check a result. Record the result with the finding.
 
 These checks need OpenSSL 3.5 or newer. Run them from a node and check first
-with `openssl version` (a 4.22.25 node had OpenSSL 3.5.8).
+with `openssl version` (a 4.22.25 node had OpenSSL 3.5.8, a 5.0.6 node
+3.5.9).
 
 This needs cluster-admin, not the read-only auditor identity. Step 1
 creates a temporary debug pod on the node: the only step in this project's
@@ -47,8 +48,7 @@ Expected: the first prints an alert (`alert number 70`, protocol version);
 the second prints `Negotiated TLS1.3 group: X25519MLKEM768`.
 
 The next paragraph is from Red Hat's statements, cited under PQC-FIPS-01
-in [CONTROLS.md](CONTROLS.md). This project has not tested a FIPS cluster
-or OpenShift 5.x.
+in [CONTROLS.md](CONTROLS.md). This project has not tested a FIPS cluster.
 
 On FIPS clusters, expect no ML-KEM group on the control plane: Red Hat states
 its ML-KEM key exchange has no FIPS-mode support, and in Red Hat's FIPS build
