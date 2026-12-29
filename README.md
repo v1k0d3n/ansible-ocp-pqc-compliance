@@ -5,8 +5,8 @@ and get a report your security team can act on.
 
 The audit only reads from the cluster. It never changes anything. It runs
 from your workstation or as a job in Ansible Automation Platform. Tested
-live on OpenShift 4.22, both ways (AAP 2.7). Data for OpenShift 5.x is
-included and has not been run yet.
+live on OpenShift 4.22 both ways (AAP 2.7), and on OpenShift 5.0 from a
+workstation.
 
 Who it is for and what to expect: [docs/GUIDE.md](docs/GUIDE.md).
 
@@ -148,8 +148,10 @@ report names its command there.
 
 Version 0.4.0. Tested live on OpenShift 4.22 single-node and multi-node
 clusters, with and without the measurement, from a workstation and from
-AAP 2.7. Not yet tested live on OpenShift 5.x or FIPS clusters. Hosted
-control planes are not supported. Details:
+AAP 2.7. Tested live on OpenShift 5.0 (multi-node, RHEL CoreOS 9 nodes),
+with and without the measurement, from a workstation. Not yet tested on
+FIPS clusters or on RHEL CoreOS 10 nodes. Hosted control planes are not
+supported. Details:
 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md#what-has-been-tested).
 
 ## License
